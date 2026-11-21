@@ -1,5 +1,74 @@
 # Squeakeasy — Progress
 
+## Status at a glance (2026-11-21)
+
+**M0–M7 are done. The game is fully playable in mock mode on desktop and on phones. Next is M8 (chain integration), which is waiting on inputs from the contract dev.**
+
+| # | Milestone | Status |
+|---|---|---|
+| M0 | Scaffold | ✅ done |
+| M1 | Art kit + gallery | ✅ done |
+| M2 | Rig motions | ✅ done |
+| M3 | Replay engine | ✅ done |
+| M4 | Juice + FHE visuals + audio | ✅ done |
+| M5 | Game screens on MockGameClient | ✅ done |
+| M6 | Mobile portrait | ✅ done |
+| M7 | A11y + perf pass | ✅ done, awaiting review |
+| M8 | Chain integration (FhevmGameClient on Sepolia) | ⏳ next, blocked on inputs (below) |
+| — | Feature freeze, Dec 10 | |
+| — | Demo + README, Dec 11–13 | |
+| — | Submission, Dec 14 (AoE) | |
+
+**Repo:** https://github.com/TyronVT/squeakeasy, branch `main`, first commit `4d2b84b`. It is bound to the tyronvt account, and origin uses the `github.com-tyronvt` ssh alias.
+
+**Quality gates (last run 2026-11-21):**
+- `pnpm check` passes: 27 rules tests and 246 web tests.
+- `pnpm build` passes, and so does `pnpm --filter @squeakeasy/web check:bundles`.
+- Playwright passes: 36 tests on the production build and 20 on `next dev`.
+- No console errors or warnings anywhere.
+- axe reports zero violations on every page.
+- 60 fps on desktop, and 60 fps on a phone with a 4× CPU throttle.
+
+**CI has never run on GitHub.** The first run (on push of `4d2b84b`) was refused before it started: *"recent account payments have failed or your spending limit needs to be increased"*. That's a billing setting on the TyronVT account, not a code problem. Fix it under GitHub → Settings → Billing & plans (or make the repo public), then re-run the workflow.
+
+**Run it:** `pnpm install`, then `pnpm dev` → http://localhost:3000. Follow the home page checklist. Dev pages: `/dev/gallery`, `/dev/replay` and `/dev/seal`.
+
+## Next steps
+
+### 1. M8: chain integration (needs inputs first)
+**Needed from the contract dev or you before coding:**
+1. **Contract surface:** the contract names (the spec guesses `SqueakeasyGame` / `SqueakeasyLeague`), the ABI, a Sepolia address or a local deploy script, and the events and handles each call returns (§12).
+2. **The privacy rule (must-have):** the raider decrypts the **HP trajectory** (`hpAfter[]`) and loot, **not** per-fork trap booleans. `concept.md`'s sketch allows per-fork `ebool` outcomes, which §12 forbids, so the contract needs to change to match.
+3. **Zama client SDK:** the current package names for the relayer / React SDK (the old relayer SDK is deprecated) and the FHEVM version the contract targets.
+4. **Two test wallets with Sepolia ETH** (raiding a second wallet's burrow is in the M8 acceptance).
+
+**Plan once those arrive:**
+1. Wallet connect (wagmi/viem) and the SDK.
+2. Add `FhevmGameClient` behind the existing `GameClient` interface, selected by `NEXT_PUBLIC_CHAIN_MODE=fhevm`.
+3. Map `RaidStage` to the real phases: encrypting → submitted → computing → decrypting.
+4. Fill the chain log from real handles.
+5. The replay always starts from a fully decrypted `RaidOutcome`.
+
+**Can start now, without the contract:** research the SDK and build the wallet + encryption plumbing.
+
+### 2. Decisions waiting on you
+1. **Defender replay doors (M5):** show the defender's real vault on its lane only, or keep a closed door on all four lanes as now?
+2. **Game clock (M5):** real-time gold production, or keep time moving only on `+1h` / Sleep, as in the prototype?
+3. **Phone route picking (M6):** keep scrolling the page through the full-size burrow, or use a fixed box with the follow camera?
+4. **Screenshots in git:** `docs/shots` holds 24 MB of PNGs. Keep them in the repo or move them out?
+
+### 3. Before the Dec 10 freeze
+- **Fix the GitHub Actions billing** so CI runs, and get one green run on Linux.
+- **Test on one real mid-range Android** (§11). Emulation and the 4× CPU throttle say 60 fps, but the GPU isn't throttled.
+- **Bake time on `/burrow`** (M1 Q3, ~2.4 s on dev): measure on the phone. If it's slow, skip the boil-variant bakes in low power, or bake lazily.
+- **Small polish:** bake the paw-print part (M5 Q4); a test for the `raid()` error path (M5 Q5); the phone More-sheet tab order (M7 Q2).
+
+### 4. Dec 11–13: demo + README
+- A README titled "Squeakeasy" with the tagline, the architecture and privacy model, credits (fonts, the CC0 SFX made by our own generator) and a "no AI-generated art" note.
+- A demo video: open on the seal animation (`/dev/seal`, or Encrypt & seal on `/burrow`), then a real raid and replay, then a raided-while-asleep report.
+
+---
+
 ## M7 A11y + perf pass — done (2026-11-21), awaiting review
 
 ### Done: performance (SPEC §11)
@@ -592,7 +661,7 @@ All §9.1 methods on `Mouse` (idle, hopTo, lookAround, anticipate, hurt, dizzy, 
 ### Open questions
 1. ~~**Reference docs are missing.**~~ Resolved 2026-11-21: the files are in `docs/`, and the rules match the prototype (see "Reference docs check" under M4).
 2. **`resolveRaid` signature.** §4 lists 6 parameters, but `trophyDelta` depends on rival vs camp. I added an optional 7th parameter, `kind: TargetKind = 'rival'`. Confirm, or move the trophy calculation out of `RaidOutcome`.
-3. **Not a git repo yet.** The CI workflow exists but has never run. To start: `git init`, then `ghuse <key>` to bind the account, then push.
+3. ~~**Not a git repo yet.**~~ Resolved 2026-11-21: the repo is on GitHub as TyronVT/squeakeasy. CI is blocked by account billing; see Status at a glance.
 4. **Version pins.** TypeScript is pinned to `~5.9` (7.x is current, but typescript-eslint supports only `<6.1`). ESLint is on 9 and Vitest on 3 to match `eslint-config-next@15`. Next is pinned to `~15.5` as the spec asks (16.x is current).
 5. **pnpm 12 build approvals.** `pnpm-workspace.yaml` has `allowBuilds: { esbuild: true }`, which Vitest needs. pnpm also reports "Agent skills awaiting approval: pixi.js"; I left that unapproved.
 6. **Playwright on macOS** runs Chromium with `--use-angle=metal`. Headless Chromium's default backend (ANGLE on OpenGL) logs `GPU stall due to ReadPixels` driver warnings during Pixi init, which would fail the "no console warnings" check.
