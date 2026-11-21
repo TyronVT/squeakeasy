@@ -363,3 +363,33 @@ describe('flashes (WCAG 2.3.1, SPEC §11)', () => {
     expect(checked).toBeGreaterThan(500);
   });
 });
+
+describe('ReplayController after destroy', () => {
+  it('ignores every control so a stale controller cannot drive destroyed sprites', () => {
+    const ctl = compileReplay(scenarioById('full-run')!.input, fakeStage());
+    // Stands in for a destroyed Mouse: Pixi nulls its transforms, so any write throws.
+    const gone = {
+      get x() {
+        return 0;
+      },
+      set x(_v: number) {
+        throw new TypeError("Cannot set properties of null (setting 'x')");
+      },
+    };
+    ctl.timeline.set(gone, { x: 1 }, ctl.duration / 2);
+    ctl.destroy();
+    expect(ctl.isDestroyed).toBe(true);
+    expect(() => {
+      ctl.skip();
+      ctl.seek(ctl.duration);
+      ctl.restart();
+      ctl.play();
+      ctl.toggle();
+      ctl.setSpeed(2);
+      ctl.hitStop(0.2);
+      ctl.pause();
+      ctl.destroy();
+    }).not.toThrow();
+    expect(ctl.time).toBe(0);
+  });
+});
