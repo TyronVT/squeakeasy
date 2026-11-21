@@ -1,12 +1,39 @@
-/* Transparent hit targets over the canvas. The canvas draws the visuals; this is input + a11y. */
+/* Transparent hit targets over the canvas. The canvas draws the visuals; this is input + a11y, plus
+   the HUD feedback: a lantern target-lock on hover, a squash on press, a two-tone focus ring. */
 .grid { position: absolute; inset: 0; pointer-events: none; }
 .cell {
   position: absolute; padding: 0; margin: 0; border: 0; border-radius: 14px;
   background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-1, 120ms) ease-out, background-color var(--dur-2, 220ms), box-shadow var(--dur-2, 220ms);
+}
+/* Target-lock brackets (lantern light, SPEC §7.2: highlights, never gold). */
+.cell::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 10px;
+  background:
+    linear-gradient(var(--glow, #ffd27a), var(--glow, #ffd27a)) top left / 16px 4px no-repeat,
+    linear-gradient(var(--glow, #ffd27a), var(--glow, #ffd27a)) top left / 4px 16px no-repeat,
+    linear-gradient(var(--glow, #ffd27a), var(--glow, #ffd27a)) top right / 16px 4px no-repeat,
+    linear-gradient(var(--glow, #ffd27a), var(--glow, #ffd27a)) top right / 4px 16px no-repeat,
+    linear-gradient(var(--glow, #ffd27a), var(--glow, #ffd27a)) bottom left / 16px 4px no-repeat,
+    linear-gradient(var(--glow, #ffd27a), var(--glow, #ffd27a)) bottom left / 4px 16px no-repeat,
+    linear-gradient(var(--glow, #ffd27a), var(--glow, #ffd27a)) bottom right / 16px 4px no-repeat,
+    linear-gradient(var(--glow, #ffd27a), var(--glow, #ffd27a)) bottom right / 4px 16px no-repeat;
+  filter: drop-shadow(0 0 1.5px #2b1a14) drop-shadow(0 0 6px rgba(255, 210, 122, 0.8));
+  opacity: 0;
+  transform: scale(1.18);
+  transition: opacity var(--dur-2, 220ms) ease-out, transform var(--dur-2, 220ms) cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
 }
 .cell:disabled { cursor: default; }
 @media (hover: hover) {
-  .cell:not(:disabled):hover { box-shadow: inset 0 0 0 3px rgba(43, 26, 20, 0.35); background: rgba(255, 255, 255, 0.12); }
+  .cell:not(:disabled):hover { background: rgba(255, 236, 190, 0.14); box-shadow: inset 0 0 22px rgba(255, 210, 122, 0.35); }
+  .cell:not(:disabled):hover::before { opacity: 1; transform: none; }
 }
-.cell:focus-visible { outline: 4px solid var(--ui-ink); outline-offset: -4px; }
+.cell:not(:disabled):active { transform: scale(0.94); background: rgba(255, 236, 190, 0.24); }
+.cell:focus-visible { outline: 4px solid var(--ui-paper); outline-offset: -4px; box-shadow: inset 0 0 0 8px var(--ui-ink); }
+.cell:focus-visible::before { opacity: 1; transform: none; }
+:root[data-power='low'] .cell::before { filter: none; }

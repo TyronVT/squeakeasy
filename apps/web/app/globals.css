@@ -1,5 +1,7 @@
 /* Squeakeasy shared styles. Colours mirror src/art/tokens.ts (SPEC §7.2):
-   gold = vault, coins, loot only · cipher teal = encryption visuals only · trap red = traps only. */
+   gold = vault, coins, loot only · cipher teal = encryption visuals only · trap red = traps only.
+   "Burrow Ops" HUD revision (docs/ui-revision.md): the app is a full-screen game, not a paper document.
+   The page itself is dark ink chrome; paper only appears on tiles, panels and cards. */
 :root {
   --ui-paper: #fbf4e6;
   --ui-ink: #2b1a14;
@@ -12,6 +14,7 @@
   --soil1: #9a6644;
   --soil2: #7d5038;
   --soil3: #5f3b2b;
+  --bedrock: #3f2820;
   --lantern: #ffd27a;
   --mouse-fur: #e9dccb;
   --mouse-ear: #f3a5aa;
@@ -28,27 +31,70 @@
   --bad: #e0453c;
   --radius: 14px;
   --radius-lg: 20px;
-  /* Height of the phone bottom tab bar incl. the home-indicator inset (0 on desktop/tablet).
-     Pages with full-height stages subtract it: calc(100svh - var(--bottom-nav-h) - ...). */
+
+  /* ---- HUD tokens (docs/ui-revision.md "Visual language") ---- */
+  --hud-ink: #1d120d;
+  --hud-glass: rgba(29, 18, 13, 0.78);
+  --hud-glass-soft: rgba(29, 18, 13, 0.55);
+  --hud-line: rgba(251, 244, 230, 0.18);
+  /* Soft paper text on dark HUD glass: 9.6:1 on --hud-ink. */
+  --hud-text-soft: #d9cbb6;
+  --play: #7fbf5f;
+  --play-deep: #3f7a2c;
+  --play-light: #c8efa8;
+  --ops: #3f6fd8;
+  --ops-deep: #23459a;
+  /* Lightest blue that still carries small paper text at 4.5:1. */
+  --ops-mid: #3a63c6;
+  /* Danger fill: deep enough for paper text at 4.9:1 (--bad itself is 3.8:1). */
+  --danger: #c4352b;
+  --glow: #ffd27a;
+  /* The app background is dark, so the default ring is paper; paper surfaces set it back to ink. */
+  --focus-ring: var(--ui-paper);
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 420ms;
+  --dur-4: 700ms;
+
+  /* Chamfer used by tiles, buttons and panels (Arknights cut corners). */
+  --cut: 14px;
+  /* Height of the HUD top bar (ScreenFrame measures the real one and overwrites this). */
+  --hud-top-h: 124px;
+  /* No bottom tab bar any more: kept at 0 so pages that subtract it still work. */
   --bottom-nav-h: 0px;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 
 html, body { margin: 0; padding: 0; }
 
-/* Mobile-native basics: no grey tap flash, no landscape text inflation. */
-html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Mobile-native basics: no grey tap flash, no landscape text inflation, no pull-to-refresh bounce. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--hud-ink);
+  overscroll-behavior-y: none;
+}
 
+/* Dark burrow chrome: lantern light from above, a faint hatch and soil specks, so any area a
+   screen leaves uncovered reads as part of the game, not as a blank document. */
 body {
   min-height: 100vh;
   min-height: 100dvh;
   background:
-    radial-gradient(rgba(125, 80, 56, 0.07) 1px, transparent 1.5px) 0 0 / 22px 22px,
-    radial-gradient(rgba(125, 80, 56, 0.05) 1px, transparent 1.5px) 11px 11px / 22px 22px,
-    var(--ui-paper);
-  color: var(--ui-ink);
+    radial-gradient(120% 70% at 50% -12%, rgba(255, 210, 122, 0.13), transparent 62%),
+    radial-gradient(90% 60% at 50% 115%, rgba(154, 102, 68, 0.22), transparent 70%),
+    repeating-linear-gradient(-45deg, rgba(251, 244, 230, 0.022) 0 2px, transparent 2px 15px),
+    radial-gradient(rgba(251, 244, 230, 0.05) 1px, transparent 1.6px) 0 0 / 26px 26px,
+    var(--hud-ink);
+  background-attachment: fixed;
+  color: var(--ui-paper);
   font-family: var(--font-body), system-ui, sans-serif;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -61,20 +107,24 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 h3 { font-size: 1.2rem; }
 p { margin: 0.4em 0; }
 
+/* Display face (Lilita One): tile labels, big numbers, splash titles. */
+.display { font-family: var(--font-display), var(--font-heading), system-ui, sans-serif; font-weight: 400; letter-spacing: 0.01em; }
+
 a { color: inherit; }
 button { font: inherit; color: inherit; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 code { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 0.88em; overflow-wrap: anywhere; }
 
-/* Focus ring in ink: cipher teal is reserved for encryption visuals (SPEC §7.2). */
-:focus-visible { outline: 3px solid var(--ui-ink); outline-offset: 3px; }
+/* Focus ring: ink on paper, paper on the dark chrome (--focus-ring is set per surface).
+   Cipher teal is reserved for encryption visuals (SPEC §7.2). */
+:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 
 /* "Skip to content": the first tab stop on every page, ink on paper, shown only while focused. */
 .skip-link {
-  position: absolute; z-index: 100; top: 8px; left: 8px;
+  position: fixed; z-index: 1000; top: 8px; left: 8px;
   padding: 10px 18px; min-height: 44px; display: inline-flex; align-items: center;
-  background: var(--ui-paper); color: var(--ui-ink); border: 3px solid var(--outline); border-radius: var(--radius);
-  box-shadow: 0 3px 0 var(--outline); font: 600 1.05rem var(--font-heading), system-ui, sans-serif; text-decoration: none;
-  transform: translateY(calc(-100% - 16px));
+  background: var(--ui-paper); color: var(--ui-ink); border: 3px solid var(--outline); border-radius: 6px 14px 6px 14px;
+  box-shadow: 0 4px 0 var(--outline), 0 0 0 4px var(--glow); font: 600 1.05rem var(--font-heading), system-ui, sans-serif; text-decoration: none;
+  transform: translateY(calc(-100% - 24px));
 }
 .skip-link:focus { transform: none; }
 .skip-link:focus-visible { outline: 3px solid var(--ui-ink); outline-offset: 3px; }
@@ -86,57 +136,129 @@ main:focus { outline: none; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-.wordmark { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ui-ink); text-decoration: none; }
+.wordmark { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: inherit; text-decoration: none; }
 
 main { padding: 16px; max-width: 1280px; margin: 0 auto; }
 
-/* ---------- Phones (< 760 px): the HUD's bottom tab bar (src/ui/hud) sits over the page foot ---------- */
 @media (max-width: 759.98px) {
-  :root { --bottom-nav-h: calc(60px + env(safe-area-inset-bottom, 0px)); }
-  body { padding-bottom: var(--bottom-nav-h); }
   /* iOS zooms into inputs under 16 px. */
   input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: max(16px, 1em); }
 }
-.page { padding: clamp(18px, 3vw, 36px) 16px 72px; }
+
+/* =====================================================================================
+   Legacy page classes, restyled into the HUD language so screens not yet moved onto the kit
+   (src/ui/kit) still look like part of the game: a legacy `.page` becomes a framed paper menu
+   panel floating on the dark chrome.
+   ===================================================================================== */
+.page {
+  --focus-ring: var(--ui-ink);
+  position: relative;
+  margin: 18px auto 40px;
+  width: min(1280px, calc(100% - 24px));
+  padding: clamp(22px, 3vw, 40px) clamp(14px, 2.4vw, 32px) 56px;
+  color: var(--ui-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent 140px),
+    radial-gradient(rgba(125, 80, 56, 0.07) 1px, transparent 1.5px) 0 0 / 22px 22px,
+    var(--ui-paper);
+  border: 3px solid var(--outline);
+  border-radius: 4px 26px 4px 26px;
+  box-shadow: 0 7px 0 #0b0604, 0 0 0 7px rgba(251, 244, 230, 0.06), 0 24px 60px rgba(0, 0, 0, 0.45);
+  animation: page-in var(--dur-3) var(--ease-out) backwards;
+}
+/* A lantern-and-hatch header rule across the top of the panel. */
+.page::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 12px;
+  border-radius: 2px 22px 0 0;
+  background:
+    repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.85) 0 6px, transparent 6px 12px),
+    var(--glow);
+  border-bottom: 3px solid var(--outline);
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+}
+@media (max-width: 759.98px) {
+  .page { width: calc(100% - 16px); margin: 10px auto 28px; border-radius: 4px 18px 4px 18px; }
+}
 
 /* ---------- Page heading ---------- */
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; margin-bottom: 18px; }
-.page-head h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); margin: 0; }
-.lede { max-width: 64ch; font-size: 1.05rem; color: var(--ink-soft); }
-.muted { color: var(--ink-soft); font-size: 0.95rem; }
+.page-head h1 {
+  font: 400 clamp(2rem, 4.4vw, 3rem) / 1 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  margin: 0 0 4px;
+}
+.lede { max-width: 64ch; font-size: 1.05rem; color: var(--fg-soft, var(--ink-soft)); }
+.muted { color: var(--fg-soft, var(--ink-soft)); font-size: 0.95rem; }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons (legacy `.btn`: matches HudButton's ink/paper variants) ---------- */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px;
-  border: 3px solid var(--outline); border-radius: var(--radius); background: var(--ui-ink);
-  font: 600 1rem var(--font-heading), system-ui, sans-serif; color: var(--ui-paper); text-decoration: none;
-  box-shadow: 0 3px 0 var(--outline); cursor: pointer; touch-action: manipulation;
+  --focus-ring: var(--ui-ink);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 22px;
+  border: 3px solid var(--outline); border-radius: 4px 14px 4px 14px;
+  background: linear-gradient(180deg, #4a3127 0%, var(--ui-ink) 55%);
+  font: 600 1.02rem var(--font-heading), system-ui, sans-serif; color: var(--ui-paper); text-decoration: none;
+  box-shadow: 0 4px 0 #0b0604; cursor: pointer; touch-action: manipulation;
   -webkit-tap-highlight-color: transparent; user-select: none;
+  transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), filter var(--dur-2);
 }
-.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--outline); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; transform: none; }
+/* Sheen that sweeps across on hover. */
+.btn::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -20% auto -20% 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-180%) skewX(-20deg);
+  pointer-events: none;
+}
+.btn:active:not(:disabled) { transform: translateY(3px) scale(0.98, 0.96); box-shadow: 0 1px 0 #0b0604; transition-duration: 70ms; }
+.btn:disabled {
+  cursor: not-allowed; box-shadow: none; transform: none; filter: grayscale(0.85); opacity: 0.6;
+  background-image: repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.12) 0 6px, transparent 6px 12px);
+}
 /* Primary is ink: gold is reserved for the vault, coins and loot (SPEC §7.2). Secondary: paper. */
-.btn.quiet { background: var(--card); color: var(--ui-ink); }
-.btn.small { min-height: 44px; padding: 0 12px; font-size: 0.95rem; border-width: 2.5px; border-radius: 12px; }
+.btn.quiet { background: linear-gradient(180deg, #fff 0%, var(--card) 60%); color: var(--ui-ink); }
+.btn.quiet::after { background: linear-gradient(90deg, transparent, rgba(255, 210, 122, 0.55), transparent); }
+.btn.small { min-height: 44px; padding: 0 14px; font-size: 0.95rem; border-width: 2.5px; border-radius: 3px 11px 3px 11px; }
 @media (hover: hover) {
-  .btn:hover:not(:disabled) { background: #3d2820; }
-  .btn.quiet:hover:not(:disabled) { background: #fff1d6; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 0 #0b0604, 0 0 0 3px var(--glow); }
+  .btn:hover:not(:disabled)::after { transform: translateX(330%) skewX(-20deg); transition: transform 650ms var(--ease-out); }
+  .btn:active:not(:disabled) { transform: translateY(3px) scale(0.98, 0.96); box-shadow: 0 1px 0 #0b0604, 0 0 0 3px var(--glow); }
 }
+.btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 4px 0 #0b0604, 0 0 0 3px var(--glow); }
+/* On the dark chrome the ring flips to paper. */
+.on-dark .btn, .btn.on-dark { --focus-ring: var(--ui-paper); }
 
 /* ---------- Cards and badges ---------- */
 .card {
-  background: var(--card);
+  --focus-ring: var(--ui-ink);
+  --fg-soft: var(--ink-soft);
+  position: relative;
+  color: var(--ui-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.65), transparent 60px),
+    var(--card);
   border: 3px solid var(--outline);
-  border-radius: var(--radius-lg);
+  border-radius: 4px 18px 4px 18px;
   padding: 16px 18px;
-  box-shadow: 0 4px 0 var(--outline);
+  box-shadow: 0 5px 0 var(--outline);
 }
 .badge {
   display: inline-flex; align-items: center; gap: 5px; padding: 1px 10px;
-  border: 2px solid var(--outline); border-radius: 999px; background: var(--sky);
-  font-size: 0.8rem; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap;
+  border: 2px solid var(--outline); border-radius: 3px 10px 3px 10px; background: var(--sky); color: var(--ui-ink);
+  font: 600 0.8rem/1.5 var(--font-heading), system-ui, sans-serif; letter-spacing: 0.03em; white-space: nowrap;
+  box-shadow: 0 2px 0 var(--outline);
 }
-.badge.enc { background: var(--cipher-wash); border-color: var(--cipher-deep); color: var(--cipher-ink); }
+.badge.enc { background: var(--cipher-wash); border-color: var(--cipher-deep); color: var(--cipher-ink); box-shadow: 0 2px 0 var(--cipher-deep); }
 .badge.pub { background: var(--card); }
 .badge.two { background: var(--mouse-fur); border-style: dashed; }
 
@@ -146,9 +268,10 @@ main { padding: 16px; max-width: 1280px; margin: 0 auto; }
   width: 100%;
   height: min(70vh, 640px);
   border: 3px solid var(--outline);
-  border-radius: var(--radius);
+  border-radius: 4px 18px 4px 18px;
   overflow: hidden;
   background: var(--soil1);
+  box-shadow: 0 5px 0 #0b0604, 0 0 0 5px rgba(251, 244, 230, 0.06);
 }
 .stage canvas { display: block; }
 .stage-loading { display: grid; place-items: center; height: 100%; color: var(--ui-paper); font-weight: 700; }
@@ -160,9 +283,11 @@ main { padding: 16px; max-width: 1280px; margin: 0 auto; }
 :root[data-motion='reduce'] *, :root[data-motion='reduce'] *::before, :root[data-motion='reduce'] *::after {
   animation: none !important; transition: none !important;
 }
+/* Low power (SPEC §11): no backdrop blur anywhere. */
+:root[data-power='low'] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 
-/* ---------- /dev/gallery ---------- */
-.gallery-main { max-width: none; }
+/* ---------- /dev/gallery (dev only: a plain paper workbench) ---------- */
+.gallery-main { --focus-ring: var(--ui-ink); max-width: none; background: var(--ui-paper); color: var(--ui-ink); min-height: 100dvh; }
 .gallery-toolbar {
   position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
   padding: 8px 12px; margin: -16px -16px 16px; background: var(--ui-paper); border-bottom: 2px solid var(--outline);

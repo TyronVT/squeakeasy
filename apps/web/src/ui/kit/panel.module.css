@@ -1,0 +1,86 @@
+/* HudPanel: slanted cut-corner panel. No clip-path here (children may overflow: tooltips, menus). */
+.panel {
+  position: relative;
+  min-width: 0;
+  border-radius: 3px 22px 3px 22px;
+  padding: 16px 18px 18px;
+}
+.panel[data-tone='glass'] {
+  --focus-ring: var(--ui-paper);
+  --fg-soft: var(--hud-text-soft);
+  color: var(--ui-paper);
+  background:
+    linear-gradient(180deg, rgba(255, 236, 190, 0.07), transparent 70px),
+    var(--hud-glass);
+  border: 2px solid rgba(251, 244, 230, 0.2);
+  box-shadow: 0 0 0 3px #0b0604, 0 8px 0 #0b0604, 0 22px 44px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+}
+.panel[data-tone='paper'] {
+  --focus-ring: var(--ui-ink);
+  --fg-soft: var(--ink-soft);
+  color: var(--ui-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 80px),
+    radial-gradient(rgba(125, 80, 56, 0.06) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    var(--ui-paper);
+  border: 3px solid var(--outline);
+  box-shadow: 0 6px 0 #0b0604, 0 18px 36px rgba(0, 0, 0, 0.3);
+}
+.panel[data-accent='glow'] { --p-accent: var(--glow); }
+.panel[data-accent='play'] { --p-accent: var(--play); }
+.panel[data-accent='ops'] { --p-accent: #5a80dd; }
+.panel[data-accent='cipher'] { --p-accent: var(--cipher); }
+
+/* Accent: a thick slanted tab on the top-left edge plus a hatch strip on the top-right. */
+.notch {
+  position: absolute;
+  top: -3px;
+  left: 18px;
+  width: 96px;
+  height: 7px;
+  background: var(--p-accent);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%);
+  pointer-events: none;
+}
+.panel::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 22px;
+  width: 54px;
+  height: 8px;
+  background: repeating-linear-gradient(-45deg, var(--p-accent) 0 3px, transparent 3px 7px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+}
+.headText { display: grid; min-width: 0; }
+.kicker {
+  font: 600 0.78rem/1.2 var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  color: var(--fg-soft);
+}
+.title {
+  margin: 0;
+  font: 400 clamp(1.35rem, 2.2vw, 1.75rem) / 1.05 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; }
+.body { min-width: 0; }
+
+.panel[data-enter] {
+  animation: panel-in var(--dur-3) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(18px) skewX(-3deg); }
+}

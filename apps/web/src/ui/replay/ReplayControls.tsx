@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useReducer, useRef, type ReactElement } from 'react';
 import type { ReplayController, ReplaySpeed } from '@/replay/ReplayController';
+import { useFeedback } from '@/ui/kit';
 import styles from './replay.module.css';
 
 export interface ReplayControlsProps {
@@ -17,7 +18,7 @@ function clock(seconds: number): string {
 
 /** Inline glyphs; the visible text label carries the meaning. */
 function Glyph({ kind }: { kind: 'play' | 'pause' | 'skip' | 'restart' }): ReactElement {
-  const common = { width: 18, height: 18, viewBox: '0 0 20 20', 'aria-hidden': true, focusable: false } as const;
+  const common = { width: 20, height: 20, viewBox: '0 0 20 20', 'aria-hidden': true, focusable: false } as const;
   switch (kind) {
     case 'play':
       return (
@@ -49,14 +50,17 @@ function Glyph({ kind }: { kind: 'play' | 'pause' | 'skip' | 'restart' }): React
 }
 
 /**
- * Replay playback controls (SPEC §9.2, WCAG 2.2.2): Play/Pause, 1x/2x, Skip, a progress bar,
- * and Restart once the replay is done. Every control is a native button (≥ 44 px).
+ * Replay transport (SPEC §9.2, WCAG 2.2.2) as a sleek dark HUD bar: a big round Play/Pause (or
+ * Restart once done), 1x/2x, Skip, a lantern-lit progress track with a playhead, and the clock.
+ * Every control is a native button (≥ 44 px) with the kit's press sound.
  */
 export function ReplayControls({ controller, className }: ReplayControlsProps): ReactElement {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const trackRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLSpanElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
+  const fx = useFeedback();
 
   // Discrete state (playing, speed, done) re-renders on controller events.
   useEffect(() => {
@@ -76,6 +80,7 @@ export function ReplayControls({ controller, className }: ReplayControlsProps): 
     const tick = () => {
       const p = Math.min(1, Math.max(0, controller.progress || 0));
       if (fillRef.current) fillRef.current.style.transform = `scaleX(${p})`;
+      if (headRef.current) headRef.current.style.left = `${p * 100}%`;
       const pct = Math.round(p * 100);
       if (pct !== lastPct && trackRef.current) {
         lastPct = pct;
@@ -92,14 +97,40 @@ export function ReplayControls({ controller, className }: ReplayControlsProps): 
   const { playing, done, speed } = controller;
 
   return (
-    <div className={[styles.controls, className].filter(Boolean).join(' ')} role="group" aria-label="Replay controls">
+    <div
+      className={[styles.controls, className].filter(Boolean).join(' ')}
+      role="group"
+      aria-label="Replay controls"
+      data-playing={playing ? '' : undefined}
+      data-done={done ? '' : undefined}
+    >
       {done ? (
-        <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => controller.restart()}>
-          <Glyph kind="restart" /> Restart
+        <button
+          type="button"
+          className={`${styles.button} ${styles.primary}`}
+          onClick={() => {
+            fx.press('confirm');
+            controller.restart();
+          }}
+        >
+          <span className={styles.primaryDisc} aria-hidden>
+            <Glyph kind="restart" />
+          </span>
+          Restart
         </button>
       ) : (
-        <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => controller.toggle()}>
-          <Glyph kind={playing ? 'pause' : 'play'} /> {playing ? 'Pause' : 'Play'}
+        <button
+          type="button"
+          className={`${styles.button} ${styles.primary}`}
+          onClick={() => {
+            fx.press('tap');
+            controller.toggle();
+          }}
+        >
+          <span className={styles.primaryDisc} aria-hidden>
+            <Glyph kind={playing ? 'pause' : 'play'} />
+          </span>
+          {playing ? 'Pause' : 'Play'}
         </button>
       )}
 
@@ -111,28 +142,42 @@ export function ReplayControls({ controller, className }: ReplayControlsProps): 
             className={styles.button}
             aria-pressed={speed === s}
             aria-label={`${s}x speed`}
-            onClick={() => controller.setSpeed(s)}
+            onClick={() => {
+              fx.press('tap');
+              controller.setSpeed(s);
+            }}
           >
             {s}x
           </button>
         ))}
       </div>
 
-      <button type="button" className={styles.button} onClick={() => controller.skip()} disabled={done}>
+      <button
+        type="button"
+        className={styles.button}
+        onClick={() => {
+          fx.press('confirm');
+          controller.skip();
+        }}
+        disabled={done}
+      >
         <Glyph kind="skip" /> Skip
       </button>
 
-      <div
-        ref={trackRef}
-        className={styles.track}
-        role="progressbar"
-        aria-label="Replay progress"
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <div ref={fillRef} className={styles.fill} />
+      <div className={styles.trackWrap}>
+        <div
+          ref={trackRef}
+          className={styles.track}
+          role="progressbar"
+          aria-label="Replay progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div ref={fillRef} className={styles.fill} />
+          <span ref={headRef} className={styles.head} aria-hidden />
+        </div>
+        <span ref={timeRef} className={styles.time} aria-hidden="true" />
       </div>
-      <span ref={timeRef} className={styles.time} aria-hidden="true" />
     </div>
   );
 }

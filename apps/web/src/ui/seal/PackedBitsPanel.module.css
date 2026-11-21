@@ -1,59 +1,143 @@
-/* The packed euint16 panel (SPEC §9.3, §12). Cipher teal only on the handle chip (§7.2). */
+/* The packed euint16 panel (SPEC §9.3, §12) as a dark HUD readout. Cipher teal only on the handle
+   chip and the panel's seal accent (§7.2); the bits are paper key-caps on glass. */
 .panel {
+  --focus-ring: var(--ui-paper);
+  --fg-soft: var(--hud-text-soft);
   container-type: inline-size;
-  min-width: 0; padding: 12px 14px; border: 3px solid var(--outline); border-radius: var(--radius);
-  background: #fffaf0;
+  position: relative;
+  min-width: 0;
+  padding: 16px 16px 14px;
+  border: 2px solid rgba(251, 244, 230, 0.2);
+  border-radius: 3px 22px 3px 22px;
+  background:
+    linear-gradient(180deg, rgba(67, 214, 197, 0.08), transparent 80px),
+    var(--hud-glass);
+  box-shadow: 0 0 0 3px #0b0604, 0 8px 0 #0b0604, 0 22px 44px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  color: var(--ui-paper);
+  animation: panel-in var(--dur-3) var(--ease-out) backwards 70ms;
 }
-.panelHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
-.panelTitle { margin: 0; font-size: 1.2rem; font-weight: 600; }
-.description { margin: -4px 0 10px; font-size: 0.92rem; opacity: 0.85; }
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(18px) skewX(-3deg); }
+}
+/* The seal accent: a slanted teal tab on the top edge + a hatch strip. */
+.panel::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 18px;
+  width: 96px;
+  height: 7px;
+  background: var(--cipher);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%);
+}
+.panel::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 22px;
+  width: 54px;
+  height: 8px;
+  background: repeating-linear-gradient(-45deg, var(--cipher) 0 3px, transparent 3px 7px);
+  opacity: 0.5;
+}
+.panel:focus-visible { outline: 3px solid var(--ui-paper); outline-offset: 4px; }
+:root[data-power='low'] .panel { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+.panelHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin-bottom: 10px; }
+.panelTitle {
+  margin: 0;
+  font: 400 clamp(1.3rem, 2vw, 1.6rem) / 1.05 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+.description { margin: -2px 0 10px; color: var(--hud-text-soft); font-size: 0.86rem; line-height: 1.4; }
+.description code { color: var(--ui-paper); }
 .handleRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.handleLabel { font-weight: 700; opacity: 0.75; }
+.handleLabel { font: 600 0.75rem var(--font-heading), system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hud-text-soft); }
 .chipSlot { display: inline-flex; align-items: center; min-height: 44px; min-width: 9.5rem; }
 .chipEmpty {
-  display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px;
-  border: 2px dashed rgba(43, 26, 20, 0.3); border-radius: 999px; font-size: 0.9rem; opacity: 0.7;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 2px dashed rgba(251, 244, 230, 0.35);
+  border-radius: 999px;
+  color: var(--hud-text-soft);
+  font-size: 0.86rem;
 }
-/* The handle chip IS an encryption visual: teal border and tint, ink text for contrast. */
+/* The handle chip IS an encryption visual: teal border and glow, fog tint, ink text for contrast. */
 .chip {
-  position: relative; z-index: 30;
-  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 8px;
-  border: 3px solid var(--cipher); border-radius: 999px; background: #e3f8f5; color: var(--ui-ink);
-  box-shadow: 0 2px 0 var(--outline); will-change: transform, opacity;
+  position: relative;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px 0 8px;
+  border: 3px solid var(--cipher);
+  border-radius: 999px;
+  background: #e3f8f5;
+  color: var(--ui-ink);
+  box-shadow: 0 3px 0 #0b0604, 0 0 18px rgba(67, 214, 197, 0.55);
+  will-change: transform, opacity;
+}
+.chip[data-landed='true'] { animation: chip-glow 2.4s ease-in-out infinite alternate; }
+@keyframes chip-glow {
+  from { box-shadow: 0 3px 0 #0b0604, 0 0 10px rgba(67, 214, 197, 0.35); }
+  to { box-shadow: 0 3px 0 #0b0604, 0 0 22px rgba(67, 214, 197, 0.75); }
 }
 .chipText { font: 700 0.95rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.02em; white-space: nowrap; }
 
 .bits {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
 }
 .group {
-  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
-  padding: 6px 2px; border: 2px solid rgba(43, 26, 20, 0.18); border-radius: 10px; background: var(--ui-paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 2px 5px;
+  border: 2px solid var(--hud-line);
+  border-radius: 3px 10px 3px 10px;
+  background: rgba(0, 0, 0, 0.3);
 }
-.group[data-gate='true'] { border-color: rgba(43, 26, 20, 0.45); }
-.groupLabel { font-weight: 800; font-size: 0.9rem; white-space: nowrap; }
+.group[data-gate='true'] { border-color: rgba(255, 210, 122, 0.55); }
+.groupLabel { font: 600 0.84rem var(--font-heading), system-ui, sans-serif; white-space: nowrap; }
 .short { display: none; }
 .bitPair { display: flex; gap: 3px; }
 .bit {
-  display: inline-grid; place-items: center; width: 1.5rem; height: 1.8rem;
-  border: 2px solid var(--outline); border-radius: 6px; background: #fff;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.8rem;
+  border: 2px solid #0b0604;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #fffef9, var(--ui-paper));
+  box-shadow: 0 2px 0 #0b0604;
+  color: var(--ui-ink);
   font: 700 1rem ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-.bit[data-hidden='true'] { background: rgba(43, 26, 20, 0.08); opacity: 0.7; }
-.groupLane { font-size: 0.8rem; white-space: nowrap; }
-.groupShift { font-size: 0.7rem; color: var(--ink-soft, #6b5243); white-space: nowrap; }
+.bit[data-hidden='true'] { background: rgba(251, 244, 230, 0.14); color: var(--ui-paper); box-shadow: none; }
+.groupLane { font-size: 0.78rem; white-space: nowrap; color: var(--ui-paper); }
+.groupShift { font-size: 0.7rem; color: var(--hud-text-soft); white-space: nowrap; }
 
 .value { margin: 10px 0 0; font-weight: 700; }
-.value code { font: 700 1rem ui-monospace, SFMono-Regular, Menlo, monospace; }
-.note { font-weight: 400; opacity: 0.8; }
+.value code { font: 700 1rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--glow); }
+.note { font-weight: 400; color: var(--hud-text-soft); }
 
-/* Narrow panel (a phone, or the burrow's side column): short labels, smaller bits. */
+/* Narrow panel (a phone, or the burrow's side rail): short labels, smaller bits. */
 @container (max-width: 560px) {
   .long { display: none; }
   .short { display: inline; }
   .bits { gap: 4px; }
-  .bit { width: 1.15rem; height: 1.6rem; font-size: 0.9rem; border-radius: 5px; }
+  .bit { width: 1.15rem; height: 1.6rem; font-size: 0.9rem; border-radius: 4px; }
   .bitPair { gap: 2px; }
   .groupLane { font-size: 0.7rem; }
 }

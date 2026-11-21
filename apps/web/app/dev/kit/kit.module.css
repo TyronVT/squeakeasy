@@ -1,0 +1,8 @@
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 28px 24px; max-width: 1400px; margin: 0 auto; padding-top: 12px; }
+.wide { grid-column: 1 / -1; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 22px 18px; }
+.tileXl { grid-column: span 2; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 10px 0 16px; }
+.inkBox { display: inline-grid; place-items: center; padding: 12px 18px; background: var(--hud-ink); border-radius: 4px 16px 4px 16px; }
+.sheetBody { display: grid; justify-items: start; gap: 10px; }
+@media (max-width: 600px) { .tileXl { grid-column: auto; } }

@@ -1,8 +1,10 @@
 'use client';
-// /raid (SPEC §6): target cards → route mode (sealed board, one lane per column, intel dots) →
-// stage stepper while raid() runs → replay on the same Pixi scene → result card.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import Link from 'next/link';
+// /raid (SPEC §6) as a game flow (docs/ui-revision.md): stage select (target slabs) → route mode
+// (the sealed board fills the screen, HUD floats around it) → a cinematic sealing band while
+// raid() runs → a letterboxed replay with only the transport bar → a victory / defeat splash.
+// Wide screens pin everything to the viewport; phones and narrow windows keep a scrolling column
+// (portrait "dig down", SPEC §8.2) with a sticky command deck.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { packColumns, SQUAD_HP } from '@squeakeasy/rules';
 import { hashSeed } from '@/art/rng';
 import { css } from '@/art/tokens';
@@ -13,10 +15,12 @@ import type { ReplayController } from '@/replay/ReplayController';
 import { completeRoute, EMPTY_PICKS, intelPlacements, intelWords, pickedCount, pickLane, randomRoute, type RoutePicks } from '@/scene/routePicks';
 import { selectReducedMotion, useGame, useGameReady } from '@/store/useGame';
 import { focusLost, useRescueFocus } from '@/ui/common/useRescueFocus';
-import { PadlockIcon } from '@/ui/icons';
+import { ArrowBackIcon, PadlockIcon, PlayIcon } from '@/ui/icons';
+import { HudButton, HudPanel, HudTile, LoadingMice, ScreenFrame, shake } from '@/ui/kit';
 import { ReplayControls } from '@/ui/replay/ReplayControls';
 import { ReplayLog } from '@/ui/replay/ReplayLog';
 import { ResultCard } from '@/ui/replay/ResultCard';
+import { RaidBackdrop, SealingVeil } from './RaidBackdrop';
 import type { RaidReplaySource } from './RaidScene';
 import RaidSceneLazy from './RaidSceneLazy';
 import { StageStepper } from './StageStepper';
@@ -32,6 +36,9 @@ type View =
 
 /** How long the finished stepper stays up before the replay starts (ms). */
 const STEPS_DONE_HOLD = 450;
+/** Matches the "wide" block in raid.module.css: everything pinned to the viewport. */
+const WIDE_MQ = '(min-width: 1100px) and (min-height: 600px)';
+const COLS = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'Door'] as const;
 
 function IntelDotIcon({ kind }: { kind: 'bang' | 'cross' | 'check' }): ReactElement {
   const ink = css('outline');
@@ -48,6 +55,87 @@ function IntelDotIcon({ kind }: { kind: 'bang' | 'cross' | 'check' }): ReactElem
       {kind === 'cross' && <path d="M8 8l8 8M16 8l-8 8" fill="none" stroke={paper} strokeWidth="3" strokeLinecap="round" />}
       {kind === 'check' && <path d="M7.5 12.3l3 3.2 6-6.5" fill="none" stroke={ink} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
     </svg>
+  );
+}
+
+function DiceIcon(): ReactElement {
+  const ink = css('outline');
+  return (
+    <svg width={24} height={24} viewBox="0 0 32 32" aria-hidden focusable={false}>
+      <rect x="4" y="4" width="24" height="24" rx="6" fill={css('uiPaper')} stroke={ink} strokeWidth="2.5" />
+      <circle cx="11" cy="11" r="2.4" fill={ink} />
+      <circle cx="21" cy="21" r="2.4" fill={ink} />
+      <circle cx="16" cy="16" r="2.4" fill={ink} />
+    </svg>
+  );
+}
+
+/** Big chevrons behind the Launch tile label. */
+function LaunchArt(): ReactElement {
+  return (
+    <svg viewBox="0 0 120 80" aria-hidden focusable={false}>
+      <path d="M8 8l28 32-28 32h22l28-32L30 8Z M50 8l28 32-28 32h22l28-32L72 8Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * ScreenFrame renders the page <h1> in its title plate. Give it the id and tabindex the flow focuses
+ * ("Pick a target" / "Raiding …"), and hand back a ref to it. (Kit gap: TopBar takes no heading props.)
+ */
+function useFrameHeading(id: string) {
+  const ref = useRef<HTMLHeadingElement | null>(null);
+  useLayoutEffect(() => {
+    const h = document.querySelector<HTMLHeadingElement>('[data-testid="raid-frame"] h1');
+    if (!h) return;
+    if (h.id !== id) h.id = id;
+    // (`tabIndex` reads -1 on a plain heading even without the attribute: check the attribute.)
+    if (h.getAttribute('tabindex') !== '-1') h.setAttribute('tabindex', '-1');
+    ref.current = h;
+  });
+  return ref;
+}
+
+/** "3/7" pick meter: one pip per column, the door last. */
+function PickMeter({ picks }: { picks: RoutePicks }): ReactElement {
+  const n = pickedCount(picks);
+  return (
+    <div className={styles.meter} data-full={n === 7 ? '' : undefined}>
+      <span className={styles.meterNum} aria-hidden>
+        <b key={n}>{n}</b>
+        <span>/7</span>
+      </span>
+      <span className={styles.meterSide}>
+        <span className={styles.meterPips} aria-hidden>
+          {COLS.map((c, i) => (
+            <span key={c} className={styles.meterPip} data-on={picks[i] != null ? '' : undefined} data-door={i === 6 ? '' : undefined}>
+              {c}
+            </span>
+          ))}
+        </span>
+        <span className={styles.count} aria-live="polite">
+          {n} of 7 picked
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function RouteSent({ handle }: { handle: string | null }): ReactElement {
+  return (
+    <HudPanel title="Your route as sent" titleAs="h2" accent="cipher" enter={2} className={styles.sentPanel}>
+      <p className={styles.small}>Encrypted on your device before it leaves.</p>
+      {handle ? (
+        <p className={styles.goldRow}>
+          <span key={handle} className={`${styles.handle} ${styles.handleBig}`} data-testid="route-handle">
+            <PadlockIcon size={20} />
+            <code>{handle}</code>
+          </span>
+        </p>
+      ) : (
+        <p className={styles.small}>Pick all 7 lanes first.</p>
+      )}
+    </HudPanel>
   );
 }
 
@@ -69,7 +157,7 @@ export default function RaidPage(): ReactElement {
   const [nonce, setNonce] = useState(0);
   const mounted = useRef(true);
   const resultRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
+  const titleRef = useFrameHeading(view.kind === 'list' ? 'raid-targets-title' : 'raid-title');
   // The target card's button leaves with the list: land on "Raiding …" (the board is the next tab stop).
   useRescueFocus(titleRef, view.kind === 'route');
 
@@ -109,23 +197,20 @@ export default function RaidPage(): ReactElement {
     });
   }, []);
 
-  const startRaid = useCallback(
-    async (t: TargetSummary) => {
-      const s = useGame.getState().state;
-      if (!s || targetAction(t, s.energy, s.now).disabled) return;
-      setPicks(EMPTY_PICKS);
-      setIntel([]);
-      setCtl(null);
-      setFinished(false);
-      setNonce(Math.floor(Math.random() * 2 ** 32));
-      setView({ kind: 'route', target: t });
-      window.scrollTo(0, 0);
-      const dots = await getClient().getIntel(t.id);
-      if (mounted.current) setIntel(dots);
-      await useGame.getState().setPhase('raid');
-    },
-    [],
-  );
+  const startRaid = useCallback(async (t: TargetSummary) => {
+    const s = useGame.getState().state;
+    if (!s || targetAction(t, s.energy, s.now).disabled) return;
+    setPicks(EMPTY_PICKS);
+    setIntel([]);
+    setCtl(null);
+    setFinished(false);
+    setNonce(Math.floor(Math.random() * 2 ** 32));
+    setView({ kind: 'route', target: t });
+    window.scrollTo(0, 0);
+    const dots = await getClient().getIntel(t.id);
+    if (mounted.current) setIntel(dots);
+    await useGame.getState().setPhase('raid');
+  }, []);
 
   const target = view.kind === 'list' ? null : view.target;
   const route = completeRoute(picks);
@@ -133,6 +218,7 @@ export default function RaidPage(): ReactElement {
   const launch = useCallback(async () => {
     if (view.kind !== 'route' || !route) return;
     const t = view.target;
+    shake(undefined, 5);
     setView({ kind: 'running', target: t, stage: null });
     try {
       const result = await useGame.getState().raid(t.id, route, (stage) => {
@@ -166,21 +252,28 @@ export default function RaidPage(): ReactElement {
     return ctl.on('complete', finish);
   }, [ctl]);
 
+  // Restart from the result: back into the cinema.
+  useEffect(() => {
+    if (!ctl) return;
+    return ctl.on('change', () => {
+      if (!ctl.done && ctl.playing) setFinished(false);
+    });
+  }, [ctl]);
+
   useEffect(() => {
     if (!finished) return;
     const el = resultRef.current;
-    if (!el) return;
+    if (!el || window.matchMedia(WIDE_MQ).matches) return;
     const r = el.getBoundingClientRect();
     if (r.bottom > window.innerHeight || r.top < 0) el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest' });
   }, [finished, reducedMotion]);
 
-  // Phones: route picking ends far down the burrow. Bring the stepper, then the replay box, into view.
+  // Narrow screens: route picking ends far down the burrow. Bring the replay box into view.
   useEffect(() => {
-    if (view.kind !== 'running' && view.kind !== 'replay') return;
-    if (!window.matchMedia('(max-width: 719px)').matches) return;
-    const id = view.kind === 'running' ? 'raid-stepper' : 'raid-stage';
+    if (view.kind !== 'replay') return;
+    if (window.matchMedia(WIDE_MQ).matches) return;
     const raf = requestAnimationFrame(() => {
-      document.querySelector(`[data-testid="${id}"]`)?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      document.querySelector('[data-testid="raid-stage"]')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
     });
     return () => cancelAnimationFrame(raf);
   }, [view.kind, reducedMotion]);
@@ -205,16 +298,38 @@ export default function RaidPage(): ReactElement {
   const onPick = useCallback((col: number, lane: number) => setPicks((p) => pickLane(p, col, lane)), []);
   const seed = useMemo(() => (target ? hashSeed(`burrow:${target.id}`) % 100_000 : 1), [target]);
 
+  const cinema = view.kind === 'replay' && !finished;
+  const frame = (title: string, kicker: string, children: ReactElement) => (
+    <ScreenFrame
+      title={title}
+      kicker={kicker}
+      variant="immersive"
+      backdrop={<RaidBackdrop />}
+      back={view.kind === 'list' || view.kind === 'replay'}
+      className={cinema ? `${styles.frame} ${styles.cinema}` : styles.frame}
+      bodyClassName={styles.layer}
+      testId="raid-frame"
+    >
+      {children}
+    </ScreenFrame>
+  );
+
   if (!ready || !state) {
-    return (
-      <p className={styles.loading} role="status">
-        Sniffing out targets…
-      </p>
+    return frame(
+      'Pick a target',
+      'Raid · stage select',
+      <div className={styles.loading}>
+        <LoadingMice label="Sniffing out targets" live />
+      </div>,
     );
   }
 
   if (view.kind === 'list' || !target) {
-    return <TargetList state={state} targets={targets} intel={intelIds} busy={busy} onRaid={(t) => void startRaid(t)} />;
+    return frame(
+      'Pick a target',
+      'Raid · stage select',
+      <TargetList state={state} targets={targets} intel={intelIds} busy={busy} onRaid={(t) => void startRaid(t)} />,
+    );
   }
 
   const hp = SQUAD_HP[state.levels.hp] ?? SQUAD_HP[0];
@@ -223,132 +338,157 @@ export default function RaidPage(): ReactElement {
   const camp = target.kind === 'camp';
   const sceneMode = view.kind === 'replay' ? 'replay' : view.kind === 'running' ? 'running' : 'route';
   const routeHandle = route ? shortHandle(fakeHandle(`${packColumns(route)}#${nonce}`, 'route')) : null;
-  const n = pickedCount(picks);
+  const isRoute = view.kind === 'route';
 
-  return (
-    <section aria-labelledby="raid-title" data-testid="raid-flow" data-view={view.kind}>
-      <header className={styles.head}>
-        <h1 id="raid-title" className={styles.title} ref={titleRef} tabIndex={-1}>
-          Raiding {target.name}
-        </h1>
-        <p className={styles.sub}>
-          {camp ? 'Contract-run bandit camp' : 'Rival burrow, owner offline'} · traps hit for {dmg} · your crew has {hp} HP, so it survives{' '}
-          {plural(hits, 'hit')}
-        </p>
-      </header>
+  return frame(
+    `Raiding ${target.name}`,
+    camp ? 'Bandit camp · contract-run' : 'Rival burrow',
+    <section
+      className={styles.flow}
+      aria-labelledby="raid-title"
+      data-testid="raid-flow"
+      data-view={view.kind}
+      data-finished={finished ? '' : undefined}
+      data-kind={camp ? 'camp' : 'rival'}
+    >
+      {/* Briefing + intel + the sealed route (route mode). A plain column: an <aside> here would be
+          a complementary landmark nested in this section. */}
+      {isRoute && (
+        <div className={styles.side}>
+          <div className={styles.brief2}>
+            <p className={styles.briefSub}>
+              {camp ? 'Contract-run bandit camp' : 'Rival burrow, owner offline'} · traps hit for {dmg} · your crew has {hp} HP, so it survives{' '}
+              {plural(hits, 'hit')}
+            </p>
+            <p className={styles.lede}>
+              Pick one lane per fork, then a back door. Every fork hides one trap, and one back door hides the vault. You can&apos;t see any of it.
+            </p>
+          </div>
+          <HudPanel title="Your intel" titleAs="h2" accent={camp ? 'ops' : 'glow'} enter={1} className={styles.intelPanel}>
+            {intel.length > 0 ? (
+              <>
+                <ul className={styles.legend}>
+                  <li>
+                    <IntelDotIcon kind="bang" /> trapped last time
+                  </li>
+                  <li>
+                    <IntelDotIcon kind="check" /> clear last time (at the back door: the vault)
+                  </li>
+                  <li>
+                    <IntelDotIcon kind="cross" /> back door: no vault there
+                  </li>
+                </ul>
+                <p className={styles.small}>
+                  Dots mark only lanes you walked. {camp ? 'This camp runs 1 layout' : `This burrow rotates ${plural(target.deckSize, 'layout')}`} and
+                  may have re-rigged, so the dots may describe a different layout.
+                </p>
+              </>
+            ) : (
+              <p className={styles.small}>None on this target. Each raid teaches you only the lanes you actually walk.</p>
+            )}
+          </HudPanel>
+          <RouteSent handle={routeHandle} />
+        </div>
+      )}
 
-      <div className={styles.cols} data-view={view.kind}>
-        <div className={styles.mainCol}>
-          <p className={styles.lede}>
-            {view.kind === 'route'
-              ? "Pick one lane per fork, then a back door. Every fork hides one trap, and one back door hides the vault. You can't see any of it."
-              : view.kind === 'running'
-                ? 'Your route is on its way, sealed. Nobody can read it, not even us.'
-                : "Each fork you reach is revealed to you alone. Lanes you didn't walk stay sealed, even to you."}
-          </p>
-          <RaidSceneLazy
-            seed={seed}
-            mode={sceneMode}
-            picks={picks}
-            intel={intel}
-            onPick={onPick}
-            describe={describe}
-            replay={view.kind === 'replay' ? view.source : null}
-            reducedMotion={reducedMotion}
-            onController={setCtl}
-            label={view.kind === 'replay' ? `Replay of your raid on ${target.name}` : `${target.name}'s sealed burrow`}
-          />
+      <RaidSceneLazy
+        seed={seed}
+        mode={sceneMode}
+        picks={picks}
+        intel={intel}
+        onPick={onPick}
+        describe={describe}
+        replay={view.kind === 'replay' ? view.source : null}
+        reducedMotion={reducedMotion}
+        onController={setCtl}
+        label={view.kind === 'replay' ? `Replay of your raid on ${target.name}` : `${target.name}'s sealed burrow`}
+      />
 
-          {view.kind === 'route' && (
-            <div className={styles.row}>
-              <button type="button" className={styles.btn} onClick={toList}>
-                Back
-              </button>
-              <button type="button" className={styles.btn} onClick={() => setPicks(randomRoute())}>
-                Random route
-              </button>
-              <button type="button" className={`${styles.btn} ${styles.pri}`} disabled={!route || busy} onClick={() => void launch()}>
-                Launch raid · 1 energy
-              </button>
-              <span className={styles.count} aria-live="polite">
-                {n} of 7 picked
-              </span>
+      {isRoute && (
+        <div className={styles.deck}>
+          <div className={styles.deckRow}>
+            <HudButton variant="paper" icon={<ArrowBackIcon />} sound="back" onClick={toList}>
+              Back
+            </HudButton>
+            <HudButton variant="ops" icon={<DiceIcon />} onClick={() => setPicks(randomRoute())}>
+              Random route
+            </HudButton>
+            <p className={styles.deckLede}>
+              Pick one lane per fork, then a back door. Every fork hides one trap, and one back door hides the vault. You can&apos;t see any of it.
+            </p>
+            <PickMeter picks={picks} />
+          </div>
+          <div className={styles.launchWrap} data-ready={route && !busy ? '' : undefined}>
+            <HudTile
+              className={styles.launch}
+              variant="play"
+              size="lg"
+              label={
+                <>
+                  Launch raid{' '}
+                  <span className={styles.launchSub}>
+                    <span className="sr-only">· </span>1 energy
+                  </span>
+                </>
+              }
+              icon={<PlayIcon />}
+              art={<LaunchArt />}
+              disabled={!route || busy}
+              onClick={() => void launch()}
+              style={{ '--i': 3 } as CSSProperties}
+            />
+          </div>
+        </div>
+      )}
+
+      {view.kind === 'running' && (
+        <div className={styles.sealing}>
+          <SealingVeil />
+          <div className={styles.sealingIn}>
+            <StageStepper stage={view.stage} latency={latency} />
+            <RouteSent handle={routeHandle} />
+          </div>
+        </div>
+      )}
+
+      {view.kind === 'replay' && (
+        <>
+          <div className={styles.letterTop} aria-hidden>
+            <span className={styles.recDot} />
+            <span className={styles.letterCap}>Replay</span>
+            <span className={styles.letterName}>Raiding {target.name}</span>
+          </div>
+          <div className={`${styles.deck} ${styles.letterBottom}`}>
+            {ctl ? (
+              <ReplayControls controller={ctl} className={styles.transport} />
+            ) : (
+              <div className={styles.waiting}>
+                <LoadingMice size={64} label="Rolling the tape" />
+              </div>
+            )}
+          </div>
+          {ctl && (
+            <div className={styles.feed}>
+              <ReplayLog controller={ctl} collapsible />
             </div>
           )}
-          {view.kind === 'replay' &&
-            (ctl ? <ReplayControls controller={ctl} /> : <p className={styles.waiting}>Rolling the tape…</p>)}
-        </div>
-
-        {/* A plain column: an <aside> here would be a complementary landmark nested in this section. */}
-        <div className={styles.aside}>
-          {view.kind === 'route' && (
-            <section className={styles.side} aria-labelledby="raid-intel-title">
-              <h2 id="raid-intel-title" className={styles.sideTitle}>
-                Your intel
-              </h2>
-              {intel.length > 0 ? (
-                <>
-                  <ul className={styles.legend}>
-                    <li>
-                      <IntelDotIcon kind="bang" /> trapped last time
-                    </li>
-                    <li>
-                      <IntelDotIcon kind="check" /> clear last time (at the back door: the vault)
-                    </li>
-                    <li>
-                      <IntelDotIcon kind="cross" /> back door: no vault there
-                    </li>
-                  </ul>
-                  <p className={styles.small}>
-                    Dots mark only lanes you walked. {camp ? 'This camp runs 1 layout' : `This burrow rotates ${plural(target.deckSize, 'layout')}`}{' '}
-                    and may have re-rigged, so the dots may describe a different layout.
-                  </p>
-                </>
-              ) : (
-                <p className={styles.small}>None on this target. Each raid teaches you only the lanes you actually walk.</p>
-              )}
-            </section>
-          )}
-
-          {view.kind === 'running' && <StageStepper stage={view.stage} latency={latency} />}
-
-          {(view.kind === 'route' || view.kind === 'running') && (
-            <section className={styles.side} aria-labelledby="raid-sent-title">
-              <h2 id="raid-sent-title" className={styles.sideTitle}>
-                Your route as sent
-              </h2>
-              <p className={styles.small}>Encrypted on your device before it leaves.</p>
-              {routeHandle ? (
-                <p className={styles.goldRow}>
-                  <span className={styles.handle} data-testid="route-handle">
-                    <PadlockIcon size={18} />
-                    <code>{routeHandle}</code>
-                  </span>
-                </p>
-              ) : (
-                <p className={styles.small}>Pick all 7 lanes first.</p>
-              )}
-            </section>
-          )}
-
-          {view.kind === 'replay' && finished && ctl && (
-            <div ref={resultRef}>
-              <ResultCard plan={ctl.plan} breakdown spill={view.source.result.toVault}>
+          {finished && ctl && (
+            <div ref={resultRef} className={styles.resultLayer}>
+              <ResultCard plan={ctl.plan} breakdown spill={view.source.result.toVault} variant="splash">
                 <p className={styles.small}>Public on chain: who raided whom, when, and the stars. Everything else stayed encrypted.</p>
-                <div className={styles.row}>
-                  <button type="button" className={`${styles.btn} ${styles.pri}`} onClick={toList}>
+                <div className={styles.resultActions}>
+                  <HudButton variant="play" size="lg" icon={<PlayIcon />} onClick={toList}>
                     Find another target
-                  </button>
-                  <Link prefetch={false} href="/upgrades" className={styles.btn}>
+                  </HudButton>
+                  <HudButton variant="ops" size="lg" href="/upgrades">
                     Spend on upgrades
-                  </Link>
+                  </HudButton>
                 </div>
               </ResultCard>
             </div>
           )}
-          {view.kind === 'replay' && ctl && <ReplayLog controller={ctl} />}
-        </div>
-      </div>
-    </section>
+        </>
+      )}
+    </section>,
   );
 }

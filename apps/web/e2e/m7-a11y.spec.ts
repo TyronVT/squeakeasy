@@ -59,7 +59,22 @@ function smallControls(page: Page) {
 
 async function audit(page: Page, state: string, found: Found[], settle = 350): Promise<void> {
   // Let entrance transitions (toasts, the sheet) settle so contrast is measured on final colours.
-  if (settle) await page.waitForTimeout(settle);
+  // The HUD's staggered entrances (cards sliding in, the log terminal powering on) run up to ~1 s:
+  // also wait for every finite animation to finish (looping idle effects are left alone).
+  if (settle) {
+    await page.waitForTimeout(settle);
+    await page.evaluate(() =>
+      Promise.race([
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.playState === 'running' && Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
+            .map((a) => a.finished.catch(() => undefined)),
+        ),
+        new Promise((r) => setTimeout(r, 3000)),
+      ]),
+    );
+  }
   const wcag = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   const structure = await new AxeBuilder({ page }).withRules(STRUCTURE).analyze();
   for (const v of [...wcag.violations, ...structure.violations]) {
