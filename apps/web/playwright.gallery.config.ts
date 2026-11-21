@@ -9,7 +9,8 @@ export default defineConfig({
   testMatch: /(gallery|replay|seal)\.spec\.ts/,
   reporter: 'list',
   timeout: 90_000,
-  use: { baseURL: `http://localhost:${PORT}` },
+  // Dark is the reference look (the theme setting defaults to 'auto'; Playwright's device is light).
+  use: { baseURL: `http://localhost:${PORT}`, colorScheme: 'dark' },
   projects: [
     {
       name: 'gallery',

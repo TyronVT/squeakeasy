@@ -7,8 +7,11 @@ export interface LoadingMiceProps {
   label?: string;
   /** Pixel width of the drawing (height is 3/4 of it). */
   size?: number;
-  /** Caption colour: `paper` for dark surfaces (default), `ink` for paper ones. */
-  tone?: 'paper' | 'ink';
+  /**
+   * Caption colour: `auto` follows the theme's page text (default: for the page / glass / stage chrome),
+   * `ink` for paper surfaces, `paper` for surfaces that stay dark in both themes.
+   */
+  tone?: 'auto' | 'paper' | 'ink';
   /** Announce the label politely (role="status"). Off when a parent already announces. */
   live?: boolean;
   className?: string;
@@ -20,7 +23,7 @@ const O = css('outline');
  * A miner mouse swinging a pickaxe at a rock, chips flying (inline SVG + CSS loop; static under
  * reduced motion by the global kill switch). Procedural art from the SPEC §7.2 tokens.
  */
-export function LoadingMice({ label, size = 120, tone = 'paper', live = false, className }: LoadingMiceProps): ReactElement {
+export function LoadingMice({ label, size = 120, tone = 'auto', live = false, className }: LoadingMiceProps): ReactElement {
   return (
     <span
       className={className ? `${styles.mice} ${className}` : styles.mice}

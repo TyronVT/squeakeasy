@@ -1,5 +1,7 @@
 /* Sound: chunky mute toggle + HUD volume slider (native range, restyled). Sits on paper panels
-   (Settings) and dark dev pages, so text uses currentColor and the controls carry their own fills. */
+   (Settings) and dark dev pages, so text uses currentColor and the controls carry their own fills.
+   The muted toggle and the slider socket are chrome (theme tokens); the green toggle, paper thumb and
+   ink readout look the same in both themes. */
 .sound { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
 
 .mute {
@@ -40,12 +42,17 @@
 .wave2 { animation: wave 1.4s ease-in-out infinite 0.2s; }
 @keyframes wave { 50% { opacity: 0.35; } }
 .mute[aria-pressed='true'] {
-  background: linear-gradient(180deg, #4b3227, #2f1e16 50%, #20130d);
-  color: var(--ui-paper);
-  box-shadow: 0 4px 0 #0b0604, inset 0 0 0 1px var(--hud-line);
+  background: var(--surface-grad);
+  color: var(--text);
+  box-shadow: 0 4px 0 var(--shadow-ink), inset 0 0 0 1px var(--panel-line);
 }
-.mute[aria-pressed='true'] .muteIcon { background: var(--danger); border-color: #0b0604; }
+.mute[aria-pressed='true'] .muteIcon { background: var(--danger); border-color: var(--shadow-ink); }
 
+.volume {
+  /* Slider socket: ink in dark, sunk sand in light. */
+  --socket: linear-gradient(180deg, #120a06, #3a261d);
+}
+:root[data-theme='light'] .volume { --socket: linear-gradient(180deg, #d9bb8a, var(--surface-2)); }
 .volume { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; flex: 1 1 180px; min-width: 0; font-weight: 800; }
 .volLabel { font: 600 0.95rem/1 var(--font-heading), system-ui, sans-serif; }
 .slider { position: relative; flex: 1; min-width: 100px; display: flex; align-items: center; }
@@ -68,14 +75,14 @@
   background:
     repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgba(0, 0, 0, 0.22) calc(10% - 2px) 10%),
     linear-gradient(180deg, var(--play-light), var(--play) 55%, var(--play-deep)) 0 0 / var(--v) 100% no-repeat,
-    linear-gradient(180deg, #120a06, #3a261d);
+    var(--socket);
   box-shadow: 0 3px 0 rgba(43, 26, 20, 0.25);
 }
 .slider input::-moz-range-track {
   height: 10px;
   border: 3px solid var(--outline);
   border-radius: 4px 10px 4px 10px;
-  background: linear-gradient(180deg, #120a06, #3a261d);
+  background: var(--socket);
 }
 .slider input::-moz-range-progress {
   height: 10px;

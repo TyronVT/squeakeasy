@@ -10,7 +10,7 @@
 }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
-  --focus-ring: var(--ui-paper);
+  --focus-ring: var(--text);
   position: relative;
   flex: none;
   display: inline-flex;
@@ -18,11 +18,11 @@
   gap: 8px;
   min-height: 48px;
   padding: 6px 16px 8px;
-  border: 3px solid #0b0604;
+  border: 3px solid var(--shadow-ink);
   border-bottom: 0;
   border-radius: 4px 14px 0 0;
-  background: linear-gradient(180deg, #4a3127, #2a1a13);
-  color: var(--hud-text-soft);
+  background: var(--surface-grad);
+  color: var(--text-soft);
   font: 600 1rem/1 var(--font-heading), system-ui, sans-serif;
   cursor: pointer;
   transform: translateY(4px);
@@ -35,7 +35,7 @@
 .label { white-space: nowrap; }
 .badge { position: absolute; top: -10px; right: -8px; }
 @media (hover: hover) {
-  .tab:hover { transform: translateY(0); color: var(--ui-paper); }
+  .tab:hover { transform: translateY(0); color: var(--text); }
   .tab:hover .icon { transform: rotate(-10deg) scale(1.1); }
 }
 .tab:active { transform: translateY(6px); transition-duration: 70ms; }

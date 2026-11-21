@@ -36,7 +36,7 @@ export function PlayerPlate({ className }: PlayerPlateProps): ReactElement {
     <div className={className ? `${styles.plate} ${className}` : styles.plate} role="group" aria-label="Player">
       <span className={styles.avatar} aria-hidden>
         <svg className={styles.ring} viewBox="0 0 72 72" width="72" height="72">
-          <circle cx="36" cy="36" r={r} fill="none" stroke="rgba(251,244,230,0.18)" strokeWidth="6" />
+          <circle cx="36" cy="36" r={r} fill="none" strokeWidth="6" className={styles.ringTrack} />
           <circle
             cx="36"
             cy="36"

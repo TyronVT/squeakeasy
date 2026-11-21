@@ -5,6 +5,7 @@ import { Hud } from '@/ui/hud/Hud';
 import { ToastRegion } from '@/ui/common/ToastRegion';
 import { ClickBurst } from '@/ui/kit/ClickBurst';
 import { RouteVeil } from '@/ui/kit/RouteVeil';
+import { THEME_INIT_SCRIPT } from '@/ui/kit/themeCore';
 import './globals.css';
 
 const heading = Fredoka({ subsets: ['latin'], weight: ['500', '600'], variable: '--font-heading' });
@@ -17,18 +18,22 @@ export const metadata: Metadata = {
   description: TAGLINE,
 };
 
-// Phones: draw under the notch / home indicator (the HUD pads with env(safe-area-inset-*)),
-// and tint the browser chrome to the HUD ink.
+// Phones: draw under the notch / home indicator (the HUD pads with env(safe-area-inset-*)).
+// No `themeColor` here: the theme script owns <meta name="theme-color"> (see applyTheme in themeCore).
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#1d120d',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${heading.variable} ${body.variable} ${display.variable}`}>
+    // The inline script sets data-theme + color-scheme on <html> before hydration, hence the warning opt-out.
+    <html lang="en" className={`${heading.variable} ${body.variable} ${display.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Paint the saved / device theme and the browser tint before first paint (no flash). docs/ui-revision.md "Theming". */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body>
         <Hud />
         {children}

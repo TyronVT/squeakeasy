@@ -17,3 +17,5 @@ export { RouteVeil, navigate, goBack, routeName } from './RouteVeil';
 export { useFeedback, shake, motionReduced, lowPower, type FeedbackKind } from './feedback';
 export { useCountUp } from './useCountUp';
 export { useRegisterChrome } from './chrome';
+export { useResolvedTheme, switchTheme, currentTheme, type ResolvedTheme, type ThemeSetting } from './theme';
+export { resolveTheme, parseThemeSetting } from './themeCore';

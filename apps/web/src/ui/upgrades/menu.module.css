@@ -8,20 +8,20 @@
   padding: 12px 6px 0;
 }
 .tab {
-  --focus-ring: var(--ui-paper);
+  --focus-ring: var(--text);
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-height: 52px;
   padding: 6px 20px 9px 14px;
-  border: 3px solid #0b0604;
+  border: 3px solid var(--shadow-ink);
   border-bottom: 0;
   border-radius: 4px 16px 0 0;
   background:
-    repeating-linear-gradient(-45deg, rgba(251, 244, 230, 0.05) 0 3px, transparent 3px 9px),
-    linear-gradient(180deg, #4a3127, #2a1a13);
-  color: var(--hud-text-soft);
+    repeating-linear-gradient(-45deg, rgba(var(--text-rgb), 0.05) 0 3px, transparent 3px 9px),
+    var(--surface-grad);
+  color: var(--text-soft);
   font: 600 1.05rem/1 var(--font-heading), system-ui, sans-serif;
   text-decoration: none;
   transform: translateY(5px);
@@ -33,7 +33,7 @@ a.tab { cursor: pointer; }
 .tabIcon { display: grid; place-items: center; width: 30px; height: 30px; transition: transform var(--dur-3) var(--ease-spring); }
 .tabLabel { white-space: nowrap; }
 @media (hover: hover) {
-  a.tab:hover { transform: translateY(-1px); color: var(--ui-paper); filter: drop-shadow(0 -4px 10px rgba(255, 210, 122, 0.35)); }
+  a.tab:hover { transform: translateY(-1px); color: var(--text); filter: drop-shadow(0 -4px 10px rgba(255, 210, 122, 0.35)); }
   a.tab:hover .tabIcon { transform: rotate(-12deg) scale(1.15); }
 }
 a.tab:active { transform: translateY(8px); transition-duration: 70ms; }
@@ -65,13 +65,14 @@ a.tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px;
 
 /* ---------- scroll shade under the fixed top bar ---------- */
 .shade {
+  --shade-rgb: 18, 10, 7;
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 20;
   height: calc(var(--hud-top-h) + 18px);
-  background: linear-gradient(180deg, #120a07 0%, rgba(18, 10, 7, 0.97) calc(100% - 26px), rgba(18, 10, 7, 0));
+  background: linear-gradient(180deg, rgb(var(--shade-rgb)) 0%, rgba(var(--shade-rgb), 0.97) calc(100% - 26px), rgba(var(--shade-rgb), 0));
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur-2) var(--ease-out);
@@ -84,7 +85,7 @@ a.tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px;
   position: relative;
   margin: 0;
   padding: 0 46px;
-  filter: drop-shadow(0 5px 0 #0b0604);
+  filter: drop-shadow(0 5px 0 var(--shadow-ink));
   animation: ribbon-in var(--dur-4) var(--ease-spring) backwards 220ms;
 }
 /* Folded tails behind the band. */
@@ -96,7 +97,7 @@ a.tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px;
   bottom: -10px;
   width: 60px;
   background: var(--ops-deep);
-  border: 3px solid #0b0604;
+  border: 3px solid var(--shadow-ink);
   z-index: -1;
 }
 .ribbon::before { left: 4px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 24px 50%); border-right: 0; }
@@ -105,7 +106,7 @@ a.tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px;
   position: relative;
   display: block;
   padding: 10px 40px 12px;
-  border: 3px solid #0b0604;
+  border: 3px solid var(--shadow-ink);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 45%),
     repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.06) 0 4px, transparent 4px 10px),
@@ -152,7 +153,7 @@ a.tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px;
   animation: forge 3.2s ease-in-out infinite alternate;
 }
 @keyframes forge { from { opacity: 0.65; transform: scale(0.96); } to { opacity: 1; transform: scale(1.04); } }
-.cog { position: absolute; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.45)) drop-shadow(0 0 26px rgba(255, 170, 80, 0.35)); }
+.cog { position: absolute; filter: drop-shadow(0 8px 0 rgba(var(--shadow-rgb), 0.45)) drop-shadow(0 0 26px rgba(255, 170, 80, 0.35)); }
 .cogA { width: 400px; height: 400px; left: -120px; top: 8%; animation: spin 38s linear infinite; }
 .cogB { width: 250px; height: 250px; left: 220px; top: calc(8% + 250px); animation: spin 24s linear infinite reverse; }
 .cogC { width: 520px; height: 520px; right: -180px; bottom: -120px; animation: spin 52s linear infinite reverse; }
@@ -228,6 +229,52 @@ a.tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px;
 :root[data-power='low'] .blocks { animation: none; }
 :root[data-power='low'] .embers2,
 :root[data-power='low'] .rain2 { display: none; }
+
+/* ---------- daylight burrow (light theme) ----------
+   The scenes are bespoke art, so their light versions live here rather than as global tokens:
+   a sunlit workshop (sand, forge glow, rust-orange sparks) and a pale mint ledger room whose
+   cipher bits turn deep teal so they still read on a light ground (teal = encryption, SPEC §7.2).
+   Cogs keep their soil palette in both themes. */
+:root[data-theme='light'] .shade { --shade-rgb: var(--bg-rgb); }
+:root[data-theme='light'] .bd {
+  background:
+    radial-gradient(110% 70% at 50% 108%, rgba(255, 140, 60, 0.34), transparent 60%),
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.9), transparent 55%),
+    linear-gradient(180deg, #fdf3df 0%, #f3dfb8 40%, #e9c995 70%, #dcb27c 100%);
+}
+:root[data-theme='light'] .bd[data-kind='ledger'] {
+  background:
+    radial-gradient(90% 60% at 80% 20%, rgba(67, 214, 197, 0.26), transparent 60%),
+    radial-gradient(80% 60% at 10% 90%, rgba(67, 214, 197, 0.18), transparent 60%),
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.85), transparent 55%),
+    linear-gradient(180deg, #eef7f1 0%, #f3efdd 45%, #ead9b8 100%);
+}
+:root[data-theme='light'] .vignette { background: radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(125, 80, 56, 0.28) 100%); }
+:root[data-theme='light'] .forge { background: radial-gradient(closest-side, rgba(255, 170, 80, 0.75), rgba(255, 120, 50, 0.28) 55%, transparent); }
+:root[data-theme='light'] .embers {
+  background:
+    radial-gradient(rgba(214, 96, 28, 0.95) 2.2px, rgba(255, 140, 60, 0.45) 3.2px, transparent 5px) 0 0 / 150px 300px,
+    radial-gradient(rgba(190, 80, 30, 0.85) 1.8px, transparent 3.4px) 70px 120px / 210px 300px;
+}
+:root[data-theme='light'] .embers2 { background-position: 40px 60px, 120px 200px; }
+:root[data-theme='light'] .cipherGlow {
+  background: radial-gradient(40% 30% at 70% 30%, rgba(67, 214, 197, 0.36), transparent 70%), radial-gradient(35% 30% at 20% 75%, rgba(67, 214, 197, 0.24), transparent 70%);
+}
+:root[data-theme='light'] .rain {
+  background:
+    repeating-linear-gradient(180deg, rgba(31, 157, 143, 0.85) 0 10px, transparent 10px 22px, rgba(31, 157, 143, 0.45) 22px 26px, transparent 26px 60px) 0 0 / 3px 400px no-repeat,
+    repeating-linear-gradient(180deg, rgba(13, 74, 67, 0.55) 0 6px, transparent 6px 30px) 0 0 / 3px 400px no-repeat;
+  background-position: 12% 0, 31% 140px;
+  background-repeat: repeat-y;
+}
+:root[data-theme='light'] .rain2 { background-position: 58% 60px, 86% 220px; }
+:root[data-theme='light'] .blocks {
+  background:
+    repeating-linear-gradient(90deg, rgba(31, 157, 143, 0.9) 0 4px, transparent 4px 160px) 18px 12px / 100% 14px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 112px, rgba(31, 157, 143, 0.55) 112px 160px) 0 41px / 100% 8px no-repeat,
+    repeating-linear-gradient(90deg, #7fb5a9 0 112px, transparent 112px 160px) 0 10px / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, #cfe8e0 0 112px, transparent 112px 160px) 0 10px / 100% 70px no-repeat;
+}
 
 @media (max-width: 759.98px) {
   .tabs { padding-top: 10px; gap: 4px; }

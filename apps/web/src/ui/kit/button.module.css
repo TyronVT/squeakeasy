@@ -1,4 +1,5 @@
-/* HudButton: chamfered compact button, same layer stack as HudTile (shadow · glow · edge · fill). */
+/* HudButton: chamfered compact button, same layer stack as HudTile (shadow · glow · edge · fill).
+   Theming: 'ink' and 'ghost' are the themed chrome (ink in dark, sand in light); the rest are fixed. */
 .btn {
   --cut: 9px;
   --lift: 0px;
@@ -42,10 +43,10 @@
 
 /* ---------- variants (all text pairs ≥ 4.5:1) ---------- */
 .btn[data-variant='ink'] {
-  --b-bg: linear-gradient(180deg, #4b3227 0%, #2f1e16 48%, #20130d 100%);
-  --b-fg: var(--ui-paper);
-  --b-edge: linear-gradient(180deg, #7a5c49, #3a261d 55%, #0b0604);
-  --b-inset: inset 0 0 0 1px var(--hud-line), inset 0 -3px 0 rgba(0, 0, 0, 0.35);
+  --b-bg: var(--surface-grad);
+  --b-fg: var(--text);
+  --b-edge: var(--surface-edge);
+  --b-inset: var(--surface-inset);
 }
 .btn[data-variant='paper'] {
   --b-bg: linear-gradient(180deg, #ffffff 0%, var(--ui-paper) 55%, #eadcbf 100%);
@@ -72,7 +73,7 @@
   --b-inset: inset 0 2px 0 rgba(255, 255, 255, 0.3), inset 0 -4px 0 rgba(0, 0, 0, 0.25);
 }
 .btn[data-variant='ghost'] {
-  --b-bg: rgba(29, 18, 13, 0.35);
+  --b-bg: var(--ghost-fill);
   --b-fg: currentColor;
   --b-edge: color-mix(in srgb, currentColor 45%, transparent);
   --b-inset: none;
@@ -90,7 +91,7 @@
   clip-path: var(--shape);
   pointer-events: none;
 }
-.shadow { z-index: -3; background: #0b0604; transform: translateY(var(--sh)); transition: transform var(--dur-1) var(--ease-out); }
+.shadow { z-index: -3; background: var(--shadow-ink); transform: translateY(var(--sh)); transition: transform var(--dur-1) var(--ease-out); }
 .btn[data-variant='ghost'] .shadow { display: none; }
 .glow {
   z-index: -2;
@@ -142,10 +143,10 @@
   transform: translateX(-200%) skewX(-20deg);
   pointer-events: none;
 }
-.btn[data-variant='ink'] .sheen,
 .btn[data-variant='ops'] .sheen,
-.btn[data-variant='danger'] .sheen,
-.btn[data-variant='ghost'] .sheen { background: linear-gradient(90deg, transparent, rgba(255, 236, 190, 0.35) 50%, transparent); }
+.btn[data-variant='danger'] .sheen { background: linear-gradient(90deg, transparent, rgba(255, 236, 190, 0.35) 50%, transparent); }
+.btn[data-variant='ink'] .sheen,
+.btn[data-variant='ghost'] .sheen { background: linear-gradient(90deg, transparent, var(--surface-sheen) 50%, transparent); }
 .btn[data-variant='play'][data-size='lg'] .sheen { animation: idle-sheen 3.4s var(--ease-out) infinite 1s; }
 @keyframes idle-sheen {
   0% { transform: translateX(-200%) skewX(-20deg); }
@@ -159,10 +160,10 @@
   animation: stripes 0.5s linear infinite;
   pointer-events: none;
 }
-.btn[data-variant='ink'] .stripes,
 .btn[data-variant='ops'] .stripes,
-.btn[data-variant='danger'] .stripes,
-.btn[data-variant='ghost'] .stripes { background: repeating-linear-gradient(-45deg, rgba(255, 236, 190, 0.18) 0 8px, transparent 8px 16px); }
+.btn[data-variant='danger'] .stripes { background: repeating-linear-gradient(-45deg, rgba(255, 236, 190, 0.18) 0 8px, transparent 8px 16px); }
+.btn[data-variant='ink'] .stripes,
+.btn[data-variant='ghost'] .stripes { background: repeating-linear-gradient(-45deg, var(--surface-stripes) 0 8px, transparent 8px 16px); }
 @keyframes stripes { to { transform: translateX(22.63px); } }
 .busyCap {
   position: absolute;

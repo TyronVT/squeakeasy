@@ -110,6 +110,32 @@ The document-style pages are now a full-screen game HUD ("Burrow Ops", contract 
 4. **The raid replay at desktop width** leaves a dark column to the right of the stage. This is intentional (the cinematic letterbox).
 5. **The `/dev/replay` full-page screenshots** show the fixed fallback top bar mid-page, because fixed elements are captured at the scroll position. This is cosmetic and only affects the dev page.
 
+### Light mode (feat/hud-ui-revision) — done (2026-11-22), awaiting review
+
+Settings has a new "Theme" group: Auto (match device), Light and Dark. Auto is the default, and the choice is saved in `squeakeasy.settings`.
+- **Painting:** `<html data-theme>` is set before first paint by an inline head script, so there is no flash. Under Auto, the page follows OS changes live.
+- **Switching:** the new theme opens as a circular reveal from the clicked radio. Reduced motion makes the switch instant.
+- **Dark:** unchanged from the previous look.
+- **Light ("daylight burrow"):** sky and paper backgrounds, frosted paper glass and sand chrome. Ink outlines and hard ink shadows stay. The home splash and the stages switch their environment in place.
+- **Tokens:** they are in `globals.css`. The rules are in the "Theming" section of `docs/ui-revision.md`.
+- **Final polish:**
+  - The burrow defense replay now uses the same caramel cinema bars in light as the raid replay. Before, it had black bars with a light transport card on them.
+  - Modal scrims and menu dims in light are warmer and keep their saturation (`--scrim-saturate`), so they no longer go grey-mauve.
+
+**Gates (2026-11-22):**
+- `pnpm check`: typecheck and lint are clean. Vitest passes 27 rules tests and 301 web tests (24 files, 17 of them theme tests).
+- `pnpm build` passes, with 14 static pages.
+- `check:bundles` passes. First load, gzip: `/` 149.7 kB, `/burrow` 141.6 kB, `/log` 143.6 kB, `/raid` 153.6 kB, `/upgrades` 146.5 kB. No eager pixi, gsap or howler.
+- Playwright on the production build passes 49 of 49:
+  - `theme.spec.ts`: the setting, Auto following the device live, no flash before hydration, and a clean console in both themes;
+  - the axe walk runs in dark and in light, on desktop and phone.
+- The gallery suite passed 20 of 20 in the verifier run.
+- Polish run: axe finds 0 violations on burrow (editor, report, replay, splash) in both themes at 1440×900 and 390×844.
+
+**Known gaps:**
+1. **Replay squad rebuilt mid-replay (pre-existing, not theming).** `replayStage.placeSquad()` destroys and recreates the squad when the cell scale changes. A timeline that was already compiled still points at the old mice. Seeking with Skip then throws `Cannot set properties of null (setting 'x')` in the `Mouse.facing` setter, and the subtitles can fall out of step. It was seen only with several browsers running in parallel, which is a slow machine.
+2. **Theme switch from Settings:** the paper Settings panel looks the same in both themes, so the first ~150 ms of the reveal from its radio shows almost no change.
+
 ## M7 A11y + perf pass — done (2026-11-21), awaiting review
 
 ### Done: performance (SPEC §11)

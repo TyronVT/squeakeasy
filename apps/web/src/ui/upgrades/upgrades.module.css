@@ -1,11 +1,27 @@
-/* /upgrades: the workshop menu. Builder bar (dark HUD strip), Clash-style item cards, balance footer.
-   Inside ScreenFrame's paper menu body (ink text, ink focus ring). */
-.view { position: relative; }
+/* /upgrades: the workshop menu. Builder bar (chrome strip: ink in dark, sand in light), Clash-style
+   item cards, balance footer. Inside ScreenFrame's paper menu body (ink text, ink focus ring).
+   Cards and the footer are paper/ops/play, the same in both themes; the builder bar, price plates and
+   balance pills are chrome and follow the theme tokens (docs/ui-revision.md "Theming"). */
+.view {
+  position: relative;
+  /* Gold numbers on chrome: the vault gold itself on ink, the text-safe gold on sand (SPEC §7.2). */
+  --cost: var(--vault-gold);
+  --pct-shadow: 0 2px 0 var(--shadow-ink), 0 0 4px var(--shadow-ink);
+  --pit: radial-gradient(circle at 70% 40%, rgba(255, 210, 122, 0.45), transparent 60%), linear-gradient(180deg, #6b4532, #3f2820);
+  --builder-fill: var(--surface-grad);
+}
+:root[data-theme='light'] .view {
+  --cost: var(--loot-text);
+  --pct-shadow: 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 4px rgba(255, 255, 255, 0.95);
+  --pit: radial-gradient(circle at 70% 40%, rgba(255, 255, 255, 0.85), transparent 60%), linear-gradient(180deg, #f6e2bb, #dcb47a);
+  /* Warm amber workbench rather than plain sand, so the strip still pops off the paper body. */
+  --builder-fill: linear-gradient(180deg, #fff1cf 0%, #f8dda3 50%, #ecc98c 100%);
+}
 .loading { display: grid; place-items: center; min-height: 320px; }
 
 /* =============================== builder bar =============================== */
 .builder {
-  --focus-ring: var(--ui-paper);
+  --focus-ring: var(--text);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -14,14 +30,14 @@
   gap: 18px;
   margin: 0 0 20px;
   padding: 10px 22px 10px 12px;
-  color: var(--ui-paper);
-  border: 3px solid #0b0604;
+  color: var(--text);
+  border: 3px solid var(--shadow-ink);
   border-radius: 4px 22px 4px 22px;
   background:
     repeating-linear-gradient(-45deg, rgba(255, 210, 122, 0.06) 0 4px, transparent 4px 12px),
     radial-gradient(60% 140% at 0% 50%, rgba(255, 210, 122, 0.22), transparent 60%),
-    linear-gradient(180deg, #4b3227, #24160f);
-  box-shadow: 0 6px 0 #0b0604, inset 0 0 0 1px var(--hud-line);
+    var(--builder-fill);
+  box-shadow: 0 6px 0 var(--shadow-ink), var(--surface-inset);
   animation: rise-in var(--dur-4) var(--ease-spring) backwards 180ms;
 }
 .builder:focus-visible { outline: 3px solid var(--ui-ink); outline-offset: 4px; }
@@ -38,18 +54,18 @@
 }
 .builder[data-state='busy'] { animation: rise-in var(--dur-4) var(--ease-spring) backwards 180ms, busy-glow 1.8s ease-in-out infinite alternate; }
 @keyframes busy-glow {
-  from { box-shadow: 0 6px 0 #0b0604, inset 0 0 0 1px var(--hud-line), 0 0 0 0 rgba(255, 210, 122, 0); }
-  to { box-shadow: 0 6px 0 #0b0604, inset 0 0 0 1px var(--hud-line), 0 0 0 5px rgba(255, 210, 122, 0.35), 0 0 34px rgba(255, 210, 122, 0.3); }
+  from { box-shadow: 0 6px 0 var(--shadow-ink), var(--surface-inset), 0 0 0 0 rgba(255, 210, 122, 0); }
+  to { box-shadow: 0 6px 0 var(--shadow-ink), var(--surface-inset), 0 0 0 5px rgba(255, 210, 122, 0.35), 0 0 34px rgba(255, 210, 122, 0.3); }
 }
 .builderBadge {
   display: grid;
   place-items: center;
   width: 78px;
   height: 78px;
-  border: 3px solid #0b0604;
+  border: 3px solid var(--shadow-ink);
   border-radius: 50%;
   background: radial-gradient(circle at 40% 35%, #fffaf0, var(--sky) 60%, #e6cf9f);
-  box-shadow: 0 4px 0 #0b0604, 0 0 0 4px rgba(255, 210, 122, 0.25);
+  box-shadow: 0 4px 0 var(--shadow-ink), 0 0 0 4px rgba(255, 210, 122, 0.25);
   color: var(--ui-ink);
 }
 .builder[data-state='idle'] .builderBadge svg { transform-origin: 30% 80%; animation: idle-pick 2.6s var(--ease-out) infinite; }
@@ -63,39 +79,39 @@
   height: 80px;
   border-radius: 16px 44px 16px 44px;
   overflow: hidden;
-  background: radial-gradient(circle at 70% 40%, rgba(255, 210, 122, 0.45), transparent 60%), linear-gradient(180deg, #6b4532, #3f2820);
+  background: var(--pit);
 }
 .builderDig > span { margin-top: 6px; }
 .builderBody { min-width: 0; display: grid; gap: 6px; }
 .builderKicker {
   margin: 0;
-  color: var(--glow);
+  color: var(--surface-accent);
   font: 600 0.78rem/1 var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .builderTitle { margin: 0; font: 400 clamp(1.25rem, 2.2vw, 1.7rem)/1.1 var(--font-display), var(--font-heading), system-ui, sans-serif; letter-spacing: 0.01em; }
-.builderHint { margin: 0; color: var(--hud-text-soft); }
+.builderHint { margin: 0; color: var(--text-soft); }
 .builderTimes {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 12px;
   margin: 0;
-  color: var(--hud-text-soft);
+  color: var(--text-soft);
   font-size: 0.86rem;
   font-weight: 700;
 }
 .ready {
   padding: 8px 18px 9px;
-  border: 3px solid #0b0604;
+  border: 3px solid var(--shadow-ink);
   background: linear-gradient(180deg, var(--play-light), var(--play));
   color: var(--ui-ink);
   font: 400 1.4rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   transform: rotate(-6deg);
-  box-shadow: 0 4px 0 #0b0604;
+  box-shadow: 0 4px 0 var(--shadow-ink);
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   animation: stamp var(--dur-4) var(--ease-spring) backwards 600ms;
 }
@@ -106,25 +122,25 @@
   gap: 2px;
   min-width: 150px;
   padding: 10px 16px;
-  border: 2px solid var(--hud-line);
+  border: 2px solid var(--panel-line);
   border-radius: 4px 14px 4px 14px;
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--surface-shade);
   text-align: center;
 }
 .timer svg { animation: tick 1s steps(2) infinite; }
 @keyframes tick { 50% { transform: rotate(8deg); } }
 .timer p { margin: 0; font-weight: 800; }
-.timer b { display: block; font: 400 2rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; color: var(--ui-paper); letter-spacing: 0.02em; }
-.timer small { color: var(--hud-text-soft); font-size: 0.74rem; }
+.timer b { display: block; font: 400 2rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; color: var(--text); letter-spacing: 0.02em; }
+.timer small { color: var(--text-soft); font-size: 0.74rem; }
 
 /* Progress bar: dark socket, green fill with marching hazard stripes and a lantern head. */
 .bar {
   position: relative;
   height: 26px;
-  border: 3px solid #0b0604;
+  border: 3px solid var(--shadow-ink);
   border-radius: 4px 12px 4px 12px;
-  background: linear-gradient(180deg, #120a06, #2a1a12);
-  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.5), 0 2px 0 rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  box-shadow: inset 0 3px 0 rgba(var(--shadow-rgb), 0.5), 0 2px 0 rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
 .barFill {
@@ -159,7 +175,7 @@
 .barTicks {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgba(0, 0, 0, 0.35) calc(10% - 2px) 10%);
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgba(var(--shadow-rgb), 0.35) calc(10% - 2px) 10%);
   pointer-events: none;
 }
 .barPct {
@@ -167,9 +183,9 @@
   right: 8px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--ui-paper);
+  color: var(--text);
   font: 400 0.95rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
-  text-shadow: 0 2px 0 #0b0604, 0 0 4px #0b0604;
+  text-shadow: var(--pct-shadow);
 }
 
 /* =============================== item cards =============================== */
@@ -267,7 +283,7 @@
 .pips i {
   width: 22px;
   height: 12px;
-  border: 2px solid #0b0604;
+  border: 2px solid var(--shadow-ink);
   background: rgba(14, 26, 61, 0.7);
   transform: skewX(-18deg);
 }
@@ -280,23 +296,23 @@
   right: -4px;
   bottom: 18px;
   padding: 2px 4px 0;
-  border: 2px solid #0b0604;
+  border: 2px solid var(--shadow-ink);
   border-radius: 12px 0 0 12px;
-  background: rgba(29, 18, 13, 0.85);
+  background: var(--panel-glass);
 }
 .maxStamp {
   position: absolute;
   top: 54px;
   right: 6px;
   padding: 4px 10px 5px;
-  border: 3px solid #0b0604;
+  border: 3px solid var(--shadow-ink);
   background: linear-gradient(180deg, #fff, var(--play-light));
   color: var(--ui-ink);
   font: 400 1.05rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   transform: rotate(12deg);
-  box-shadow: 0 3px 0 #0b0604;
+  box-shadow: 0 3px 0 var(--shadow-ink);
 }
 .flash {
   position: absolute;
@@ -312,13 +328,13 @@
   top: 46%;
   z-index: 4;
   padding: 8px 16px 10px;
-  border: 3px solid #0b0604;
+  border: 3px solid var(--shadow-ink);
   background: linear-gradient(180deg, #fff, var(--glow));
   color: var(--ui-ink);
   font: 400 1.6rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   text-transform: uppercase;
   white-space: nowrap;
-  box-shadow: 0 5px 0 #0b0604, 0 0 30px rgba(255, 210, 122, 0.9);
+  box-shadow: 0 5px 0 var(--shadow-ink), 0 0 30px rgba(255, 210, 122, 0.9);
   transform: translate(-50%, -50%) rotate(-8deg);
   animation: level-stamp 1.9s var(--ease-spring) both;
 }
@@ -341,7 +357,7 @@
   right: 0;
   bottom: 0;
   height: 8px;
-  background: repeating-linear-gradient(-45deg, var(--glow) 0 8px, #0b0604 8px 16px);
+  background: repeating-linear-gradient(-45deg, var(--glow) 0 8px, var(--shadow-ink) 8px 16px);
   animation: march 0.8s linear infinite;
 }
 .card[data-state='maxed'] .stage {
@@ -381,18 +397,18 @@
   min-height: 58px;
   margin: auto 0 0;
   padding: 7px 10px;
-  border: 2px solid #0b0604;
+  border: 2px solid var(--shadow-ink);
   border-radius: 3px 10px 3px 10px;
-  background: linear-gradient(180deg, #3d2920, #1d120d);
-  color: var(--ui-paper);
+  background: var(--surface-tile);
+  color: var(--text);
   font-weight: 800;
 }
-.price[data-maxed] { color: var(--play-light); font: 400 1.05rem/1.3 var(--font-display), var(--font-heading), system-ui, sans-serif; letter-spacing: 0.04em; }
+.price[data-maxed] { color: var(--good-text); font: 400 1.05rem/1.3 var(--font-display), var(--font-heading), system-ui, sans-serif; letter-spacing: 0.04em; }
 .cost,
 .time { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.cost { color: var(--vault-gold); font: 400 1.1rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; letter-spacing: 0.02em; }
-.cost[data-short] { color: #ffb4ab; }
-.time { color: var(--hud-text-soft); font-size: 0.9rem; }
+.cost { color: var(--cost); font: 400 1.1rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; letter-spacing: 0.02em; }
+.cost[data-short] { color: var(--bad-text); }
+.time { color: var(--text-soft); font-size: 0.9rem; }
 .short { margin: -2px 0 0; color: var(--danger); font-weight: 800; font-size: 0.84rem; }
 .go { margin-top: 2px; }
 
@@ -408,7 +424,7 @@
   gap: 8px 16px;
   margin: 26px calc(-1 * var(--pad)) calc(-1 * var(--pad));
   padding: 12px var(--pad);
-  border-top: 3px solid #0b0604;
+  border-top: 3px solid var(--shadow-ink);
   border-radius: 0 0 3px 17px;
   background:
     repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.18) 0 5px, transparent 5px 14px),
@@ -429,14 +445,14 @@
   gap: 8px;
   min-height: 40px;
   padding: 4px 14px 4px 6px;
-  border: 2px solid #0b0604;
+  border: 2px solid var(--shadow-ink);
   border-radius: 999px;
-  background: linear-gradient(180deg, #3d2920, #1d120d);
-  color: var(--hud-text-soft);
-  box-shadow: 0 3px 0 #0b0604;
+  background: var(--surface-tile);
+  color: var(--text-soft);
+  box-shadow: 0 3px 0 var(--shadow-ink);
 }
-.pill b { color: var(--vault-gold); font: 400 1.25rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; letter-spacing: 0.02em; }
-.total { padding-left: 14px; color: var(--ui-paper); }
+.pill b { color: var(--cost); font: 400 1.25rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; letter-spacing: 0.02em; }
+.total { padding-left: 14px; color: var(--text); }
 .op { font: 400 1.4rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; }
 .footNote { font-size: 0.84rem; font-weight: 700; }
 

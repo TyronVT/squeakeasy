@@ -6,8 +6,25 @@
 
 /* =================================== FRAME =================================== */
 .home {
-  --focus-ring: var(--ui-paper);
+  --focus-ring: var(--text);
   --cw: clamp(470px, 41vw, 650px);
+  /* Home-only theme knobs (docs/ui-revision.md "Theming"). Dark values are the pre-theming look; the
+     light block below swaps them for the daylight burrow. Everything else uses the global tokens. */
+  --home-bg: #120a07;
+  --grade-rgb: 14, 8, 5;
+  --grade-k: 1;
+  --grade-top: linear-gradient(180deg, rgba(14, 8, 5, 0.6) 0%, transparent 150px);
+  --grade-edge: rgba(8, 4, 2, 0.55);
+  --decor-line: rgba(255, 210, 122, 0.45);
+  --tag-fill: linear-gradient(100deg, rgba(14, 8, 5, 0.92), rgba(29, 18, 13, 0.8));
+  --mission-hatch: rgba(255, 210, 122, 0.06);
+  --mission-fill: linear-gradient(160deg, rgba(48, 32, 24, 0.94), rgba(22, 13, 9, 0.94));
+  --title-emboss: 0 3px 0 rgba(0, 0, 0, 0.45);
+  --track: rgba(0, 0, 0, 0.45);
+  --news-gold: var(--vault-gold);
+  --next-fill: transparent;
+  --next-ink: var(--glow);
+  --next-line: var(--glow);
   position: relative;
   height: 100vh;
   height: 100dvh;
@@ -15,8 +32,26 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
-  color: var(--ui-paper);
-  background: #120a07;
+  color: var(--text);
+  background: var(--home-bg);
+}
+/* Daylight burrow: paper washes instead of soot, ink linework, light paper panels. */
+:global(:root[data-theme='light']) .home {
+  --home-bg: var(--bg);
+  --grade-rgb: 251, 244, 230;
+  --grade-k: 0.9;
+  --grade-top: linear-gradient(180deg, rgba(251, 244, 230, 0.92) 0%, rgba(251, 244, 230, 0.78) 150px, transparent 220px);
+  --grade-edge: rgba(125, 80, 56, 0.32);
+  --decor-line: rgba(43, 26, 20, 0.55);
+  --tag-fill: linear-gradient(100deg, rgba(255, 250, 240, 0.97), rgba(251, 240, 216, 0.93));
+  --mission-hatch: rgba(43, 26, 20, 0.045);
+  --mission-fill: linear-gradient(160deg, rgba(255, 250, 240, 0.95), rgba(243, 226, 192, 0.95));
+  --title-emboss: var(--surface-emboss);
+  --track: rgba(43, 26, 20, 0.14);
+  --news-gold: var(--loot-text);
+  --next-fill: var(--glow);
+  --next-ink: var(--ui-ink);
+  --next-line: var(--shadow-ink);
 }
 .stage { position: absolute; inset: 0; z-index: 0; }
 
@@ -27,10 +62,10 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(270deg, rgba(14, 8, 5, 0.72) 0%, rgba(14, 8, 5, 0.42) calc(var(--cw) * 0.85), transparent calc(var(--cw) + 140px)),
-    linear-gradient(0deg, rgba(14, 8, 5, 0.85) 0%, rgba(14, 8, 5, 0.35) 140px, transparent 260px),
-    linear-gradient(180deg, rgba(14, 8, 5, 0.6) 0%, transparent 150px),
-    radial-gradient(ellipse 120% 100% at 32% 55%, transparent 55%, rgba(8, 4, 2, 0.55) 100%);
+    linear-gradient(270deg, rgba(var(--grade-rgb), calc(0.72 * var(--grade-k))) 0%, rgba(var(--grade-rgb), calc(0.42 * var(--grade-k))) calc(var(--cw) * 0.85), transparent calc(var(--cw) + 140px)),
+    linear-gradient(0deg, rgba(var(--grade-rgb), calc(0.85 * var(--grade-k))) 0%, rgba(var(--grade-rgb), calc(0.35 * var(--grade-k))) 140px, transparent 260px),
+    var(--grade-top),
+    radial-gradient(ellipse 120% 100% at 32% 55%, transparent 55%, var(--grade-edge) 100%);
 }
 /* HUD decor: corner brackets and a ticked rail down the tile column's left edge (Arknights linework). */
 .decor { position: absolute; inset: 0; pointer-events: none; }
@@ -39,7 +74,7 @@
   position: absolute;
   width: 46px;
   height: 46px;
-  border: 0 solid rgba(255, 210, 122, 0.45);
+  border: 0 solid var(--decor-line);
   animation: decor-in var(--dur-4) var(--ease-out) backwards 500ms;
 }
 .cornerTL { top: 8px; left: 8px; border-top-width: 3px; border-left-width: 3px; }
@@ -51,8 +86,8 @@
   right: calc(var(--cw) + 46px);
   width: 14px;
   background:
-    linear-gradient(rgba(251, 244, 230, 0.22), rgba(251, 244, 230, 0.22)) 0 0 / 2px 100% no-repeat,
-    repeating-linear-gradient(180deg, rgba(251, 244, 230, 0.28) 0 2px, transparent 2px 24px) 0 0 / 10px 100% no-repeat;
+    linear-gradient(rgba(var(--text-rgb), 0.22), rgba(var(--text-rgb), 0.22)) 0 0 / 2px 100% no-repeat,
+    repeating-linear-gradient(180deg, rgba(var(--text-rgb), 0.28) 0 2px, transparent 2px 24px) 0 0 / 10px 100% no-repeat;
   mask-image: linear-gradient(180deg, transparent, #000 15%, #000 85%, transparent);
   transform-origin: top;
   animation: rail-in 900ms var(--ease-out) backwards 300ms;
@@ -115,9 +150,9 @@
   font: 400 clamp(3rem, 5.6vw, 5.4rem) / 0.9 var(--font-display), var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.01em;
   color: var(--ui-paper);
-  -webkit-text-stroke: 9px #0b0604;
+  -webkit-text-stroke: 9px var(--shadow-ink);
   paint-order: stroke fill;
-  filter: drop-shadow(0 7px 0 #0b0604) drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 7px 0 var(--shadow-ink)) drop-shadow(0 18px 24px rgba(var(--shadow-rgb), 0.55));
 }
 .letter {
   display: inline-block;
@@ -143,7 +178,7 @@
   margin: 12px 0 0 6px;
   padding: 6px 22px 7px 18px;
   font: 600 clamp(0.95rem, 1.25vw, 1.15rem) / 1.25 var(--font-heading), system-ui, sans-serif;
-  color: var(--ui-paper);
+  color: var(--text);
   isolation: isolate;
   animation: tag-in var(--dur-4) var(--ease-out) backwards 750ms;
 }
@@ -154,9 +189,9 @@
   z-index: -1;
   background:
     linear-gradient(90deg, var(--glow) 0 6px, transparent 6px),
-    linear-gradient(100deg, rgba(14, 8, 5, 0.92), rgba(29, 18, 13, 0.8));
-  border: 2px solid rgba(251, 244, 230, 0.2);
-  box-shadow: 0 0 0 2.5px #0b0604, 0 4px 0 2.5px #0b0604;
+    var(--tag-fill);
+  border: 2px solid rgba(var(--text-rgb), 0.2);
+  box-shadow: 0 0 0 2.5px var(--shadow-ink), 0 4px 0 2.5px var(--shadow-ink);
   transform: skewX(-14deg);
   border-radius: 3px;
 }
@@ -179,8 +214,8 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #4b3227, #1d120d 70%);
-  box-shadow: 0 0 0 3px #0b0604, 0 4px 0 3px #0b0604, inset 0 0 0 2px rgba(255, 210, 122, 0.5);
+  background: var(--surface-medal);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 4px 0 3px var(--shadow-ink), inset 0 0 0 2px rgba(255, 210, 122, 0.5);
   animation: chief-nod 4.8s ease-in-out infinite 1.5s;
 }
 @keyframes chief-nod { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(-9deg) translateY(-2px); } 95% { transform: rotate(6deg); } }
@@ -192,7 +227,7 @@
   color: var(--ui-ink);
   background: var(--ui-paper);
   border-radius: 4px 16px 16px 16px;
-  box-shadow: 0 0 0 3px #0b0604, 0 5px 0 3px #0b0604;
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 5px 0 3px var(--shadow-ink);
 }
 .bubble::before {
   content: '';
@@ -203,7 +238,7 @@
   height: 14px;
   background: var(--ui-paper);
   clip-path: polygon(100% 0, 0 30%, 100% 100%);
-  filter: drop-shadow(-3px 0 0 #0b0604);
+  filter: drop-shadow(-3px 0 0 var(--shadow-ink));
 }
 .bubbleWho {
   font: 400 0.78rem/1.1 var(--font-display), var(--font-heading), system-ui, sans-serif;
@@ -251,7 +286,7 @@
 }
 @keyframes blink { 50% { opacity: 0.2; } }
 .marquee { flex: 1 1 auto; min-width: 0; }
-.newsGold { color: var(--vault-gold); }
+.newsGold { color: var(--news-gold); }
 
 /* =================================== TILES =================================== */
 .tiles {
@@ -353,7 +388,7 @@
 
 /* =================================== MISSIONS =================================== */
 .missions {
-  --focus-ring: var(--ui-paper);
+  --focus-ring: var(--text);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -369,10 +404,10 @@
   inset: 0;
   z-index: -1;
   background:
-    repeating-linear-gradient(-45deg, rgba(255, 210, 122, 0.06) 0 3px, transparent 3px 11px),
-    linear-gradient(160deg, rgba(48, 32, 24, 0.94), rgba(22, 13, 9, 0.94));
-  border: 2px solid rgba(251, 244, 230, 0.2);
-  box-shadow: 0 0 0 3px #0b0604, 0 6px 0 3px #0b0604, 0 18px 40px rgba(0, 0, 0, 0.45);
+    repeating-linear-gradient(-45deg, var(--mission-hatch) 0 3px, transparent 3px 11px),
+    var(--mission-fill);
+  border: 2px solid rgba(var(--text-rgb), 0.2);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 6px 0 3px var(--shadow-ink), 0 18px 40px rgba(var(--shadow-rgb), 0.45);
   clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
 }
 /* Accent tab on the top edge. */
@@ -395,17 +430,17 @@
   font: 400 1.55rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  text-shadow: var(--title-emboss);
 }
-.missionsCount { font: 400 1.05rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; color: var(--hud-text-soft); }
-.missionsCount b { font-weight: 400; font-size: 1.35rem; color: var(--ui-paper); }
+.missionsCount { font: 400 1.05rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; color: var(--text-soft); }
+.missionsCount b { font-weight: 400; font-size: 1.35rem; color: var(--text); }
 .missionsBar {
   flex: 1 1 60px;
   min-width: 50px;
   height: 10px;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.45);
-  border: 2px solid rgba(251, 244, 230, 0.25);
+  background: var(--track);
+  border: 2px solid rgba(var(--text-rgb), 0.25);
   clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 }
 .missionsBar > span {
@@ -433,7 +468,7 @@
   align-items: center;
   min-height: 26px;
   font: 700 0.86rem/1.2 var(--font-body), system-ui, sans-serif;
-  color: var(--ui-paper);
+  color: var(--text);
 }
 .ck {
   flex: none;
@@ -441,18 +476,18 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border: 2px dashed rgba(251, 244, 230, 0.45);
+  border: 2px dashed rgba(var(--text-rgb), 0.45);
   border-radius: 50%;
   font: 400 0.72rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
-  color: var(--hud-text-soft);
+  color: var(--text-soft);
 }
 .ckText { min-width: 0; }
-.check li[data-next] .ck { border-style: solid; border-color: var(--glow); color: var(--glow); animation: next-pulse 1.6s ease-in-out infinite; }
+.check li[data-next] .ck { border-style: solid; border-color: var(--next-line); background: var(--next-fill); color: var(--next-ink); animation: next-pulse 1.6s ease-in-out infinite; }
 @keyframes next-pulse { 50% { box-shadow: 0 0 0 4px rgba(255, 210, 122, 0.25); } }
-.check li[data-done] { color: var(--hud-text-soft); }
-.check li[data-done] .ckText { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: rgba(251, 244, 230, 0.45); }
+.check li[data-done] { color: var(--text-soft); }
+.check li[data-done] .ckText { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: rgba(var(--text-rgb), 0.45); }
 .check li[data-done] .ck {
-  border: 2px solid #0b0604;
+  border: 2px solid var(--shadow-ink);
   background: var(--play);
   color: var(--ui-ink);
   animation: tick 420ms var(--ease-spring);
@@ -516,9 +551,9 @@
   .rail { display: none; }
   .grade {
     background:
-      linear-gradient(270deg, rgba(14, 8, 5, 0.75) 0%, rgba(14, 8, 5, 0.4) 50%, transparent 75%),
-      linear-gradient(0deg, rgba(14, 8, 5, 0.85) 0%, transparent 240px),
-      linear-gradient(180deg, rgba(14, 8, 5, 0.7) 0%, transparent 200px);
+      linear-gradient(270deg, rgba(var(--grade-rgb), calc(0.75 * var(--grade-k))) 0%, rgba(var(--grade-rgb), calc(0.4 * var(--grade-k))) 50%, transparent 75%),
+      linear-gradient(0deg, rgba(var(--grade-rgb), calc(0.85 * var(--grade-k))) 0%, transparent 240px),
+      linear-gradient(180deg, rgba(var(--grade-rgb), calc(0.7 * var(--grade-k))) 0%, transparent 200px);
   }
   .word { font-size: clamp(2.4rem, 6vw, 3.6rem); }
   .greet { display: none; }
@@ -590,7 +625,7 @@
   .side { align-self: center; }
   .greet { display: none; }
   .brand { justify-self: center; text-align: center; align-self: start; }
-  .word { font-size: clamp(2.3rem, 12vw, 3.2rem); -webkit-text-stroke-width: 7px; filter: drop-shadow(0 5px 0 #0b0604); }
+  .word { font-size: clamp(2.3rem, 12vw, 3.2rem); -webkit-text-stroke-width: 7px; filter: drop-shadow(0 5px 0 var(--shadow-ink)); }
   .tagline { margin: 8px 0 0; padding: 4px 14px 5px; font-size: 0.86rem; }
   .newsArea { max-width: none; }
   .newsTag { font-size: 0.75rem; padding: 0 16px 0 8px; gap: 6px; }
@@ -599,8 +634,8 @@
   .cornerBR { display: none; }
   .grade {
     background:
-      linear-gradient(0deg, rgba(14, 8, 5, 0.94) 0%, rgba(14, 8, 5, 0.8) 34%, rgba(14, 8, 5, 0.2) 52%, transparent 60%),
-      linear-gradient(180deg, rgba(14, 8, 5, 0.75) 0%, transparent 30%);
+      linear-gradient(0deg, rgba(var(--grade-rgb), calc(0.94 * var(--grade-k))) 0%, rgba(var(--grade-rgb), calc(0.8 * var(--grade-k))) 34%, rgba(var(--grade-rgb), calc(0.2 * var(--grade-k))) 52%, transparent 60%),
+      linear-gradient(180deg, rgba(var(--grade-rgb), calc(0.75 * var(--grade-k))) 0%, transparent 30%);
   }
 
   .cluster { grid-area: cluster; transform: none; gap: 8px; justify-content: flex-start; }

@@ -1,7 +1,9 @@
 /* HudTile: the Arknights slab (docs/ui-revision.md "Shapes"). Layers, back to front:
    shadow (hard drop) · glow (lantern edge on hover/focus) · edge (ink outline) · fill (the face, clipped)
    · brackets (target-lock corners on hover) · badge. Everything animates transform/opacity only,
-   except the pointer spotlight (one gradient on the hovered tile). */
+   except the pointer spotlight (one gradient on the hovered tile).
+   Theming: paper / play / ops look the same in both themes; 'ink' is the themed chrome surface
+   (ink in dark, sand with ink text in light). */
 .tile {
   --cut: 14px;
   --mx: 0;
@@ -57,13 +59,13 @@
   --t-art: 0.13;
 }
 .tile[data-variant='ink'] {
-  --t-bg: linear-gradient(160deg, #3d2920 0%, #25160f 58%, #1a0f0a 100%);
-  --t-fg: var(--ui-paper);
-  --t-sub: var(--hud-text-soft);
-  --t-accent: var(--glow);
-  --t-tip: var(--ui-paper);
-  --t-hatch: rgba(251, 244, 230, 0.16);
-  --t-edge: #0b0604;
+  --t-bg: var(--surface-tile);
+  --t-fg: var(--text);
+  --t-sub: var(--text-soft);
+  --t-accent: var(--surface-accent);
+  --t-tip: var(--surface-accent-tip);
+  --t-hatch: var(--surface-hatch);
+  --t-edge: var(--shadow-ink);
   --t-art: 0.16;
 }
 .tile[data-variant='ops'] {
@@ -99,7 +101,7 @@
 }
 .shadow {
   z-index: -3;
-  background: #0b0604;
+  background: var(--shadow-ink);
   transform: translateY(var(--sh));
   transition: transform var(--dur-2) var(--ease-out);
 }
@@ -130,7 +132,7 @@
   overflow: hidden;
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), inset 0 -5px 0 rgba(0, 0, 0, 0.12);
 }
-.tile[data-variant='ink'] .fill { box-shadow: inset 0 0 0 1px var(--hud-line), inset 0 -5px 0 rgba(0, 0, 0, 0.3); }
+.tile[data-variant='ink'] .fill { box-shadow: inset 0 0 0 1px var(--panel-line), inset 0 -5px 0 var(--surface-shade); }
 .tile[data-variant='play'] .fill { box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.55), inset 0 -8px 0 rgba(63, 122, 44, 0.55); }
 
 .hatch {
@@ -175,7 +177,7 @@
   pointer-events: none;
   z-index: 1;
 }
-.tile[data-variant='ink'] .sheen,
+.tile[data-variant='ink'] .sheen { background: linear-gradient(90deg, transparent, var(--surface-sheen) 50%, transparent); }
 .tile[data-variant='ops'] .sheen { background: linear-gradient(90deg, transparent, rgba(255, 236, 190, 0.32) 50%, transparent); }
 .stripes {
   position: absolute;
@@ -185,7 +187,7 @@
   pointer-events: none;
   z-index: 1;
 }
-.tile[data-variant='ink'] .stripes,
+.tile[data-variant='ink'] .stripes { background: repeating-linear-gradient(-45deg, var(--surface-stripes) 0 10px, transparent 10px 20px); }
 .tile[data-variant='ops'] .stripes { background: repeating-linear-gradient(-45deg, rgba(255, 236, 190, 0.16) 0 10px, transparent 10px 20px); }
 @keyframes stripes { to { transform: translateX(28.28px); } }
 
@@ -205,8 +207,8 @@
   overflow-wrap: anywhere;
 }
 .tile[data-variant='play'] .label { text-shadow: 0 2px 0 rgba(255, 255, 255, 0.45); }
-.tile[data-variant='ops'] .label,
-.tile[data-variant='ink'] .label { text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
+.tile[data-variant='ops'] .label { text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
+.tile[data-variant='ink'] .label { text-shadow: var(--surface-emboss); }
 .sub {
   margin-top: 5px;
   color: var(--t-sub);
@@ -244,7 +246,7 @@
   clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
   white-space: nowrap;
 }
-.tile[data-variant='ink'] .countLabel,
+.tile[data-variant='ink'] .countLabel { color: var(--text-inverse); }
 .tile[data-variant='ops'] .countLabel { color: var(--ui-ink); }
 .rule {
   position: absolute;

@@ -1,5 +1,5 @@
 'use client';
-// HUD settings disclosure: mock raid speed, reduced motion, sound, reset (with a confirm step).
+// HUD settings disclosure: theme, mock raid speed, reduced motion, sound, reset (with a confirm step).
 // Restyled as a HUD panel (docs/ui-revision.md); names and behaviour unchanged.
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 import { chainMode } from '@/client';
@@ -7,6 +7,8 @@ import { useGame } from '@/store/useGame';
 import { SoundControls } from '@/ui/audio/SoundControls';
 import { GearIcon } from '@/ui/common';
 import { HudButton } from '@/ui/kit/HudButton';
+import { switchTheme, useResolvedTheme } from '@/ui/kit/theme';
+import type { ThemeSetting } from '@/ui/kit/themeCore';
 import styles from './hud.module.css';
 
 interface OptionProps {
@@ -14,7 +16,7 @@ interface OptionProps {
   /** Radio group name. */
   group?: string;
   checked: boolean;
-  onChange(checked: boolean): void;
+  onChange(checked: boolean, input: HTMLInputElement): void;
   title: string;
   hint: string;
   /** Hint on the same line as the title (the raid speed radios). */
@@ -33,7 +35,7 @@ function Option({ type, group, checked, onChange, title, hint, inline }: OptionP
         type={type}
         name={group}
         checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
+        onChange={(e) => onChange(e.target.checked, e.target)}
         aria-labelledby={`${id}-t`}
         aria-describedby={`${id}-h`}
       />
@@ -59,6 +61,8 @@ export function Settings(): ReactElement {
   const lowPowerDetected = useGame((s) => s.lowPowerDetected);
   const wobble = useGame((s) => s.wobble);
   const busy = useGame((s) => s.busy);
+  const theme = useGame((s) => s.theme);
+  const painted = useResolvedTheme();
   const mock = chainMode() === 'mock';
 
   useEffect(() => {
@@ -104,6 +108,26 @@ export function Settings(): ReactElement {
         <p className={styles.panelTitle} aria-hidden>
           Settings
         </p>
+        <fieldset className={styles.field}>
+          <legend>Theme</legend>
+          {(
+            [
+              ['auto', 'Auto (match device)', `Follows your device: ${painted} right now.`],
+              ['light', 'Light', 'Daylight burrow.'],
+              ['dark', 'Dark', 'Lantern-lit tunnels.'],
+            ] as const satisfies readonly (readonly [ThemeSetting, string, string])[]
+          ).map(([value, label, hint]) => (
+            <Option
+              key={value}
+              type="radio"
+              group={`${panelId}-theme`}
+              checked={theme === value}
+              onChange={(_, input) => switchTheme(value, input)}
+              title={label}
+              hint={hint}
+            />
+          ))}
+        </fieldset>
         {mock ? (
           <fieldset className={styles.field}>
             <legend>Raid speed (mock chain)</legend>

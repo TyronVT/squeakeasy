@@ -1,23 +1,46 @@
 /* Replay chrome (SPEC §9.2, §11) in the HUD language: a sleek dark transport bar, a narration
-   feed, and the result card / splash. Self-contained surfaces: they look right over any page. */
+   feed, and the result card / splash. Self-contained surfaces: they look right over any page.
+   Themed (docs/ui-revision.md "Theming"): the transport bar and feed are chrome/glass (ink in dark,
+   frosted paper in light); the result card is paper in both themes. */
+
+/* Replay-only theme colours with no global token (rule 8). Dark = the original look. */
+.controls {
+  --rc-bar: rgba(18, 11, 8, 0.9);
+  --rc-btn: linear-gradient(180deg, #4a3127, #2e1d16);
+  --rc-btn-off: #2a1c16;
+  --rc-btn-hi: rgba(255, 255, 255, 0.12);
+  --rc-well: rgba(0, 0, 0, 0.35);
+  --rc-track: rgba(0, 0, 0, 0.45);
+}
+:root[data-theme='light'] .controls {
+  --rc-bar: rgba(251, 244, 230, 0.94);
+  --rc-btn: var(--surface-grad);
+  --rc-btn-off: var(--surface-1);
+  --rc-btn-hi: rgba(255, 255, 255, 0.85);
+  --rc-well: rgba(125, 80, 56, 0.14);
+  --rc-track: rgba(125, 80, 56, 0.22);
+}
+.log { --rl-hot: rgba(255, 210, 122, 0.12); --rl-ring: transparent; }
+/* Light: a stronger lantern wash on the newest line, and an ink ring so the live dot reads on paper. */
+:root[data-theme='light'] .log { --rl-hot: rgba(255, 210, 122, 0.4); --rl-ring: #2b1a14; }
 
 /* ======================================================================================
    ReplayControls: the transport bar
    ====================================================================================== */
 .controls {
-  --focus-ring: var(--ui-paper);
+  --focus-ring: var(--text);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 12px;
   padding: 8px 14px 8px 8px;
-  color: var(--ui-paper);
-  border: 2px solid rgba(251, 244, 230, 0.16);
+  color: var(--text);
+  border: 2px solid rgba(var(--text-rgb), 0.16);
   border-radius: 999px 18px 18px 999px;
   background:
-    linear-gradient(180deg, rgba(255, 236, 190, 0.08), transparent 60%),
-    rgba(18, 11, 8, 0.9);
-  box-shadow: 0 0 0 3px #0b0604, 0 6px 0 #0b0604, 0 18px 36px rgba(0, 0, 0, 0.45);
+    linear-gradient(180deg, var(--panel-sheen), transparent 60%),
+    var(--rc-bar);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 6px 0 var(--shadow-ink), 0 18px 36px rgba(var(--shadow-rgb), 0.45);
 }
 
 .button {
@@ -29,22 +52,22 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0 14px;
-  border: 2.5px solid #0b0604;
+  border: 2.5px solid var(--shadow-ink);
   border-radius: 10px;
-  background: linear-gradient(180deg, #4a3127, #2e1d16);
-  color: var(--ui-paper);
+  background: var(--rc-btn);
+  color: var(--text);
   font: 600 1rem var(--font-heading), system-ui, sans-serif;
   cursor: pointer;
-  box-shadow: 0 3px 0 #0b0604, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 3px 0 var(--shadow-ink), inset 0 1px 0 var(--rc-btn-hi);
   touch-action: manipulation;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1), background var(--dur-2), color var(--dur-2);
 }
-.button:active:not(:disabled) { transform: translateY(3px) scale(0.97); box-shadow: 0 0 0 #0b0604; }
-.button:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; background: #2a1c16; }
+.button:active:not(:disabled) { transform: translateY(3px) scale(0.97); box-shadow: 0 0 0 var(--shadow-ink); }
+.button:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; background: var(--rc-btn-off); }
 @media (hover: hover) {
-  .button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 0 #0b0604, 0 0 0 2px var(--glow); }
+  .button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 0 var(--shadow-ink), 0 0 0 2px var(--glow); }
 }
 
 /* The big round Play / Pause / Restart. */
@@ -59,14 +82,14 @@
   text-transform: uppercase;
   color: var(--ui-ink);
   background: linear-gradient(180deg, var(--play-light), var(--play) 60%, #69ab4b);
-  box-shadow: 0 4px 0 #0b0604, inset 0 2px 0 rgba(255, 255, 255, 0.5);
+  box-shadow: 0 4px 0 var(--shadow-ink), inset 0 2px 0 rgba(255, 255, 255, 0.5);
 }
 .primaryDisc {
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 2.5px solid #0b0604;
+  border: 2.5px solid var(--shadow-ink);
   border-radius: 50%;
   color: var(--ui-paper);
   background: var(--play-deep);
@@ -81,16 +104,16 @@
   display: inline-flex;
   padding: 3px;
   gap: 3px;
-  border: 2px solid #0b0604;
+  border: 2px solid var(--shadow-ink);
   border-radius: 12px;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--rc-well);
 }
 .speed .button { padding: 0 10px; min-width: 48px; box-shadow: none; border-color: transparent; background: transparent; }
 /* Pressed: lantern fill, ink text and an underline, so it isn't told apart by colour alone (SPEC §11). */
 .speed .button[aria-pressed='true'] {
   background: var(--glow);
   color: var(--ui-ink);
-  border-color: #0b0604;
+  border-color: var(--shadow-ink);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
@@ -101,9 +124,9 @@
   position: relative;
   flex: 1;
   height: 14px;
-  border: 2.5px solid #0b0604;
+  border: 2.5px solid var(--shadow-ink);
   border-radius: 999px;
-  background: repeating-linear-gradient(90deg, rgba(251, 244, 230, 0.1) 0 2px, transparent 2px 12%), rgba(0, 0, 0, 0.45);
+  background: repeating-linear-gradient(90deg, rgba(var(--text-rgb), 0.1) 0 2px, transparent 2px 12%), var(--rc-track);
 }
 .fill {
   position: absolute;
@@ -121,7 +144,7 @@
   width: 20px;
   height: 20px;
   margin: -10px 0 0 -10px;
-  border: 2.5px solid #0b0604;
+  border: 2.5px solid var(--shadow-ink);
   border-radius: 50%;
   background: var(--ui-paper);
   box-shadow: 0 0 0 3px rgba(255, 210, 122, 0.5);
@@ -133,7 +156,7 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
   text-align: right;
-  color: var(--hud-text-soft);
+  color: var(--text-soft);
 }
 
 /* Phone: buttons on one row, progress and time on their own row. */
@@ -147,23 +170,23 @@
    ReplayLog: the narration feed
    ====================================================================================== */
 .log {
-  --focus-ring: var(--ui-paper);
+  --focus-ring: var(--text);
   position: relative;
-  color: var(--ui-paper);
+  color: var(--text);
   padding: 12px 14px 14px;
-  border: 2px solid rgba(251, 244, 230, 0.18);
+  border: 2px solid var(--panel-line);
   border-radius: 3px 20px 3px 20px;
   background:
-    linear-gradient(180deg, rgba(255, 236, 190, 0.07), transparent 60px),
-    var(--hud-glass);
-  box-shadow: 0 0 0 3px #0b0604, 0 8px 0 #0b0604, 0 20px 40px rgba(0, 0, 0, 0.4);
+    linear-gradient(180deg, var(--panel-sheen), transparent 60px),
+    var(--panel-glass);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 8px 0 var(--shadow-ink), 0 20px 40px rgba(var(--shadow-rgb), 0.4);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   animation: log-in var(--dur-4) var(--ease-out) backwards 200ms;
 }
 @keyframes log-in { from { opacity: 0; transform: translateX(40px); } }
 .logHead { display: flex; align-items: center; gap: 10px; }
-.logLive { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--glow); box-shadow: 0 0 10px var(--glow); animation: live 1.2s ease-in-out infinite; }
+.logLive { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--glow); box-shadow: 0 0 0 2px var(--rl-ring), 0 0 10px var(--glow); animation: live 1.2s ease-in-out infinite; }
 @keyframes live { 50% { opacity: 0.3; } }
 .logTitle { margin: 0; flex: 1; font: 400 1.35rem/1.1 var(--font-display), var(--font-heading), system-ui, sans-serif; letter-spacing: 0.02em; }
 .logToggle {
@@ -172,10 +195,10 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 12px;
-  border: 2px solid #0b0604;
+  border: 2px solid var(--shadow-ink);
   border-radius: 10px;
-  color: var(--ui-paper);
-  background: rgba(251, 244, 230, 0.08);
+  color: var(--text);
+  background: rgba(var(--text-rgb), 0.08);
   font: 600 0.9rem var(--font-heading), system-ui, sans-serif;
   cursor: pointer;
 }
@@ -203,15 +226,15 @@
   border-radius: 2px 10px 2px 10px;
   font-size: 0.95rem;
   line-height: 1.38;
-  color: var(--hud-text-soft);
-  background: rgba(251, 244, 230, 0.04);
+  color: var(--text-soft);
+  background: rgba(var(--text-rgb), 0.04);
   animation: line-in 420ms var(--ease-spring) backwards;
 }
-.logLine::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 4px; border-radius: 2px; background: rgba(251, 244, 230, 0.2); }
-.logLine:last-child { color: var(--ui-paper); font-weight: 700; background: rgba(255, 210, 122, 0.12); }
+.logLine::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 4px; border-radius: 2px; background: rgba(var(--text-rgb), 0.2); }
+.logLine:last-child { color: var(--text); font-weight: 700; background: var(--rl-hot); }
 .logLine:last-child::before { background: var(--glow); box-shadow: 0 0 10px var(--glow); }
 @keyframes line-in { from { opacity: 0; transform: translateX(24px) scale(0.96); } }
-.logEmpty { margin: 0; color: var(--hud-text-soft); font-style: italic; }
+.logEmpty { margin: 0; color: var(--text-soft); font-style: italic; }
 :root[data-power='low'] .log { backdrop-filter: none; -webkit-backdrop-filter: none; }
 
 /* ======================================================================================
@@ -220,6 +243,7 @@
 .card {
   --focus-ring: var(--ui-ink);
   --fg-soft: var(--ink-soft);
+  color-scheme: light;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -232,12 +256,13 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 80px),
     radial-gradient(rgba(125, 80, 56, 0.06) 1px, transparent 1.5px) 0 0 / 20px 20px,
     var(--ui-paper);
-  box-shadow: 0 6px 0 #0b0604, 0 18px 36px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 6px 0 var(--shadow-ink), 0 18px 36px rgba(var(--shadow-rgb), 0.3);
   animation: card-in var(--dur-4) var(--ease-spring) backwards;
 }
 @keyframes card-in { from { opacity: 0; transform: translateY(26px) scale(0.94); } }
 .card:focus { outline: none; }
-.card:focus-visible { outline: 3px solid var(--ui-paper); outline-offset: 4px; }
+/* The ring sits outside the card, on the page: page-coloured, not paper-card ink. */
+.card:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
 .cardTitle { margin: 0; font: 400 1.6rem/1.1 var(--font-display), var(--font-heading), system-ui, sans-serif; letter-spacing: 0.01em; }
 .stars { display: flex; align-items: center; gap: 6px; }
 .star { position: relative; display: inline-grid; width: 40px; height: 40px; }
@@ -299,7 +324,7 @@
     repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.04) 0 2px, transparent 2px 12px),
     linear-gradient(180deg, rgba(255, 255, 255, 0.75), transparent 120px),
     var(--ui-paper);
-  box-shadow: 0 0 0 3px #0b0604, 0 10px 0 #0b0604, 0 30px 60px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 10px 0 var(--shadow-ink), 0 30px 60px rgba(var(--shadow-rgb), 0.5);
 }
 @keyframes splash-in { from { opacity: 0; transform: translateY(60px) scale(0.9); } }
 .splash .stats { justify-content: center; }
@@ -344,14 +369,14 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--play-light);
-  -webkit-text-stroke: 3px #0b0604;
+  -webkit-text-stroke: 3px var(--shadow-ink);
   paint-order: stroke fill;
-  text-shadow: 0 6px 0 #0b0604, 0 0 40px rgba(127, 191, 95, 0.7);
+  text-shadow: 0 6px 0 var(--shadow-ink), 0 0 40px rgba(127, 191, 95, 0.7);
   transform: rotate(-4deg);
   animation: slam 420ms var(--ease-in) backwards 0ms;
 }
-.splash[data-mood='big'] .bannerWord { color: var(--glow); text-shadow: 0 6px 0 #0b0604, 0 0 46px rgba(255, 210, 122, 0.85); }
-.splash[data-mood='lose'] .bannerWord { color: #c9ced8; text-shadow: 0 6px 0 #0b0604, 0 0 30px rgba(224, 69, 60, 0.45); transform: rotate(3deg); }
+.splash[data-mood='big'] .bannerWord { color: var(--glow); text-shadow: 0 6px 0 var(--shadow-ink), 0 0 46px rgba(255, 210, 122, 0.85); }
+.splash[data-mood='lose'] .bannerWord { color: #c9ced8; text-shadow: 0 6px 0 var(--shadow-ink), 0 0 30px rgba(224, 69, 60, 0.45); transform: rotate(3deg); }
 @keyframes slam {
   0% { opacity: 0; transform: scale(3.2) rotate(-12deg); }
   70% { opacity: 1; transform: scale(0.94) rotate(-3deg); }

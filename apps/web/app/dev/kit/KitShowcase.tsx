@@ -1,12 +1,14 @@
 'use client';
 // Dev-only showcase of the HUD kit: every component, variant and state on one screen, for tuning
-// the look with screenshots. `?menu=1` shows the menu variant of ScreenFrame.
+// the look with screenshots. `?menu=1` shows the menu variant of ScreenFrame. The Theme panel
+// switches Auto / Light / Dark (the same setting as the HUD's Settings panel).
 import { useState, type ReactElement } from 'react';
 import { BoltIcon, CoinIcon, HeartIcon, PadlockIcon, PlayIcon, TrophyIcon, InfoIcon, MoonIcon } from '@/ui/icons';
 import { PickIcon, TrapIcon, VaultIcon, GearIcon } from '@/ui/common';
 import { MascotMark } from '@/ui/Wordmark';
 import { BurrowTabIcon, RaidTabIcon, UpgradeTabIcon, LogTabIcon } from '@/ui/hud/tabIcons';
 import { PlayerPlate } from '@/ui/hud';
+import { useGame } from '@/store/useGame';
 import {
   Badge,
   HudButton,
@@ -21,7 +23,10 @@ import {
   ScreenFrame,
   Spinner,
   shake,
+  switchTheme,
   tabPanelProps,
+  useResolvedTheme,
+  type ThemeSetting,
 } from '@/ui/kit';
 import styles from './kit.module.css';
 
@@ -37,6 +42,8 @@ export default function KitShowcase({ menu }: { menu: boolean }): ReactElement {
   const [tab, setTab] = useState('gems');
   const [pageTab, setPageTab] = useState('gems');
   const [busy, setBusy] = useState(false);
+  const theme = useGame((s) => s.theme);
+  const painted = useResolvedTheme();
 
   const fakeLoad = () => {
     setBusy(true);
@@ -45,6 +52,24 @@ export default function KitShowcase({ menu }: { menu: boolean }): ReactElement {
 
   const content = (
     <div className={styles.grid}>
+      <HudPanel title="Theme" kicker={`Painted: ${painted}`} className={styles.wide} accent="glow" enter={0}>
+        <div className={styles.row} role="group" aria-label="Kit theme">
+          {(['auto', 'light', 'dark'] as const satisfies readonly ThemeSetting[]).map((t) => (
+            <HudButton key={t} size="sm" variant={t === 'light' ? 'paper' : 'ink'} aria-pressed={theme === t} onClick={(e) => switchTheme(t, e.currentTarget)}>
+              {t === 'auto' ? 'Auto (match device)' : t === 'light' ? 'Light' : 'Dark'}
+            </HudButton>
+          ))}
+          <HudButton size="sm" variant="ghost" onClick={() => useGame.getState().say('Gold moved into your vault', 'good')}>
+            Good toast
+          </HudButton>
+          <HudButton size="sm" variant="ghost" onClick={() => useGame.getState().say('Your shutters were down', 'bad')}>
+            Bad toast
+          </HudButton>
+          <HudButton size="sm" variant="ghost" onClick={() => useGame.getState().say('Upgrade started')}>
+            Info toast
+          </HudButton>
+        </div>
+      </HudPanel>
       <HudPanel title="HudTile" kicker="Arknights slabs" className={styles.wide} enter={0}>
         <div className={styles.tiles}>
           <HudTile variant="play" size="xl" label="Raid" sub="1 energy · pick a target" icon={<PlayIcon />} art={<RaidTabIcon />} className={styles.tileXl} testId="kit-play" />

@@ -67,7 +67,7 @@
 
 /* =================================== STEPPER (glass) =================================== */
 .stepper {
-  --focus-ring: var(--ui-paper);
+  --focus-ring: var(--text);
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0;
@@ -87,7 +87,7 @@
   height: 100%;
   margin-right: -4px;
   padding: 4px calc(var(--chev) + 4px) 4px calc(var(--chev) + 6px);
-  color: var(--ui-paper);
+  color: var(--text);
   text-decoration: none;
   outline: none;
   transition: transform var(--dur-1) var(--ease-out);
@@ -98,7 +98,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(251, 244, 230, 0.12), rgba(251, 244, 230, 0.04));
+  background: linear-gradient(180deg, rgba(var(--text-rgb), 0.12), rgba(var(--text-rgb), 0.04));
   clip-path: polygon(0 0, calc(100% - var(--chev)) 0, 100% 50%, calc(100% - var(--chev)) 100%, 0 100%, var(--chev) 50%);
   transition: background var(--dur-2), filter var(--dur-2);
 }
@@ -125,15 +125,15 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #0b0604;
+  background: var(--shadow-ink);
   color: var(--ui-paper);
   font: 400 0.8rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
-  box-shadow: 0 0 0 2px rgba(251, 244, 230, 0.3);
+  box-shadow: 0 0 0 2px rgba(var(--text-rgb), 0.3);
 }
 .step[data-on] .stepNum { box-shadow: 0 0 0 2px var(--ui-ink); }
 .stepText { display: grid; min-width: 0; line-height: 1.05; }
 .stepTitle { font: 600 0.8rem/1.05 var(--font-heading), system-ui, sans-serif; overflow-wrap: anywhere; }
-.stepSub { font: 600 0.66rem/1.1 var(--font-body), system-ui, sans-serif; color: var(--hud-text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stepSub { font: 600 0.66rem/1.1 var(--font-body), system-ui, sans-serif; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .step[data-on] .stepSub { color: #4a3427; }
 /* "You are here" marker: a bouncing lantern pip over the current chevron. */
 .step[data-on]::after {

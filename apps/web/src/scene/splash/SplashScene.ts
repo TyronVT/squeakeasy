@@ -28,9 +28,19 @@ import { PROP_SCALE, REST, SHOULDER, SWING, ballistic, crossed, poseTip, restPos
  *     ├ action       floor, rock staircase, mice, particles     parallax 1
  *     └ fore         foreground rocks, dust motes               parallax 1.5
  *   overlay          screen-space vignette + calm HUD bands (not parallaxed)
+ *
+ * Two looks (docs/ui-revision.md "Theming"): 'dark' is the lantern-lit night; 'light' is the
+ * daylight burrow: the same art under a warmer, brighter ambient, sun shafts falling through
+ * cracks in the ceiling, a sky-pale top band, a lighter vignette and softer lanterns. Only the
+ * environment changes; the art tokens (mice, gold, outlines) stay the same in both.
  */
 
 const NIGHT = 0x120a07;
+/** Daylight: shade colour (warm umber, not black), haze and sun tints. */
+const DAY_SHADE = 0x4a2d1f;
+const DAY_HAZE = 0xfbefd6;
+const SUN = 0xfff4d6;
+const DAY_LIFT = 0xffd9a0;
 const PARALLAX = { far: 0.3, mid: 0.6, action: 1, fore: 1.5 } as const;
 /** Pointer parallax amplitude at factor 1, px. */
 const POINTER_PX = { x: 26, y: 12 } as const;
@@ -58,7 +68,56 @@ export function mix(c: number, to: number, t: number): number {
   const m = (s: number) => Math.round(ch(c, s) + (ch(to, s) - ch(c, s)) * t);
   return (m(16) << 16) | (m(8) << 8) | m(0);
 }
-const dim = (c: number, t: number) => mix(c, NIGHT, t);
+
+export type SplashTheme = 'light' | 'dark';
+
+/** Environment look per theme: everything theme-dependent the scene paints. */
+interface Look {
+  /** Shade an art colour by t (0 = as is): night darkens toward black-brown, day only a little toward umber. */
+  shade: (c: number, t: number) => number;
+  /** Colour of screen grades (vignette, floor shade, bottom band). */
+  grade: number;
+  vignette: readonly [mid: number, edge: number];
+  /** Calm right share behind the tiles (landscape): colour and edge alpha. */
+  calm: { color: number; a: number };
+  top: { color: number; a: number };
+  bottom: { color: number; a: number };
+  /** Warm multiply over the cast. */
+  castTint: number;
+  /** Lantern glow / pool / lamp multiplier. */
+  glow: number;
+  /** Sun shafts through ceiling cracks. */
+  sun: boolean;
+}
+
+const LOOKS: Record<SplashTheme, Look> = {
+  dark: {
+    shade: (c, t) => mix(c, NIGHT, t),
+    grade: NIGHT,
+    vignette: [0.06, 0.6],
+    calm: { color: NIGHT, a: 0.42 },
+    top: { color: NIGHT, a: 0.78 },
+    bottom: { color: NIGHT, a: 0.7 },
+    castTint: 0xfff0de,
+    glow: 1,
+    sun: false,
+  },
+  light: {
+    // A third of the night's shading, toward umber, plus a faint warm lift: lit soil, still rich.
+    shade: (c, t) => mix(mix(c, DAY_SHADE, t * 0.32), DAY_LIFT, 0.07),
+    grade: DAY_SHADE,
+    vignette: [0.02, 0.3],
+    calm: { color: DAY_HAZE, a: 0.3 },
+    top: { color: DAY_HAZE, a: 0.72 },
+    bottom: { color: DAY_SHADE, a: 0.5 },
+    castTint: 0xffffff,
+    glow: 0.6,
+    sun: true,
+  },
+};
+
+/** Ceiling lip height at x (the lowest strata edge drawn by drawMid: seed 3, amplitude 7). */
+const lipY = (x: number) => CEILING_Y + 2 + Math.sin(x * 0.031 + 3) * 7 + Math.sin(x * 0.077 + 6) * 7 * 0.45;
 
 const rgba = (c: number, a: number) => `rgba(${(c >> 16) & 255}, ${(c >> 8) & 255}, ${c & 255}, ${a})`;
 
@@ -233,6 +292,12 @@ export class SplashScene {
   private readonly rockG = new Graphics();
   private readonly foreG = new Graphics();
   private readonly overlay = new Graphics();
+  /** Daylight only: sun shafts through ceiling cracks (mid layer, behind the action). */
+  private readonly sunG = new Graphics({ label: 'sun' });
+  private readonly shafts = new Container({ label: 'shafts' });
+  private shaftG: Graphics[] = [];
+  /** The shafts' gradients (own GPU textures; the overlay's are in `gradients`). */
+  private sunGradients: FillGradient[] = [];
   /** Gradients own GPU textures: destroyed on every redraw and on destroy. */
   private gradients: FillGradient[] = [];
   private readonly cast = new Container({ label: 'cast' });
@@ -278,6 +343,8 @@ export class SplashScene {
   private size = { w: 1, h: 1 };
   private pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   private settings: SplashSettings;
+  private theme: SplashTheme;
+  private look: Look;
   private readonly rand = rng(0x5eed);
   private readonly tick = (t: Ticker) => this.update(Math.min(0.1, t.deltaMS / 1000));
   private detachBoil: (() => void) | null = null;
@@ -285,8 +352,11 @@ export class SplashScene {
   constructor(
     private readonly app: Application,
     settings: SplashSettings,
+    theme: SplashTheme = 'dark',
   ) {
     this.settings = { ...settings };
+    this.theme = theme;
+    this.look = LOOKS[theme];
     const w = app.screen.width;
     const h = app.screen.height;
     this.size = { w, h };
@@ -305,7 +375,8 @@ export class SplashScene {
     this.lights.addChild(this.lightMid, this.lightAction, this.lightFore);
     this.cam.addChild(this.far, this.mid, this.action, this.fore);
     this.far.addChild(this.farG);
-    this.mid.addChild(this.midG);
+    this.mid.addChild(this.shafts, this.midG, this.sunG);
+    this.shafts.blendMode = 'add';
     this.action.addChild(this.floorG, this.rockG, this.cast, this.fxLow);
     this.fore.addChild(this.foreG);
     this.lightMid.addChild(this.motesMid);
@@ -315,7 +386,7 @@ export class SplashScene {
     this.motesMid.blendMode = 'add';
     this.motesFore.blendMode = 'add';
     // Lantern-lit cast: a warm multiply over the bright fur reads as night without losing the outlines.
-    this.cast.tint = 0xfff0de;
+    this.cast.tint = this.look.castTint;
 
     this.pool = new ParticlePool(this.fxLow, 70);
     this.sparkPool = new ParticlePool(this.fxAdd, 70);
@@ -377,15 +448,40 @@ export class SplashScene {
   resize(w: number, h: number): void {
     this.size = { w: Math.max(1, w), h: Math.max(1, h) };
     this.layout = splashLayout(this.size.w, this.size.h);
+    this.redraw();
+    this.placeMotes();
+    this.placeLayers();
+    if (this.settings.reducedMotion) this.composeStill();
+  }
+
+  /**
+   * Switch the environment look in place (no rebuild, no re-bake): the baked geometry is redrawn
+   * with the new palette and one frame is rendered right away, so a view-transition snapshot taken
+   * after the theme flips already shows the new look.
+   */
+  setTheme(theme: SplashTheme): void {
+    if (theme === this.theme) return;
+    this.theme = theme;
+    this.look = LOOKS[theme];
+    this.cast.tint = this.look.castTint;
+    this.redraw();
+    if (this.settings.reducedMotion) {
+      this.composeStill();
+      return;
+    }
+    this.updateLanterns(this.time);
+    this.updateShafts(this.time);
+    this.app.render();
+  }
+
+  private redraw(): void {
     this.drawFar();
     this.drawMid();
+    this.drawSun();
     this.drawFloor();
     this.drawRock();
     this.drawFore();
     this.drawOverlay();
-    this.placeMotes();
-    this.placeLayers();
-    if (this.settings.reducedMotion) this.composeStill();
   }
 
   applySettings(s: SplashSettings): void {
@@ -426,6 +522,9 @@ export class SplashScene {
     this.root.destroy({ children: true });
     for (const gr of this.gradients) gr.destroy();
     this.gradients = [];
+    this.shaftG = [];
+    for (const gr of this.sunGradients) gr.destroy();
+    this.sunGradients = [];
     this.kit.destroy();
   }
 
@@ -444,6 +543,7 @@ export class SplashScene {
     this.pool.update(dt);
     this.sparkPool.update(dt);
     this.updateLanterns(t);
+    this.updateShafts(t);
     this.updateMotes(dt, t);
     this.updateGlints(dt);
     this.placeLayers();
@@ -734,13 +834,14 @@ export class SplashScene {
   }
 
   private updateLanterns(t: number): void {
+    const glow = this.look.glow;
     for (const l of this.lanterns) {
       l.c.rotation = Math.sin(t * l.speed + l.phase) * l.amp;
       l.glow.position.set(l.c.x - Math.sin(l.c.rotation) * l.glowY, l.c.y + Math.cos(l.c.rotation) * l.glowY);
       const flick =
         0.88 + 0.07 * Math.sin(t * 11 + l.phase) + 0.05 * Math.sin(t * 23.7 + l.phase * 2) + (this.rand() < 0.02 ? -0.12 : 0);
-      l.glow.alpha = l.base * flick;
-      if (l.cone) l.cone.alpha = l.base * (0.75 + 0.25 * flick);
+      l.glow.alpha = l.base * flick * glow;
+      if (l.cone) l.cone.alpha = l.base * (0.75 + 0.25 * flick) * glow;
     }
     const hero = this.lanterns[0];
     this.flashGlow = Math.max(0, this.flashGlow - 0.12);
@@ -748,7 +849,15 @@ export class SplashScene {
     const leader = this.miners.find((m) => m.role === 'leader')?.mouse;
     const lamp = 0.85 + 0.1 * Math.sin(t * 9.3) + 0.05 * Math.sin(t * 27);
     if (leader?.lampCone) leader.lampCone.alpha = lamp;
-    this.lampSpot.alpha = 0.55 * lamp;
+    this.lampSpot.alpha = 0.55 * lamp * glow;
+  }
+
+  /** Sun shafts breathe slowly (a cloud drifting over the cracks), each on its own beat. */
+  private updateShafts(t: number): void {
+    if (!this.look.sun) return;
+    this.shaftG.forEach((g, i) => {
+      g.alpha = 0.82 + 0.18 * Math.sin(t * (0.35 + i * 0.07) + i * 1.9);
+    });
   }
 
   private buildMotes(): void {
@@ -852,13 +961,23 @@ export class SplashScene {
     for (const l of this.lanterns) {
       l.c.rotation = 0;
       l.glow.position.set(l.c.x, l.c.y + l.glowY);
-      l.glow.alpha = l.base * 0.92;
+      l.glow.alpha = l.base * 0.92 * this.look.glow;
+      // Cones, pools and the lamp spot at their resting alpha (what a still started with), scaled by the look.
+      if (l.cone) l.cone.alpha = this.look.glow;
     }
+    for (const p of this.lightPools) p.s.alpha = p.base * this.look.glow;
+    this.lampSpot.alpha = this.look.glow;
+    for (const g of this.shaftG) g.alpha = 1;
     this.placeLayers();
     this.app.render();
   }
 
   // ---------------------------------------------------------------- drawing (on resize only)
+
+  /** Shade an art colour for the current look (night: toward black-brown; day: lightly, toward umber). */
+  private dim(c: number, t: number): number {
+    return this.look.shade(c, t);
+  }
 
   private pen(g: Graphics): Pen {
     g.clear();
@@ -873,26 +992,26 @@ export class SplashScene {
     const R = v.right + OVER;
     const T = v.top - OVER;
     const B = v.bottom + OVER;
-    pen.poly([L, T, R, T, R, B, L, B], { fill: dim(C.laneWall, 0.12), outline: 0 });
+    pen.poly([L, T, R, T, R, B, L, B], { fill: this.dim(C.laneWall, 0.12), outline: 0 });
     const r = rng(11);
     // Sediment lines.
     for (let y = CEILING_Y + 30; y < -10; y += 22 + r() * 16) {
       const pts: Pts = [];
       for (let x = L; x <= R; x += 40) pts.push(x, y + Math.sin(x * 0.02 + y) * 3);
-      pen.line(pts, { width: 1.4, color: dim(C.soil3, 0.4), alpha: 0.6 });
+      pen.line(pts, { width: 1.4, color: this.dim(C.soil3, 0.4), alpha: 0.6 });
     }
     // Speckles.
     for (let i = 0; i < 160; i++) {
       const x = L + r() * (R - L);
       const y = CEILING_Y + r() * -CEILING_Y;
-      pen.dot(x, y, 0.8 + r() * 1.6, dim(C.soil3, 0.3), 0.5);
+      pen.dot(x, y, 0.8 + r() * 1.6, this.dim(C.soil3, 0.3), 0.5);
     }
     // Distant side tunnels (dark arches) in the calm right side, with a far lamp in each.
     for (let x = 220; x < R; x += 260) {
       const w = 54 + r() * 20;
       const h = 70 + r() * 26;
       const arch = [...roundRectPts(x - w / 2, -h, w, h + 6, w / 2)];
-      pen.poly(arch, { fill: dim(C.bedrock, 0.55), outline: 2.4, outlineColor: dim(C.outline, 0.2) });
+      pen.poly(arch, { fill: this.dim(C.bedrock, 0.55), outline: 2.4, outlineColor: this.dim(C.outline, 0.2) });
       pen.dot(x, -h * 0.55, 2.2, C.lantern, 0.55);
       pen.dot(x, -h * 0.55, 7, C.lantern, 0.08);
     }
@@ -919,12 +1038,12 @@ export class SplashScene {
     };
     // Strata bands, top (darkest) down to the ceiling lip; band i spans edge i-1 .. edge i.
     const bands = [
-      { y: CEILING_Y - 150, c: dim(C.soil2, 0.62), amp: 10 },
-      { y: CEILING_Y - 95, c: dim(C.soil3, 0.5), amp: 10 },
-      { y: CEILING_Y - 40, c: dim(C.soil2, 0.5), amp: 10 },
-      { y: CEILING_Y + 2, c: dim(C.soil3, 0.35), amp: 7 },
+      { y: CEILING_Y - 150, c: this.dim(C.soil2, 0.62), amp: 10 },
+      { y: CEILING_Y - 95, c: this.dim(C.soil3, 0.5), amp: 10 },
+      { y: CEILING_Y - 40, c: this.dim(C.soil2, 0.5), amp: 10 },
+      { y: CEILING_Y + 2, c: this.dim(C.soil3, 0.35), amp: 7 },
     ];
-    pen.poly([L, T, R, T, R, bands[0]!.y - 40, L, bands[0]!.y - 40], { fill: dim(C.bedrock, 0.55), outline: 0 });
+    pen.poly([L, T, R, T, R, bands[0]!.y - 40, L, bands[0]!.y - 40], { fill: this.dim(C.bedrock, 0.55), outline: 0 });
     bands.forEach((b, i) => {
       const prev = bands[i - 1];
       const upper = prev ? edge(prev.y, i - 1, prev.amp, false) : [L, b.y - 60, R, b.y - 60];
@@ -937,7 +1056,7 @@ export class SplashScene {
       const y = CEILING_Y - 20 - r() * 170;
       const rx = 3 + r() * 7;
       pen.ellipse(x, y, rx, rx * (0.6 + r() * 0.3), {
-        fill: dim(C.pebble, 0.62), outline: 1.6, outlineColor: dim(C.outline, 0.1),
+        fill: this.dim(C.pebble, 0.62), outline: 1.6, outlineColor: this.dim(C.outline, 0.1),
       });
     }
     // Roots hanging from the ceiling lip.
@@ -946,11 +1065,11 @@ export class SplashScene {
       const y0 = CEILING_Y + 2 + wave(x, 3, 7) - 3;
       const path: Pts = [x, y0];
       for (let s = 1; s <= 5; s++) path.push(x + Math.sin(s * 1.7 + x) * 3, y0 + (len * s) / 5);
-      pen.poly(taperPts(path, 4.5, 0.6), { fill: dim(C.root, 0.45), outline: 1.6 });
+      pen.poly(taperPts(path, 4.5, 0.6), { fill: this.dim(C.root, 0.45), outline: 1.6 });
     }
     // Support frames along the tunnel: posts, cap beam and braces (wood).
-    const wood = dim(C.root, 0.42);
-    const woodDark = dim(C.soil3, 0.5);
+    const wood = this.dim(C.root, 0.42);
+    const woodDark = this.dim(C.soil3, 0.5);
     for (let x = BEAM_X0; x < R + 40; x += BEAM_GAP) {
       const top = CEILING_Y + 6;
       pen.roundRect(x - 7, top, 14, -top + 6, 3, { fill: wood, outline: 2.6 });
@@ -960,8 +1079,69 @@ export class SplashScene {
       for (const s of [-1, 1]) {
         pen.poly(taperPts([x + s * 6, top + 46, x + s * 34, top + 8], 7, 7), { fill: wood, outline: 2.2 });
       }
-      pen.dot(x, top, 1.8, dim(C.trapMetal, 0.4));
+      pen.dot(x, top, 1.8, this.dim(C.trapMetal, 0.4));
     }
+  }
+
+  /** Where the sun breaks through the ceiling (group x of each crack) in the daylight look. */
+  private sunXs(): number[] {
+    return [-118, 10, BEAM_X0 + BEAM_GAP * 0.52, BEAM_X0 + BEAM_GAP * 1.5, BEAM_X0 + BEAM_GAP * 2.55, BEAM_X0 + BEAM_GAP * 3.6];
+  }
+
+  /**
+   * Daylight: sun shafts slanting down from cracks in the ceiling lip (sun high on the right), each a
+   * stack of soft additive wedges that fade toward the floor, plus the bright cracks themselves.
+   * Cleared in the night look.
+   */
+  private drawSun(): void {
+    const pen = this.pen(this.sunG);
+    for (const g of this.shaftG) g.destroy();
+    this.shaftG = [];
+    for (const gr of this.sunGradients) gr.destroy();
+    this.sunGradients = [];
+    this.shafts.visible = this.look.sun;
+    if (!this.look.sun) return;
+    const keep = (gr: FillGradient) => (this.sunGradients.push(gr), gr);
+    const r = rng(97);
+    const slope = 0.4;
+    const xs = this.sunXs();
+    xs.forEach((x0, i) => {
+      const top = lipY(x0);
+      const w0 = 12 + r() * 10;
+      const w1 = w0 * 3.4;
+      const drop = -top + 4;
+      const dx = -slope * drop;
+      const g = new Graphics({ label: `shaft${i}` });
+      // Soft edges: three nested wedges, the widest faintest.
+      for (const [k, a] of [[1, 0.1], [0.66, 0.12], [0.34, 0.16]] as const) {
+        const fill = keep(
+          new FillGradient({
+            type: 'linear',
+            start: { x: 0.5, y: 0 },
+            end: { x: 0.5, y: 1 },
+            colorStops: [
+              { offset: 0, color: rgba(SUN, a * 1.6) },
+              { offset: 0.55, color: rgba(SUN, a * 0.7) },
+              { offset: 1, color: rgba(SUN, 0) },
+            ],
+            textureSpace: 'local',
+          }),
+        );
+        g.poly([x0 - (w0 * k) / 2, top, x0 + (w0 * k) / 2, top, x0 + dx + (w1 * k) / 2, 0, x0 + dx - (w1 * k) / 2, 0], true).fill(fill);
+      }
+      this.shafts.addChild(g);
+      this.shaftG.push(g);
+      // The crack: a jagged, tapering split of sky up into the strata (leaning toward the sun), a
+      // short branch, and a bright bloom at its mouth.
+      const h = 34 + r() * 24;
+      const path: Pts = [x0, top + 2];
+      for (let s = 1; s <= 5; s++) path.push(x0 + s * h * 0.07 + (s % 2 === 0 ? -1 : 1) * (2 + r() * 2.5), top - (h * s) / 5);
+      pen.poly(taperPts(path, Math.min(11, w0 * 0.6), 1.2), { fill: SUN, outline: 2 });
+      const bx = path[4]!;
+      const by = path[5]!;
+      pen.poly(taperPts([bx, by, bx - 7 - r() * 4, by - 9, bx - 10 - r() * 5, by - 16], 3.4, 0.8), { fill: SUN, outline: 1.6 });
+      g.ellipse(x0, top + 2, w0 * 0.5, 3).fill({ color: SUN, alpha: 0.35 });
+    });
   }
 
   /** Tunnel floor with rails and a loaded cart in the calm side. */
@@ -974,39 +1154,48 @@ export class SplashScene {
     const r = rng(37);
     const top: Pts = [];
     for (let x = L; x <= R; x += 18) top.push(x, Math.sin(x * 0.05) * 1.2);
-    pen.poly([...top, R, B, L, B], { fill: dim(C.soil2, 0.3), outline: 3 });
+    pen.poly([...top, R, B, L, B], { fill: this.dim(C.soil2, 0.3), outline: 3 });
     // Lit strip along the floor top, and a darker band below.
-    pen.poly([L, 2, R, 2, R, 9, L, 9], { fill: { color: dim(C.laneFloor, 0.35), alpha: 0.7 }, outline: 0 });
+    pen.poly([L, 2, R, 2, R, 9, L, 9], { fill: { color: this.dim(C.laneFloor, 0.35), alpha: 0.7 }, outline: 0 });
+    // Daylight: warm sun patches where the shafts land.
+    if (this.look.sun) {
+      const drop = -(CEILING_Y + 2) + 4;
+      for (const x0 of this.sunXs()) {
+        const x = x0 - 0.4 * drop;
+        pen.ellipse(x, 3, 34, 5, { fill: { color: SUN, alpha: 0.32 }, outline: 0, rigid: true });
+        pen.ellipse(x, 3, 18, 2.6, { fill: { color: SUN, alpha: 0.4 }, outline: 0, rigid: true });
+      }
+    }
     // Deeper strata below the floor (seen on tall portrait screens).
     const band = (y0: number, c: number, seed: number) => {
       const pts: Pts = [];
       for (let x = L; x <= R + 20; x += 20) pts.push(Math.min(x, R), y0 + Math.sin(x * 0.03 + seed) * 6 + Math.sin(x * 0.08 + seed) * 3);
       pen.poly([...pts, R, B, L, B], { fill: c, outline: 2.4 });
     };
-    band(70, dim(C.soil3, 0.45), 1);
-    band(150, dim(C.bedrock, 0.5), 2);
-    pen.poly([L, 26, R, 26, R, 72, L, 72], { fill: { color: NIGHT, alpha: 0.25 }, outline: 0 });
+    band(70, this.dim(C.soil3, 0.45), 1);
+    band(150, this.dim(C.bedrock, 0.5), 2);
+    pen.poly([L, 26, R, 26, R, 72, L, 72], { fill: { color: this.look.grade, alpha: 0.25 }, outline: 0 });
     for (let i = 0; i < 70; i++) {
       const x = L + r() * (R - L);
       const y = 12 + r() * 60;
-      pen.ellipse(x, y, 1.5 + r() * 4, 1 + r() * 2.4, { fill: dim(C.pebble, 0.55), outline: 1.2 });
+      pen.ellipse(x, y, 1.5 + r() * 4, 1 + r() * 2.4, { fill: this.dim(C.pebble, 0.55), outline: 1.2 });
     }
     // Rails: sleepers and a steel rail running off to the right.
     const rx0 = HAULER.x + 40;
-    for (let x = rx0; x < R; x += 20) pen.roundRect(x, -3, 12, 6, 1.5, { fill: dim(C.root, 0.5), outline: 1.6 });
-    pen.roundRect(rx0 - 4, -6, R - rx0 + 4, 4, 1.5, { fill: dim(C.trapMetal, 0.45), outline: 1.6 });
+    for (let x = rx0; x < R; x += 20) pen.roundRect(x, -3, 12, 6, 1.5, { fill: this.dim(C.root, 0.5), outline: 1.6 });
+    pen.roundRect(rx0 - 4, -6, R - rx0 + 4, 4, 1.5, { fill: this.dim(C.trapMetal, 0.45), outline: 1.6 });
     // Mine cart with a heap of nuggets (loot gold).
     const cx = HAULER.x + 128;
     for (const [dx, dy, rr] of [[-22, -48, 6], [-10, -50, 7], [4, -49, 6.5], [18, -48, 6], [-15, -56, 6], [-1, -58, 7], [12, -56, 6], [-6, -64, 5.5], [6, -64, 5]] as const) {
-      pen.poly(ellipsePts(cx + dx, dy, rr * 1.15, rr * 0.9, 9), { fill: dim(C.vaultGold, 0.3), outline: 1.8 });
-      pen.dot(cx + dx - rr * 0.35, dy - rr * 0.3, rr * 0.28, dim(C.vaultLight, 0.3));
+      pen.poly(ellipsePts(cx + dx, dy, rr * 1.15, rr * 0.9, 9), { fill: this.dim(C.vaultGold, 0.3), outline: 1.8 });
+      pen.dot(cx + dx - rr * 0.35, dy - rr * 0.3, rr * 0.28, this.dim(C.vaultLight, 0.3));
     }
-    pen.poly([cx - 34, -46, cx + 34, -46, cx + 27, -12, cx - 27, -12], { fill: dim(C.root, 0.45), outline: 2.6 });
-    pen.roundRect(cx - 37, -50, 74, 7, 2.5, { fill: dim(C.trapMetal, 0.5), outline: 2.2 });
-    pen.line([cx - 30, -30, cx + 30, -30], { width: 3, color: dim(C.trapMetal, 0.5) });
+    pen.poly([cx - 34, -46, cx + 34, -46, cx + 27, -12, cx - 27, -12], { fill: this.dim(C.root, 0.45), outline: 2.6 });
+    pen.roundRect(cx - 37, -50, 74, 7, 2.5, { fill: this.dim(C.trapMetal, 0.5), outline: 2.2 });
+    pen.line([cx - 30, -30, cx + 30, -30], { width: 3, color: this.dim(C.trapMetal, 0.5) });
     for (const s of [-1, 1]) {
-      pen.circle(cx + s * 17, -10, 7.5, { fill: dim(C.trapMetal, 0.55), outline: 2.2 });
-      pen.dot(cx + s * 17, -10, 2.2, dim(C.outline, 0));
+      pen.circle(cx + s * 17, -10, 7.5, { fill: this.dim(C.trapMetal, 0.55), outline: 2.2 });
+      pen.dot(cx + s * 17, -10, 2.2, this.dim(C.outline, 0));
     }
   }
 
@@ -1040,9 +1229,9 @@ export class SplashScene {
       ...bumpy(f[0]!, ys[1]! + 2, f[0]! + 2, 0, 4, 5),
       f[0]! + 6, 6,
     ];
-    pen.poly(poly, { fill: dim(C.soil2, 0.14), outline: 3.4 });
+    pen.poly(poly, { fill: this.dim(C.soil2, 0.14), outline: 3.4 });
     // Cobbles: lumpy stones packed inside the mass, lit from the lantern side (upper right).
-    const tones = [dim(C.soil1, 0.3), dim(C.pebble, 0.42), dim(C.soil2, 0.12), dim(C.laneWall, 0.15)];
+    const tones = [this.dim(C.soil1, 0.3), this.dim(C.pebble, 0.42), this.dim(C.soil2, 0.12), this.dim(C.laneWall, 0.15)];
     for (let y = T + 10; y < 2; y += 15) {
       for (let x = L + ((y / 15) % 2) * 8; x < f[0]!; x += 17 + r() * 8) {
         const rr = 6 + r() * 6;
@@ -1056,7 +1245,7 @@ export class SplashScene {
           const k = 0.78 + r() * 0.3;
           pts.push(cx + Math.cos(a) * rr * k * 1.15, cy + Math.sin(a) * rr * k * 0.85);
         }
-        pen.poly(pts, { fill: tones[Math.floor(r() * tones.length)]!, outline: 1.6, outlineColor: dim(C.outline, 0.15) });
+        pen.poly(pts, { fill: tones[Math.floor(r() * tones.length)]!, outline: 1.6, outlineColor: this.dim(C.outline, 0.15) });
         pen.line([cx + rr * 0.05, cy - rr * 0.62, cx + rr * 0.55, cy - rr * 0.42, cx + rr * 0.8, cy - rr * 0.05], {
           width: 1.3, color: C.lantern, alpha: 0.18,
         });
@@ -1068,11 +1257,11 @@ export class SplashScene {
       const y0 = ys[i]!;
       const yTop = i === 2 ? CEILING_Y + 40 : y0 - STEP.y + 4;
       pen.poly([fx - 9, yTop, fx - 1.5, yTop, fx - 1.5, y0 - 2, fx - 9, y0 - 2], {
-        fill: { color: dim(C.laneFloor, 0.2), alpha: 0.85 }, outline: 0,
+        fill: { color: this.dim(C.laneFloor, 0.2), alpha: 0.85 }, outline: 0,
       });
       if (i > 0) {
         pen.poly([fx + 2, y0 + 1.5, f[i - 1]! - 2, y0 + 1.5, f[i - 1]! - 2, y0 + 6, fx + 2, y0 + 6], {
-          fill: { color: dim(C.laneFloor, 0.1), alpha: 0.9 }, outline: 0,
+          fill: { color: this.dim(C.laneFloor, 0.1), alpha: 0.9 }, outline: 0,
         });
       }
     }
@@ -1116,7 +1305,7 @@ export class SplashScene {
         }
       }
       // Chipped crater where the pick lands, with stress cracks.
-      pen.poly(circlePts(fx - 2, hy, 6.5, 10), { fill: dim(C.bedrock, 0.45), outline: 2 });
+      pen.poly(circlePts(fx - 2, hy, 6.5, 10), { fill: this.dim(C.bedrock, 0.45), outline: 2 });
       pen.dot(fx - 3.5, hy - 1.5, 2, C.vaultGold);
       for (const a of [-1.0, -0.35, 0.4, 1.0]) {
         pen.line([fx - 2 - Math.cos(a) * 7, hy + Math.sin(a) * 6, fx - 2 - Math.cos(a) * 17, hy + Math.sin(a) * 14], {
@@ -1128,7 +1317,7 @@ export class SplashScene {
     for (let i = 0; i < 3; i++) {
       const y = ys[i]!;
       for (const [x, rr] of [[7, 4.2], [15, 2.8], [3, 2.4]] as const) {
-        pen.ellipse(f[i]! + x, y - rr * 0.75, rr * 1.3, rr, { fill: dim(C.soil1, 0.3), outline: 1.8 });
+        pen.ellipse(f[i]! + x, y - rr * 0.75, rr * 1.3, rr, { fill: this.dim(C.soil1, 0.3), outline: 1.8 });
       }
     }
   }
@@ -1164,7 +1353,7 @@ export class SplashScene {
         pts.push(x + Math.cos(a) * rx * w, v.bottom + Math.sin(a) * ry * w);
       }
       pts.push(x + rx, B, x - rx, B);
-      pen.poly(pts, { fill: dim(C.bedrock, 0.72), outline: 3 / k + 1 });
+      pen.poly(pts, { fill: this.dim(C.bedrock, 0.72), outline: 3 / k + 1 });
       // Rim light on the top edge.
       const rim: Pts = [];
       for (let i = 3; i <= 9; i++) {
@@ -1184,6 +1373,7 @@ export class SplashScene {
     this.gradients = [];
     const keep = (gr: FillGradient) => (this.gradients.push(gr), gr);
     const { hero, portrait } = this.layout;
+    const look = this.look;
     const cx = (hero.x + hero.w / 2) / w;
     const cy = (hero.y + hero.h * 0.4) / h;
     const vignette = new FillGradient({
@@ -1193,9 +1383,9 @@ export class SplashScene {
       outerCenter: { x: cx, y: cy },
       outerRadius: 0.85,
       colorStops: [
-        { offset: 0, color: rgba(NIGHT, 0) },
-        { offset: 0.5, color: rgba(NIGHT, 0.06) },
-        { offset: 1, color: rgba(NIGHT, 0.6) },
+        { offset: 0, color: rgba(look.grade, 0) },
+        { offset: 0.5, color: rgba(look.grade, look.vignette[0]) },
+        { offset: 1, color: rgba(look.grade, look.vignette[1]) },
       ],
       textureSpace: 'local',
     });
@@ -1207,8 +1397,8 @@ export class SplashScene {
         start: { x: 0, y: 0.5 },
         end: { x: 1, y: 0.5 },
         colorStops: [
-          { offset: 0, color: rgba(NIGHT, 0) },
-          { offset: 1, color: rgba(NIGHT, 0.42) },
+          { offset: 0, color: rgba(look.calm.color, 0) },
+          { offset: 1, color: rgba(look.calm.color, look.calm.a) },
         ],
         textureSpace: 'local',
       });
@@ -1220,8 +1410,8 @@ export class SplashScene {
       start: { x: 0.5, y: 0 },
       end: { x: 0.5, y: 1 },
       colorStops: [
-        { offset: 0, color: rgba(NIGHT, 0.78) },
-        { offset: 1, color: rgba(NIGHT, 0) },
+        { offset: 0, color: rgba(look.top.color, look.top.a) },
+        { offset: 1, color: rgba(look.top.color, 0) },
       ],
       textureSpace: 'local',
     });
@@ -1232,8 +1422,8 @@ export class SplashScene {
       start: { x: 0.5, y: 0 },
       end: { x: 0.5, y: 1 },
       colorStops: [
-        { offset: 0, color: rgba(NIGHT, 0) },
-        { offset: 1, color: rgba(NIGHT, 0.7) },
+        { offset: 0, color: rgba(look.bottom.color, 0) },
+        { offset: 1, color: rgba(look.bottom.color, look.bottom.a) },
       ],
       textureSpace: 'local',
     });

@@ -266,3 +266,157 @@ Home has no ScreenFrame; it places the pieces itself and must render its own `<m
   body) set `--focus-ring: var(--ui-ink)` and ink text. Legacy `.page` is now a framed paper panel; `.btn`, `.card`,
   `.badge`, `.stage` are restyled; `.muted`/`.lede` follow `--fg-soft`.
 - `--bottom-nav-h` is `0px` everywhere (no bottom tab bar).
+
+## Theming (light / dark / auto)
+
+Foundation built by the theme foundation agent. Read this before converting a screen.
+
+### How it works
+
+- Setting: `theme: 'auto' | 'light' | 'dark'` in the store (`useGame`), default `'auto'`, persisted in the
+  `squeakeasy.settings` localStorage object (invalid or missing values become `'auto'`). `selectTheme` reads it,
+  `setTheme` writes it. Players change it in Settings ("Theme" fieldset: radios "Auto (match device)", "Light", "Dark").
+- Painted theme: `<html data-theme="light|dark">` + `color-scheme`. An inline blocking script in `app/layout.tsx`
+  (`THEME_INIT_SCRIPT` from `src/ui/kit/themeCore.ts`) sets it before first paint (no flash). `useThemeSync()`
+  (mounted by the layout's `Hud`) keeps it in step with the store and, under `'auto'`, follows OS changes live.
+- Browser tint: the same script creates and owns `<meta name="theme-color">` (`THEME_COLOR` in `themeCore.ts`).
+  Don't add `themeColor` to Next's `viewport` export: React 19 matches hoisted metas by `content`, so retinting a
+  React-rendered meta before hydration makes React add a second, stale one.
+- `switchTheme(setting, originEl)` (from `@/ui/kit`) is the bold switch: circular reveal from the clicked control
+  through `document.startViewTransition`, a quick crossfade where that is missing, instant under reduced motion.
+  Use it for any theme control; `setTheme` alone switches with no transition.
+- Dark is the default and is exactly the pre-theming look. Light is "daylight burrow": sky/paper backgrounds,
+  frosted paper glass, sand chrome; ink outlines and hard ink drop shadows stay in both themes.
+
+### Rules
+
+1. **Theme-dependent colours use the semantic tokens below, never raw hex/rgba.** Ask: "would this colour be
+   wrong on a light page?" If yes, it's a token. Colours that are the same in both themes (outline ink, the
+   palette, play/ops/danger/glow fills, paper tiles and cards, Pixi art tokens) may stay as existing vars/hex.
+2. **Paper surfaces stay paper in both themes** (paper tiles, `.card`, `.page`, `HudPanel tone="paper"`, menu
+   body, sheet body, Settings panel): ink text, `--ink-soft`, `--focus-ring: var(--ui-ink)`, palette colours
+   (`--vault-deep`, `--cipher-ink`, ...) as before. They also set `color-scheme: light` so native radios,
+   checkboxes and scrollbars render light on them; do the same on your own paper surfaces.
+3. **Text on the page / glass / chrome** uses `--text` / `--text-soft`, and for reserved colours the text tokens:
+   gold numbers `--loot-text`, encryption text `--cipher-text`, damage/bad `--bad-text`, good/up `--good-text`.
+   All are >= 4.5:1 on `--bg`, `--panel-glass`, `--surface-1..3` and the darkest stop of `--surface-tile` in
+   both themes. Fills of reserved colours (gold coins, teal padlocks, trap red) stay the palette vars.
+4. **Focus ring**: `--focus-ring` is paper in dark, ink in light at `:root`. Glass/chrome containers set
+   `--focus-ring: var(--text)`; paper containers set `--focus-ring: var(--ui-ink)`.
+5. **Kit variants**: `HudTile`/`HudButton`/`IconButton` `variant="ink"` (and HudButton `ghost`) are the themed
+   chrome (ink in dark, sand + ink text in light); `paper`, `play`, `ops`, `danger` look the same in both.
+   `HudPanel tone="glass"` is themed; `tone="paper"` is not. `Marquee tone="ink"` is themed. `LoadingMice`
+   default `tone="auto"` follows `--text`; `tone="paper"` now means "fixed paper, for surfaces dark in both".
+6. Legacy `--hud-ink`, `--hud-glass`, `--hud-glass-soft`, `--hud-line`, `--hud-text-soft` are **dark-only and
+   theme-invariant** (kept so unconverted code doesn't break). Convert them (see cheat sheet); don't add new uses.
+7. `body` already paints `--bg-grad`; `html` paints `--bg`. Full-bleed screen backgrounds should use
+   `--backdrop` + `--backdrop-strata` (ScreenFrame's default backdrop does) or their own light/dark tokens.
+8. Need a new theme-dependent colour? Add a token to **both** theme blocks in `app/globals.css` (ask the
+   foundation owner via your report) instead of `:global([data-theme='light'])` overrides in a module.
+   If you must, key overrides on `:root[data-theme='light']` (never on `prefers-color-scheme`: the player's
+   setting wins over the OS).
+
+### Reading the theme in JS / Pixi
+
+```ts
+import { useResolvedTheme, currentTheme, switchTheme } from '@/ui/kit';
+const theme = useResolvedTheme();            // 'light' | 'dark', live (server/hydration: 'dark', then real)
+useEffect(() => { scene?.setTheme(theme); }, [scene, theme]);   // Pixi: re-tint on change, don't rebuild
+currentTheme();                               // non-React, read at call time
+getComputedStyle(document.documentElement).getPropertyValue('--bg');  // a token's value right now
+```
+
+Pixi stages: the art itself (soil, mice, traps, gold, cipher) keeps its tokens in both themes (SPEC §7.2);
+only the scene's *environment* reacts (sky/background clear colour, ambient light/vignette, fog tint over the
+backdrop, UI-ish overlays drawn in Pixi). React to `useResolvedTheme()` by updating colours/tints in place (no
+re-create, no flash), and never animate the change when reduced motion is on. Canvas `backgroundAlpha: 0` lets
+`--bg`/the backdrop show through where that's simpler.
+
+### Token table (`app/globals.css`)
+
+| Token | Intent | Dark (default) | Light |
+|---|---|---|---|
+| `--bg` / `--bg-rgb` | page colour (solid) / as `r, g, b` for `rgba(var(--bg-rgb), a)` | `#1d120d` / `29, 18, 13` | `#f6e7c8` / `246, 231, 200` |
+| `--bg-grad` | body background stack | lantern glow + soil + hatch on `#1d120d` | daylight + soil glow + hatch + paper grain on `#fbefd6 → #efd6a8` |
+| `--text` / `--text-rgb` | text + icons on page / glass / chrome; hairlines as `rgba(var(--text-rgb), a)` | `#fbf4e6` / `251, 244, 230` | `#2b1a14` / `43, 26, 20` |
+| `--text-soft` | secondary text on page / glass / chrome | `#d9cbb6` (9.5:1+) | `#5e4637` (5.4:1+) |
+| `--text-on-accent` | text on play / glow / paper fills | `#2b1a14` | `#2b1a14` |
+| `--text-inverse` | text on a chip filled with `--text` | `#2b1a14` | `#fbf4e6` |
+| `--loot-text` | gold numbers on page/glass/chrome (SPEC gold) | `#fff1b0` | `#744c00` |
+| `--cipher-text` | encryption text on page/glass/chrome | `#dcf6f1` | `#0d4a43` |
+| `--bad-text` | damage / loss text | `#ffb4aa` | `#9c2219` |
+| `--good-text` | gain / success text | `#c8efa8` | `#285e18` |
+| `--surface-1/2/3` | chrome solids, deepest → raised | `#1d120d` `#33221a` `#4b3227` | `#ecd6ab` `#f6e6c6` `#fffaf0` |
+| `--surface-grad` | chrome button / tab fill (180°) | `#4b3227 → #2f1e16 → #20130d` | `#fffaf0 → #f6e6c6 → #e9cf9f` |
+| `--surface-tile` | chrome tile fill (160°) | `#3d2920 → #25160f → #1a0f0a` | `#fdf0d6 → #f1dcb2 → #e5c793` |
+| `--surface-socket` | round chrome socket (radial) | `#5a3e31 → #2c1c15 → #1a0f0a` | `#fffdf6 → #f3e0bb → #e2c48f` |
+| `--surface-medal` | icon medallion (radial) | `#4b3227 → #1d120d` | `#fffdf6 → #efd9ae` |
+| `--surface-edge` | chrome button edge | `#7a5c49 → #3a261d → #0b0604` | `#2b1a14` |
+| `--surface-inset` | chrome fill inner box-shadow | paper hairline + dark bottom | white top + brown bottom |
+| `--surface-shade` | bottom inner shade | `rgba(0,0,0,.3)` | `rgba(125,80,56,.2)` |
+| `--surface-hatch` / `--surface-stripes` | hatch / loading stripes on chrome | paper .16 / lantern .16 | ink .14 / ink .14 |
+| `--surface-sheen` | hover sheen on chrome | `rgba(255,236,190,.32)` | `rgba(255,255,255,.75)` |
+| `--surface-accent` / `-tip` | accent bar on chrome tiles | `--glow` / paper | ink / `--glow` |
+| `--surface-emboss` | text-shadow for display labels on chrome | `0 3px 0 rgba(0,0,0,.35)` | `0 2px 0 rgba(255,255,255,.7)` |
+| `--text-emboss` | text-shadow for readout numbers on glass | `0 2px 0 #0b0604` | `0 2px 0 rgba(255,255,255,.8)` |
+| `--panel-glass` / `-soft` | frosted HUD glass | `rgba(29,18,13,.78)` / `.55` | `rgba(251,244,230,.88)` / `.62` |
+| `--panel-sheen` | top tint on glass (`linear-gradient(180deg, var(--panel-sheen), transparent 70px)`) | `rgba(255,236,190,.07)` | `rgba(255,255,255,.7)` |
+| `--panel-line` / `-strong` | hairline borders on glass | paper .18 / .22 | ink .16 / .24 |
+| `--ghost-fill` | see-through button fill | `rgba(29,18,13,.35)` | `rgba(255,250,240,.9)` |
+| `--halo` | thin light ring round medals / switches | paper .25 | white .75 |
+| `--bezel` | frame round menu panels / sheets | glow hatch on `#3d2920 → #1d120d` | ink hatch on caramel `#f4dcab → #dcb47a` |
+| `--bar-fade` / `-strong` / `--bar-solid` | top bar over the stage / phones / fallback bar | ink fades | sky fades (denser) |
+| `--scrim` / `--scrim-soft` / `--dim` | modal scrim / light scrim / menu-screen dim | ink | warm caramel-brown, lighter |
+| `--scrim-saturate` | backdrop `saturate()` under the MenuSheet scrim and menu dim (`saturate(var(--scrim-saturate, 0.8))`) | unset: each scrim keeps its own 0.8 / 0.85 | `1.1` (keeps the warm page under the scrim from going grey-mauve) |
+| `--shadow-ink` | hard drop shadow + darkest outline | `#0b0604` | `#2b1a14` |
+| `--shadow-rgb` / `--shadow-soft` | ambient blur shadow (`rgba(var(--shadow-rgb), a)` keeps each place's alpha) | `0, 0, 0` / `.45` | `110, 72, 44` / `.3` |
+| `--focus-ring` | default ring on the page | paper | ink |
+| `--alert-surface` / `--alert-line` | danger-tinted banner (raid notice) | `#3a1410 → #1d120d` + red hatch / pink line | `#fbd8d0 → paper` + red hatch / red line |
+| `--backdrop` / `--backdrop-strata` | default screen backdrop + strata | soil + lantern | sunlit sand + soil specks |
+| `--beam-rgb` / `--mote-rgb` | light shafts / dust | lantern / lantern-cream | white / warm white |
+| `--vignette` | screen vignette | `rgba(8,4,2,.7)` edges | `rgba(125,80,56,.3)` edges |
+| `--shutter` | route shutters | ink | sand |
+
+### Cheat sheet: raw colour → token
+
+Applies on the page / glass / chrome. On paper surfaces leave the ink/paper palette as it is.
+
+| Was | Becomes |
+|---|---|
+| `color: var(--ui-paper)` (text on dark chrome/glass) | `color: var(--text)` |
+| `var(--hud-text-soft)`, `#d9cbb6`, `--fg-soft: var(--hud-text-soft)` | `var(--text-soft)` |
+| `var(--hud-glass)`, `rgba(29, 18, 13, 0.7–0.85)` | `var(--panel-glass)` |
+| `var(--hud-glass-soft)`, `rgba(29, 18, 13, 0.4–0.6)` | `var(--panel-glass-soft)` |
+| `var(--hud-line)`, `rgba(251, 244, 230, a)` borders/hairlines/dots | `var(--panel-line)` / `--panel-line-strong`, or `rgba(var(--text-rgb), a)` |
+| `var(--hud-ink)`, `#1d120d` as a background | `var(--bg)` (page) or `var(--surface-1)` (chrome) |
+| `#2a1c16`, `#2f1e16`, `#33221a`, `#3a261d`, `#3d2920` chrome fills | `var(--surface-2)`; gradients: `var(--surface-grad)` / `var(--surface-tile)` |
+| `#4a3127`, `#4b3227` raised chrome | `var(--surface-3)` |
+| `radial-gradient(… #4b3227, #1d120d …)` medals | `var(--surface-medal)` |
+| `#0b0604`, `#050302`, `#120a06` hard shadows / outline rings (`0 Npx 0 #0b0604`) | `var(--shadow-ink)` |
+| `rgba(0, 0, 0, a)` big blur shadows | `rgba(var(--shadow-rgb), a)` |
+| `rgba(11, 6, 4, a)` dims / scrims | `var(--scrim)` / `var(--scrim-soft)` / `var(--dim)`, or `rgba(var(--bg-rgb), a)` for fades into the page |
+| `text-shadow: 0 2px 0 #0b0604` on glass numbers | `var(--text-emboss)` |
+| `text-shadow: 0 3px 0 rgba(0,0,0,.35)` on chrome labels | `var(--surface-emboss)` |
+| `color: var(--vault-light)` / `#fff1b0` / `#ffe7a3` gold text on dark | `var(--loot-text)` |
+| `color: var(--cipher-wash)` / `var(--cipher)` / `var(--fog)` teal text on dark | `var(--cipher-text)` |
+| `color: #ffb4aa` / `#ffb4ab` / `var(--trap-red)` / `var(--bad)` text on dark | `var(--bad-text)` |
+| `color: var(--play-light)` / `var(--good)` text on dark | `var(--good-text)` |
+| `--focus-ring: var(--ui-paper)` on a chrome/glass container | `--focus-ring: var(--text)` |
+| `rgba(255, 236, 190, a)` sheen on chrome | `var(--surface-sheen)` |
+| `rgba(255, 210, 122, a)` lantern glows / hatch, `var(--glow)` | keep (lantern glow reads on both) |
+| `#000` in `mask-image`, `#fff` highlight on fills, ops/play/danger shades, `#0e1a3d` ops edge | keep (theme-invariant) |
+| SVG presentation attributes (`stroke="rgba(251,244,230,.18)"`) | move to a CSS class using the token (vars don't work in attributes) |
+
+### Checking your work
+
+Screens must look right in both themes at 1440×900 and 390×844 with axe at zero. In Playwright, pick the theme
+before load with `ctx.addInitScript(() => localStorage.setItem('squeakeasy.settings', JSON.stringify({ theme: 'light' })))`
+(or leave `'auto'` and use `page.emulateMedia({ colorScheme })`). `/dev/kit` has a Theme panel (Auto / Light /
+Dark plus toast triggers) for eyeballing every kit component.
+
+Cinema bars: both replays (raid and the burrow's defense replay) use black letterbox bars in dark and caramel
+bars with an ink rule and ink text in light (`--raid-letterbox*` in `raid.module.css`, `--lb-*` in `burrow.module.css`).
+
+e2e: both Playwright configs pin `colorScheme: 'dark'` (the reference look, and what `docs/shots` shows).
+`e2e/theme.spec.ts` covers the setting, Auto following the device live, no flash before hydration and a clean
+console in both themes; `e2e/m7-a11y.spec.ts` runs its full axe walk in dark and in light, desktop and phone.

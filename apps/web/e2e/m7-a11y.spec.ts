@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * M7 accessibility audit (SPEC §11). On every page and every state a player can reach, at desktop
- * 1280 × 800 and phone 360 × 740:
+ * 1280 × 800 and phone 360 × 740, in both themes (dark and light):
  *  - axe-core with the WCAG 2.0 / 2.1 / 2.2 A + AA rule sets: zero violations;
  *  - axe's landmark and heading rules (one `main`, labelled unique landmarks, headings in order);
  *  - our own SPEC §11 rule: every control is at least 44 × 44 px (WCAG 2.5.8 asks for 24).
@@ -45,6 +45,9 @@ function smallControls(page: Page) {
       if (cs.visibility === 'hidden' || cs.display === 'none') continue;
       // The skip link sits off-screen until it has focus.
       if (el.classList.contains('skip-link') && document.activeElement !== el) continue;
+      // A focusable region (the news Marquee: keyboard pause, hand-scrolled under reduced motion) is a
+      // scroll container, not a pointer target, so the 44 px target rule doesn't apply to it.
+      if (el.getAttribute('role') === 'region') continue;
       const box = (el.tagName === 'INPUT' && el.closest('label')) || el;
       const r = box.getBoundingClientRect();
       if (r.width === 0 && r.height === 0) continue;
@@ -245,27 +248,38 @@ async function walkAll(page: Page, found: Found[], phone: boolean): Promise<void
   }
 }
 
-test.describe('axe: desktop 1280 x 800', () => {
-  test.use({ viewport: { width: 1280, height: 800 } });
-  test('every page and state: no WCAG 2.2 AA violations, landmarks and headings in order, 44 px controls', async ({ page }) => {
-    test.setTimeout(300_000);
-    await fresh(page);
-    const found: Found[] = [];
-    await walkAll(page, found, false);
-    report(found);
-  });
-});
+/** The theme setting is 'auto' in a fresh world, so the emulated device picks the theme. */
+async function expectTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
 
-test.describe('axe: phone 360 x 740', () => {
-  test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  test('every page and state: no WCAG 2.2 AA violations, landmarks and headings in order, 44 px controls', async ({ page }) => {
-    test.setTimeout(300_000);
-    await fresh(page);
-    const found: Found[] = [];
-    await walkAll(page, found, true);
-    report(found);
+// Both themes (docs/ui-revision.md "Theming"): every state must pass in light and in dark.
+for (const theme of ['dark', 'light'] as const) {
+  test.describe(`axe: desktop 1280 x 800, ${theme}`, () => {
+    test.use({ viewport: { width: 1280, height: 800 }, colorScheme: theme });
+    test('every page and state: no WCAG 2.2 AA violations, landmarks and headings in order, 44 px controls', async ({ page }) => {
+      test.setTimeout(300_000);
+      await fresh(page);
+      await expectTheme(page, theme);
+      const found: Found[] = [];
+      await walkAll(page, found, false);
+      report(found);
+    });
   });
-});
+
+  test.describe(`axe: phone 360 x 740, ${theme}`, () => {
+    test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: theme });
+    test('every page and state: no WCAG 2.2 AA violations, landmarks and headings in order, 44 px controls', async ({ page }) => {
+      test.setTimeout(300_000);
+      await fresh(page);
+      await expectTheme(page, theme);
+      const found: Found[] = [];
+      await walkAll(page, found, true);
+      report(found);
+    });
+  });
+}
 
 /**
  * SPEC §9.6 with prefers-reduced-motion: reduce. After a second on each screen, nothing may still be

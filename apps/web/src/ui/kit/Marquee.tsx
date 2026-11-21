@@ -45,7 +45,9 @@ export function Marquee({ items, speed = 60, label = 'News', tone = 'ink', class
   );
 
   return (
-    <div className={className ? `${styles.marquee} ${className}` : styles.marquee} data-tone={tone}>
+    // Focusable: under reduced motion the strip is a hand-scrolled region (axe scrollable-region-focusable),
+    // and focus also pauses the ticker.
+    <div className={className ? `${styles.marquee} ${className}` : styles.marquee} data-tone={tone} role="region" aria-label={label} tabIndex={0}>
       <div ref={track} className={styles.marqueeTrack} style={{ '--marquee-dur': '30s' } as CSSProperties}>
         {row(false)}
         {row(true)}

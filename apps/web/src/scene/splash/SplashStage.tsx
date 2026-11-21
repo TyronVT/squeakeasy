@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Application } from 'pixi.js';
 import { selectBoil, selectLowPower, selectReducedMotion, useGame } from '@/store/useGame';
+import { currentTheme, useResolvedTheme } from '@/ui/kit';
 import { stageResolution, watchFrames } from '../lowPower';
 import { SplashScene, type SplashSettings } from './SplashScene';
 import styles from './SplashStage.module.css';
@@ -12,10 +13,19 @@ export const SPLASH_LABEL = 'Mice in miner gear swinging pickaxes at a gold seam
 /**
  * Animated home splash (UI revision). Fills its positioned parent; mount through
  * `SplashStageLazy`. Reduced motion shows one composed still; low power drops parallax,
- * particles and resolution (SPEC §9.6, §11).
+ * particles and resolution (SPEC §9.6, §11). Follows the painted theme live (night lanterns in
+ * dark, the daylight burrow in light).
  */
 export default function SplashStage({ className, label = SPLASH_LABEL }: SplashStageProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<SplashScene | null>(null);
+  const theme = useResolvedTheme();
+
+  // Layout effect: it runs in the same microtask flush as the <html data-theme> flip, so the scene
+  // repaints before a theme view-transition captures its "new" snapshot.
+  useLayoutEffect(() => {
+    sceneRef.current?.setTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -56,8 +66,10 @@ export default function SplashStage({ className, label = SPLASH_LABEL }: SplashS
         app.canvas.style.touchAction = 'manipulation';
         host.appendChild(app.canvas);
 
-        const s = new SplashScene(app, settings());
+        // Read the painted theme now (the hook value may still be the hydration default).
+        const s = new SplashScene(app, settings(), currentTheme());
         scene = s;
+        sceneRef.current = s;
 
         // Follow the host box; one re-layout per frame at most while a window is dragged.
         const fit = () => {
@@ -107,6 +119,7 @@ export default function SplashStage({ className, label = SPLASH_LABEL }: SplashS
         for (const d of detach) d();
         document.removeEventListener('visibilitychange', onVisibility);
         window.removeEventListener('pointermove', onPointer);
+        if (sceneRef.current === scene) sceneRef.current = null;
         scene?.destroy();
         scene = null;
         if (app.renderer) app.destroy({ removeView: true }, { children: true });

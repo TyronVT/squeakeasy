@@ -1,12 +1,27 @@
-/* Home splash host: fills its (positioned) parent; the gradient matches the scene's night palette so
-   the lazy fallback, the canvas fade-in and the first frame never flash. */
+/* Home splash host: fills its (positioned) parent; the gradient matches the scene's look so the lazy
+   fallback, the canvas fade-in and the first frame never flash. These are art colours of the scene
+   (SplashScene LOOKS), one pair per theme, so they live here rather than in the global tokens. */
 .host {
+  --splash-lit: #4a2d1f;
+  --splash-mid: #2a1912;
+  --splash-deep: #120a07;
   position: absolute;
   inset: 0;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 80% 70% at 30% 62%, #4a2d1f 0%, #2a1912 48%, #120a07 100%),
-    #120a07;
+    radial-gradient(ellipse 80% 70% at 30% 62%, var(--splash-lit) 0%, var(--splash-mid) 48%, var(--splash-deep) 100%),
+    var(--splash-deep);
+}
+
+/* Daylight burrow: sunlit soil, a pale sky haze at the top. */
+:global(:root[data-theme='light']) .host {
+  --splash-lit: #a7774f;
+  --splash-mid: #84593d;
+  --splash-deep: #6c4632;
+  background:
+    linear-gradient(180deg, rgba(251, 239, 214, 0.85) 0%, rgba(251, 239, 214, 0) 22%),
+    radial-gradient(ellipse 80% 70% at 30% 62%, var(--splash-lit) 0%, var(--splash-mid) 48%, var(--splash-deep) 100%),
+    var(--splash-deep);
 }
 
 .host canvas {

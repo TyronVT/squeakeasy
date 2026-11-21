@@ -15,7 +15,7 @@
   display: block;
   height: 100%;
   background: linear-gradient(90deg, var(--glow), #fff6dc 92%, #fff);
-  box-shadow: 0 0 12px var(--glow), 0 2px 0 #0b0604;
+  box-shadow: 0 0 12px var(--glow), 0 2px 0 var(--shadow-ink);
   transform-origin: left;
   transform: scaleX(0);
 }
@@ -42,9 +42,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background:
-    radial-gradient(80% 60% at 50% 50%, rgba(255, 210, 122, 0.12), transparent 70%),
-    linear-gradient(160deg, #2d1c14, #160d09 70%);
+  background: var(--shutter);
   transition: transform 360ms var(--ease-in);
 }
 .left { clip-path: polygon(0 0, 60% 0, 40% 100%, 0 100%); transform: translateX(-102%); }
@@ -53,8 +51,8 @@
   position: absolute;
   inset: 0;
   background:
-    repeating-linear-gradient(-45deg, rgba(251, 244, 230, 0.04) 0 3px, transparent 3px 18px),
-    radial-gradient(rgba(251, 244, 230, 0.06) 1px, transparent 1.6px) 0 0 / 26px 26px;
+    repeating-linear-gradient(-45deg, rgba(var(--text-rgb), 0.04) 0 3px, transparent 3px 18px),
+    radial-gradient(rgba(var(--text-rgb), 0.06) 1px, transparent 1.6px) 0 0 / 26px 26px;
 }
 .seam {
   position: absolute;
@@ -89,10 +87,10 @@
   padding: 18px 34px 16px;
   background:
     repeating-linear-gradient(-45deg, rgba(255, 210, 122, 0.08) 0 4px, transparent 4px 12px),
-    radial-gradient(circle at 50% 40%, #3d2920, #1d120d 75%);
+    radial-gradient(circle at 50% 40%, var(--surface-2), var(--surface-1) 75%);
   border: 2px solid rgba(255, 210, 122, 0.55);
   border-radius: 4px 24px 4px 24px;
-  box-shadow: 0 0 0 3px #0b0604, 0 8px 0 3px #0b0604, 0 0 60px rgba(255, 210, 122, 0.25);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 8px 0 3px var(--shadow-ink), 0 0 60px rgba(255, 210, 122, 0.25);
 }
 
 /* ---------- arrival sweep (fast routes) ---------- */
@@ -104,9 +102,9 @@
   left: 0;
   width: 55%;
   background: linear-gradient(90deg,
-    rgba(11, 6, 4, 0) 0%,
-    rgba(11, 6, 4, 0.78) 22%,
-    rgba(29, 18, 13, 0.9) 70%,
+    rgba(var(--bg-rgb), 0) 0%,
+    rgba(var(--bg-rgb), 0.78) 22%,
+    rgba(var(--bg-rgb), 0.9) 70%,
     var(--glow) 72%,
     #fff6dc 74%,
     rgba(255, 210, 122, 0.35) 80%,

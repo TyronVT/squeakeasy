@@ -1,4 +1,4 @@
-/* IconButton: Bloons/Clash round (or hex) socket button. */
+/* IconButton: Bloons/Clash round (or hex) socket button. 'ink' is the themed chrome socket. */
 .ib {
   --lift: 0px;
   --s: 1;
@@ -31,7 +31,7 @@
 .ib[data-size='lg'] { --ib-size: 68px; --ib-icon: 38px; --sh: 6px; }
 
 .ib[data-variant='paper'] { --ib-bg: radial-gradient(circle at 35% 28%, #fff 0%, var(--ui-paper) 45%, #e6d5b5 100%); --ib-fg: var(--ui-ink); --ib-edge: var(--outline); }
-.ib[data-variant='ink'] { --ib-bg: radial-gradient(circle at 35% 28%, #5a3e31 0%, #2c1c15 55%, #1a0f0a 100%); --ib-fg: var(--ui-paper); --ib-edge: linear-gradient(180deg, #8a6a55, #3a261d 60%, #0b0604); }
+.ib[data-variant='ink'] { --ib-bg: var(--surface-socket); --ib-fg: var(--text); --ib-edge: var(--surface-edge); }
 .ib[data-variant='play'] { --ib-bg: radial-gradient(circle at 35% 28%, #e8fcd6 0%, var(--play-light) 25%, var(--play) 65%, #5f9f45 100%); --ib-fg: var(--ui-ink); --ib-edge: var(--outline); }
 .ib[data-variant='ops'] { --ib-bg: radial-gradient(circle at 35% 28%, #7d9de6 0%, var(--ops-mid) 40%, var(--ops-deep) 100%); --ib-fg: var(--ui-paper); --ib-edge: #0e1a3d; }
 .ib[data-variant='danger'] { --ib-bg: radial-gradient(circle at 35% 28%, #f07a6f 0%, var(--danger) 50%, #8f241d 100%); --ib-fg: #fff; --ib-edge: #3a0d09; }
@@ -44,7 +44,7 @@
   clip-path: var(--shape);
   pointer-events: none;
 }
-.shadow { inset: 0; z-index: -3; background: #0b0604; transform: translateY(var(--sh)); transition: transform var(--dur-1) var(--ease-out); }
+.shadow { inset: 0; z-index: -3; background: var(--shadow-ink); transform: translateY(var(--sh)); transition: transform var(--dur-1) var(--ease-out); }
 .glow { inset: -4px; z-index: -2; background: var(--glow); opacity: 0; transition: opacity var(--dur-2); }
 .edge { inset: 0; z-index: -1; background: var(--ib-edge); }
 .fill {
@@ -74,8 +74,8 @@
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
   transform: translateX(-180%) skewX(-20deg);
 }
-.ib[data-variant='ink'] .sheen,
 .ib[data-variant='ops'] .sheen { background: linear-gradient(90deg, transparent, rgba(255, 236, 190, 0.4), transparent); }
+.ib[data-variant='ink'] .sheen { background: linear-gradient(90deg, transparent, var(--surface-sheen), transparent); }
 .badge { position: absolute; top: -8px; right: -8px; z-index: 5; }
 
 /* Tooltip plate (decorative: the label is already the accessible name). */

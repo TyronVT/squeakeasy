@@ -1,9 +1,10 @@
 /* Global HUD (docs/ui-revision.md "Global HUD"): top bar, resources, system cluster, phone "More"
-   sheet, settings panel, player plate, raid notice. Phone breakpoint (< 760 px) matches PHONE_QUERY. */
+   sheet, settings panel, player plate, raid notice. Phone breakpoint (< 760 px) matches PHONE_QUERY.
+   Themed via the semantic tokens (docs/ui-revision.md "Theming"); paper plates stay paper in both. */
 
 /* =================================== TOP BAR =================================== */
 .topbar {
-  --focus-ring: var(--ui-paper);
+  --focus-ring: var(--text);
   z-index: 60;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -13,7 +14,7 @@
   align-items: center;
   gap: 6px 16px;
   padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left));
-  color: var(--ui-paper);
+  color: var(--text);
   animation: bar-in var(--dur-3) var(--ease-out) backwards;
 }
 .topbar[data-position='fixed'] {
@@ -22,7 +23,7 @@
   left: 0;
   right: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(11, 6, 4, 0.88) 0%, rgba(11, 6, 4, 0.6) 55%, rgba(11, 6, 4, 0) 100%);
+  background: var(--bar-fade);
 }
 .topbar[data-position='fixed'] > *,
 .topbar[data-position='fixed'] .navSlot,
@@ -31,9 +32,9 @@
 .topbar[data-position='static'] {
   position: sticky;
   top: 0;
-  background: linear-gradient(180deg, #120a07, rgba(18, 10, 7, 0.92));
-  border-bottom: 2px solid rgba(251, 244, 230, 0.12);
-  box-shadow: 0 3px 0 #0b0604, 0 14px 30px rgba(0, 0, 0, 0.35);
+  background: var(--bar-solid);
+  border-bottom: 2px solid rgba(var(--text-rgb), 0.12);
+  box-shadow: 0 3px 0 var(--shadow-ink), 0 14px 30px rgba(var(--shadow-rgb), 0.35);
   padding-bottom: 12px;
 }
 @keyframes bar-in { from { opacity: 0; transform: translateY(-14px); } }
@@ -62,7 +63,7 @@
     repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.08) 0 2px, transparent 2px 8px) right / 60px 100% no-repeat,
     linear-gradient(180deg, #fffef8, var(--ui-paper) 60%, #ecdfc4);
   border: 3px solid var(--outline);
-  box-shadow: 0 5px 0 #0b0604, -8px 0 0 -3px var(--glow);
+  box-shadow: 0 5px 0 var(--shadow-ink), -8px 0 0 -3px var(--glow);
   animation: plate-in var(--dur-4) var(--ease-spring) backwards 80ms;
 }
 .titlePlate::after {
@@ -99,7 +100,8 @@
 .res { min-width: 0; }
 
 /* =================================== SYSTEM CLUSTER =================================== */
-.system { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Own text colour: Home places the cluster straight on its own art, outside the top bar. */
+.system { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--text); }
 .system[data-layout='column'] { flex-direction: column; align-items: flex-start; }
 .sheet { display: contents; }
 .navSlot { display: flex; }
@@ -123,8 +125,8 @@
   position: absolute;
   inset: 8px -4px 8px 14px;
   z-index: -1;
-  background: var(--hud-glass-soft);
-  border: 2px solid rgba(251, 244, 230, 0.14);
+  background: var(--panel-glass-soft);
+  border: 2px solid rgba(var(--text-rgb), 0.14);
   transform: skewX(-14deg);
   border-radius: 3px;
 }
@@ -146,9 +148,9 @@
   position: absolute;
   inset: 3px 0 3px 16px;
   z-index: -1;
-  background: var(--hud-glass);
-  border: 2px solid rgba(251, 244, 230, 0.22);
-  box-shadow: 0 0 0 2.5px #0b0604, 0 4px 0 2.5px #0b0604;
+  background: var(--panel-glass);
+  border: 2px solid var(--panel-line-strong);
+  box-shadow: 0 0 0 2.5px var(--shadow-ink), 0 4px 0 2.5px var(--shadow-ink);
   transform: skewX(-14deg);
   border-radius: 3px;
 }
@@ -158,9 +160,9 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #4b3227, #1d120d 70%);
-  border: 2.5px solid #0b0604;
-  box-shadow: 0 0 0 2px rgba(251, 244, 230, 0.25);
+  background: var(--surface-medal);
+  border: 2.5px solid var(--shadow-ink);
+  box-shadow: 0 0 0 2px var(--halo);
 }
 .clockMain { display: grid; line-height: 1.1; }
 .clockTime {
@@ -168,18 +170,18 @@
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  text-shadow: 0 2px 0 #0b0604;
+  text-shadow: var(--text-emboss);
 }
 .clockSub {
   display: flex;
   align-items: center;
   gap: 8px;
   font: 600 0.72rem/1.2 var(--font-heading), system-ui, sans-serif;
-  color: var(--hud-text-soft);
+  color: var(--text-soft);
   white-space: nowrap;
 }
 .shutters { display: inline-flex; align-items: center; gap: 3px; }
-.prod { color: var(--vault-light); }
+.prod { color: var(--loot-text); }
 .time { display: flex; gap: 6px; }
 
 /* Observer switch (cipher teal = encryption visuals, SPEC §7.2). */
@@ -199,10 +201,10 @@
   flex: none;
   width: 56px;
   height: 30px;
-  border: 2.5px solid #0b0604;
+  border: 2.5px solid var(--shadow-ink);
   border-radius: 999px;
-  background: linear-gradient(180deg, #1a0f0a, #3a261d);
-  box-shadow: 0 0 0 2px rgba(251, 244, 230, 0.25), inset 0 3px 0 rgba(0, 0, 0, 0.4);
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  box-shadow: 0 0 0 2px var(--halo), inset 0 3px 0 rgba(var(--shadow-rgb), 0.4);
   transition: background var(--dur-2);
 }
 .switch svg {
@@ -212,7 +214,7 @@
   width: 24px;
   height: 24px;
   padding: 2px;
-  border: 2px solid #0b0604;
+  border: 2px solid var(--shadow-ink);
   border-radius: 50%;
   background: var(--ui-paper);
   transform: translateY(-50%);
@@ -222,12 +224,12 @@
 .observer input:checked + .switch svg { transform: translate(25px, -50%) rotate(360deg); background: var(--fog); }
 .observer input:focus-visible + .switch { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 @media (hover: hover) {
-  .observer:hover .switch { box-shadow: 0 0 0 3px var(--glow), inset 0 3px 0 rgba(0, 0, 0, 0.4); }
+  .observer:hover .switch { box-shadow: 0 0 0 3px var(--glow), inset 0 3px 0 rgba(var(--shadow-rgb), 0.4); }
 }
 .observerText {
   max-width: 86px;
   font: 600 0.76rem/1.15 var(--font-heading), system-ui, sans-serif;
-  color: var(--hud-text-soft);
+  color: var(--text-soft);
 }
 
 /* =================================== SETTINGS =================================== */
@@ -242,8 +244,8 @@
 }
 /* A chunky paper cog with a dark hub (the shared glyph is a soft grey meant for paper). */
 .gear { --b-icon: 30px; }
-.gear svg path { fill: var(--ui-paper); stroke: #0b0604; stroke-width: 1.5px; }
-.gear svg circle { fill: #3a261d; stroke: #0b0604; stroke-width: 1.5px; }
+.gear svg path { fill: var(--ui-paper); stroke: var(--shadow-ink); stroke-width: 1.5px; }
+.gear svg circle { fill: #3a261d; stroke: var(--shadow-ink); stroke-width: 1.5px; }
 .gear svg { transition: transform var(--dur-4) var(--ease-spring); }
 @media (hover: hover) {
   .gear:hover svg { transform: rotate(90deg); }
@@ -252,6 +254,8 @@
 .panel {
   --focus-ring: var(--ui-ink);
   --fg-soft: var(--ink-soft);
+  /* Paper in both themes: native radios / checkboxes render light (they were dark-filled on paper). */
+  color-scheme: light;
   position: absolute;
   right: -4px;
   top: calc(100% + 14px);
@@ -268,7 +272,7 @@
     var(--ui-paper);
   border: 3px solid var(--outline);
   border-radius: 3px 20px 3px 20px;
-  box-shadow: 0 6px 0 #0b0604, 0 0 0 5px rgba(255, 210, 122, 0.35), 0 24px 50px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 6px 0 var(--shadow-ink), 0 0 0 5px rgba(255, 210, 122, 0.35), 0 24px 50px rgba(var(--shadow-rgb), 0.5);
   animation: panel-drop var(--dur-3) var(--ease-spring);
   transform-origin: top right;
 }
@@ -332,7 +336,7 @@ fieldset.field legend + * { clear: both; }
   align-items: center;
   gap: 12px;
   padding: 6px 28px 6px 6px;
-  color: var(--ui-paper);
+  color: var(--text);
   animation: plate-slide var(--dur-4) var(--ease-spring) backwards;
 }
 .plate::before {
@@ -342,15 +346,16 @@ fieldset.field legend + * { clear: both; }
   z-index: -1;
   background:
     repeating-linear-gradient(-45deg, rgba(255, 210, 122, 0.07) 0 3px, transparent 3px 10px),
-    var(--hud-glass);
-  border: 2px solid rgba(251, 244, 230, 0.22);
-  box-shadow: 0 0 0 3px #0b0604, 0 5px 0 3px #0b0604;
+    var(--panel-glass);
+  border: 2px solid var(--panel-line-strong);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 5px 0 3px var(--shadow-ink);
   transform: skewX(-12deg);
   border-radius: 3px;
 }
 @keyframes plate-slide { from { opacity: 0; transform: translateX(-30px); } }
 .avatar { position: relative; flex: none; width: 76px; height: 76px; display: grid; place-items: center; }
 .ring { position: absolute; inset: 2px; width: 72px; height: 72px; }
+.ringTrack { stroke: var(--panel-line); }
 .ringFill { transition: stroke-dasharray var(--dur-4) var(--ease-out); filter: drop-shadow(0 0 4px rgba(255, 210, 122, 0.6)); }
 .avatarFace {
   display: grid;
@@ -359,22 +364,22 @@ fieldset.field legend + * { clear: both; }
   height: 58px;
   border-radius: 50%;
   background: radial-gradient(circle at 40% 30%, #fffef8, var(--sky) 70%);
-  border: 3px solid #0b0604;
+  border: 3px solid var(--shadow-ink);
 }
 .plateText { display: grid; line-height: 1.1; min-width: 0; }
 .plateLeague {
   font: 400 1.55rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.02em;
-  text-shadow: 0 2px 0 #0b0604;
+  text-shadow: var(--text-emboss);
 }
-.plateLeagueWord { font-size: 0.7em; color: var(--hud-text-soft); }
-.plateName { font: 600 0.9rem/1.3 var(--font-heading), system-ui, sans-serif; color: var(--hud-text-soft); }
+.plateLeagueWord { font-size: 0.7em; color: var(--text-soft); }
+.plateName { font: 600 0.9rem/1.3 var(--font-heading), system-ui, sans-serif; color: var(--text-soft); }
 .plateTrophies { display: inline-flex; align-items: center; gap: 5px; font: 600 0.85rem/1.2 var(--font-heading), system-ui, sans-serif; }
-.plateNext { color: var(--hud-text-soft); font-weight: 500; }
+.plateNext { color: var(--text-soft); font-weight: 500; }
 
 /* =================================== RAID NOTICE =================================== */
 .notice {
-  --focus-ring: var(--ui-paper);
+  --focus-ring: var(--text);
   position: fixed;
   z-index: 70;
   left: max(16px, env(safe-area-inset-left));
@@ -384,13 +389,11 @@ fieldset.field legend + * { clear: both; }
   gap: 12px;
   max-width: min(560px, calc(100vw - 32px));
   padding: 12px 14px 12px 22px;
-  color: var(--ui-paper);
-  background:
-    repeating-linear-gradient(-45deg, rgba(196, 53, 43, 0.18) 0 6px, transparent 6px 14px),
-    linear-gradient(100deg, #3a1410, #1d120d 70%);
-  border: 2px solid rgba(255, 180, 170, 0.4);
+  color: var(--text);
+  background: var(--alert-surface);
+  border: 2px solid var(--alert-line);
   border-radius: 3px 20px 3px 20px;
-  box-shadow: 0 0 0 3px #0b0604, 0 6px 0 3px #0b0604, 0 20px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 6px 0 3px var(--shadow-ink), 0 20px 40px rgba(var(--shadow-rgb), 0.5);
   animation: notice-in var(--dur-4) var(--ease-spring) backwards 400ms;
 }
 .noticeStripe {
@@ -410,7 +413,7 @@ fieldset.field legend + * { clear: both; }
   display: block;
   font: 400 0.95rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.08em;
-  color: #ffb4aa;
+  color: var(--bad-text);
 }
 .noticeText p { margin: 2px 0 0; font-size: 0.98rem; line-height: 1.3; }
 .noticeClose { flex: none; }
@@ -458,7 +461,7 @@ fieldset.field legend + * { clear: both; }
   }
   /* Content scrolls under the bar on phones: keep it near-opaque so text doesn't ghost through. */
   .topbar[data-position='fixed'] {
-    background: linear-gradient(180deg, rgba(11, 6, 4, 0.96) 0%, rgba(11, 6, 4, 0.9) 82%, rgba(11, 6, 4, 0) 100%);
+    background: var(--bar-fade-strong);
   }
   .left { display: contents; }
   .backBtn { grid-area: back; }
@@ -507,19 +510,19 @@ fieldset.field legend + * { clear: both; }
     flex-direction: column;
     gap: 12px;
     padding: 10px 14px 16px;
-    color: var(--ui-paper);
+    color: var(--text);
     background:
       repeating-linear-gradient(-45deg, rgba(255, 210, 122, 0.05) 0 4px, transparent 4px 12px),
-      linear-gradient(180deg, #33221a, #1d120d);
-    border: 2px solid rgba(251, 244, 230, 0.22);
+      linear-gradient(180deg, var(--surface-2), var(--surface-1));
+    border: 2px solid var(--panel-line-strong);
     border-radius: 3px 22px 3px 22px;
-    box-shadow: 0 0 0 3px #0b0604, 0 8px 0 3px #0b0604, 0 24px 60px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 0 3px var(--shadow-ink), 0 8px 0 3px var(--shadow-ink), 0 24px 60px rgba(var(--shadow-rgb), 0.6);
     transform-origin: top right;
   }
   .topbar .sheet { display: none; }
   .sheet[data-open],
   .topbar .sheet[data-open] { display: flex; animation: sheet-in var(--dur-3) var(--ease-spring); }
-  .sheet:focus-visible { outline: 3px solid var(--ui-paper); outline-offset: -6px; }
+  .sheet:focus-visible { outline: 3px solid var(--text); outline-offset: -6px; }
   .sheet:focus:not(:focus-visible) { outline: none; }
   .sheetHead {
     display: flex !important;
@@ -533,13 +536,13 @@ fieldset.field legend + * { clear: both; }
   .navSlot { justify-content: center; }
   .quickNav { width: 100%; justify-content: space-around; padding: 6px 4px 2px; }
   .quickNav::before { display: none; }
-  .navCaption { display: block; font: 600 0.75rem/1.1 var(--font-heading), system-ui, sans-serif; color: var(--hud-text-soft); }
+  .navCaption { display: block; font: 600 0.75rem/1.1 var(--font-heading), system-ui, sans-serif; color: var(--text-soft); }
   .sysRow { flex-direction: column; align-items: stretch; gap: 12px; }
   .clock { align-self: flex-start; }
   .time { display: grid; grid-template-columns: 1fr 1fr; }
   .time > * { width: 100%; }
-  .observerText { max-width: none; font-size: 0.95rem; color: var(--ui-paper); }
-  .settings { border-top: 2px dashed rgba(251, 244, 230, 0.2); padding-top: 12px; }
+  .observerText { max-width: none; font-size: 0.95rem; color: var(--text); }
+  .settings { border-top: 2px dashed rgba(var(--text-rgb), 0.2); padding-top: 12px; }
   .settings .gear { width: 100%; }
   .gearLabel { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
   .panel {
@@ -548,7 +551,7 @@ fieldset.field legend + * { clear: both; }
     max-width: none;
     max-height: none;
     margin-top: 10px;
-    box-shadow: 0 5px 0 #0b0604;
+    box-shadow: 0 5px 0 var(--shadow-ink);
     animation: none;
   }
 
@@ -557,7 +560,7 @@ fieldset.field legend + * { clear: both; }
     position: fixed;
     inset: 0;
     z-index: 90;
-    background: rgba(11, 6, 4, 0.6);
+    background: var(--scrim-soft);
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
     animation: scrim-in var(--dur-2) ease-out;

@@ -11,6 +11,7 @@ import { CrossIcon, EmoteExclaimIcon } from '@/ui/icons';
 import { FallbackChrome, useChromeOwners } from '@/ui/kit/chrome';
 import { HudButton } from '@/ui/kit/HudButton';
 import { IconButton } from '@/ui/kit/IconButton';
+import { useThemeSync } from '@/ui/kit/theme';
 import { TopBar } from './TopBar';
 import { useHudState } from './useHudState';
 import styles from './hud.module.css';
@@ -82,6 +83,8 @@ export function Hud(): ReactElement {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
+  // <html data-theme>: the saved setting, following the OS live under 'auto'.
+  useThemeSync();
 
   // In-app reduced motion also calms CSS animations; low power drops blur (globals.css).
   useEffect(() => {

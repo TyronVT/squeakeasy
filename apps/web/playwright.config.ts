@@ -14,7 +14,10 @@ export default defineConfig({
   testIgnore: /(gallery|replay|seal)\.spec\.ts/,
   fullyParallel: false,
   reporter: 'list',
-  use: { baseURL: `http://localhost:${PORT}` },
+  // The theme setting defaults to 'auto' and Playwright's emulated device is light by default.
+  // Pin dark (the reference look, and what docs/shots shows); theme.spec.ts and the a11y spec
+  // set colorScheme per test to cover light.
+  use: { baseURL: `http://localhost:${PORT}`, colorScheme: 'dark' },
   projects: [
     {
       name: 'desktop',
