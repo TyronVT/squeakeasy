@@ -1,0 +1,107 @@
+// Pure beat planner (SPEC §9.2): RaidOutcome → ordered beats with 1x times.
+// No Pixi, no GSAP: everything here is unit-testable, and `compile.ts` only maps beats to visuals.
+import { FORKS, GATE, gateReached, reached, revealedCells, trapped, type Lane } from '@squeakeasy/rules';
+import type { Beat, BeatKind, PlannedReveal, ReplayInput, ReplayPlan } from './types';
+
+/** Beat lengths at 1x, seconds (SPEC §9.2 table; gate beats split from its "~3 s"). */
+export const BEAT = {
+  enter: 1.2,
+  forkPause: 0.8,
+  /** Extra pause when the next trap could finish the crew (real state, so allowed by §9.4). */
+  lowHpPause: 0.4,
+  commit: 0.5,
+  step: 0.6,
+  resolveSafe: 0.6,
+  resolveHit: 0.9,
+  /** dizzy (0.9) then everyone falls in the pit (~1.0). */
+  down: 1.9,
+  gateEnter: 1.2,
+  gatePush: 0.4,
+  drumRoll: 1.2,
+  gateStep: 0.6,
+  vaultOpen: 1.6,
+  emptyChamber: 1.4,
+  outro: 1.5,
+} as const;
+
+/** SPEC §13 M3: a full run at 1x lasts 25–31 s. */
+export const FULL_RUN_RANGE = [25, 31] as const;
+
+export function planReplay(input: ReplayInput): ReplayPlan {
+  const { route, outcome: o } = input;
+  if (route.length !== GATE + 1) throw new RangeError(`route must have ${GATE + 1} lanes`);
+  if (o.hpAfter.length !== FORKS) throw new RangeError(`outcome.hpAfter must have ${FORKS} entries`);
+
+  const beats: Beat[] = [];
+  const labels: Record<string, number> = {};
+  let t = 0;
+  let downAt: number | null = null;
+  let totalLoot = 0;
+  const landedAt = new Map<number, number>();
+
+  const push = (kind: BeatKind, col: number, duration: number, hpBefore: number, hpAfter: number, loot = 0) => {
+    const lane = (col >= 0 ? route[col] : 0) as Lane;
+    beats.push({ kind, col, lane, start: round(t), duration: round(duration), hpBefore, hpAfter, loot });
+    t += duration;
+  };
+
+  for (let j = 0; j < FORKS; j++) {
+    if (!reached(o, j)) break;
+    const before = j === 0 ? o.hpStart : o.hpAfter[j - 1]!;
+    const after = o.hpAfter[j]!;
+    const hit = trapped(o, j);
+    const loot = after > 0 ? o.storeSlice : 0;
+
+    labels[`col${j}`] = round(t);
+    push('enter', j, BEAT.enter, before, before);
+    push('forkPause', j, BEAT.forkPause + (before <= o.trapDamage ? BEAT.lowHpPause : 0), before, before);
+    push('commit', j, BEAT.commit, before, before);
+    push('step', j, BEAT.step, before, before);
+    landedAt.set(j, round(t));
+    push('resolve', j, hit ? BEAT.resolveHit : BEAT.resolveSafe, before, after, loot);
+    totalLoot += loot;
+
+    if (after === 0) {
+      push('down', j, BEAT.down, 0, 0);
+      downAt = j;
+      break;
+    }
+  }
+
+  const atGate = downAt === null && gateReached(o);
+  if (atGate) {
+    const hp = o.hpAfter[FORKS - 1]!;
+    labels.gate = round(t);
+    push('gateEnter', GATE, BEAT.gateEnter, hp, hp);
+    push('gatePush', GATE, BEAT.gatePush, hp, hp);
+    push('gateStep', GATE, BEAT.gateStep, hp, hp);
+    push('drumRoll', GATE, BEAT.drumRoll, hp, hp);
+    // The true gate outcome shows when the door opens, not when the crew lands.
+    landedAt.set(GATE, round(t));
+    if (o.vaulted) {
+      push('vaultOpen', GATE, BEAT.vaultOpen, hp, hp, o.vaultLoot);
+      totalLoot += o.vaultLoot;
+    } else {
+      push('emptyChamber', GATE, BEAT.emptyChamber, hp, hp);
+    }
+  }
+
+  labels.outro = round(t);
+  const hpEnd = downAt !== null ? 0 : (o.hpAfter[FORKS - 1] ?? 0);
+  push('outro', -1, BEAT.outro, hpEnd, hpEnd);
+
+  // Reveals come only from the rules' derive helpers: walked cells in reached columns.
+  const reveals: PlannedReveal[] = revealedCells(o, route).map((c) => ({
+    col: c.col,
+    lane: c.lane,
+    kind: c.kind,
+    at: landedAt.get(c.col) ?? 0,
+  }));
+
+  return { input, beats, reveals, labels, duration: round(t), downAt, gateReached: atGate, totalLoot };
+}
+
+/** Kill float drift from summing 0.1-ish durations. */
+function round(v: number): number {
+  return Math.round(v * 1000) / 1000;
+}

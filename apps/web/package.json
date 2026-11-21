@@ -1,0 +1,41 @@
+{
+  "name": "@squeakeasy/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests",
+    "shots": "playwright test && playwright test -c playwright.gallery.config.ts",
+    "gallery:shots": "playwright test -c playwright.gallery.config.ts",
+    "sfx": "node scripts/sfx/generate.mjs",
+    "check:bundles": "node scripts/check-bundles.mjs"
+  },
+  "dependencies": {
+    "@squeakeasy/rules": "workspace:*",
+    "gsap": "^3.15.1",
+    "howler": "^2.2.4",
+    "next": "~15.5.29",
+    "pixi.js": "^8.23.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@eslint/eslintrc": "^3.3.7",
+    "@playwright/test": "^1.65.1",
+    "@types/howler": "^2.2.13",
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "~15.5.29",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

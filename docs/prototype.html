@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tunnel Raiders prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a game prototype: playful, but every number stays legible for judges
+   IDEA: a miner's cross-section survey of a dug tunnel, lanes carved into rock
+   PICTURE: the 4-lane by 7-fork tunnel grid (editor, route, replay) and the loop ring
+   COLOUR and TYPE: earth brown, teal for anything encrypted, trap red, loot gold; Chakra Petch + IBM Plex Sans, JetBrains Mono for handles
+   LAYOUT: status bar and tabs on top; each view leads with its tunnel or ring, side panels after */
+:root{color-scheme:light dark;
+--bg:light-dark(#eee5d8,#1c1613);--panel:light-dark(#fbf7f0,#261f1b);--rock:light-dark(#e3d7c6,#2e2520);
+--ink:light-dark(#2a1f18,#f2e9df);--mut:light-dark(#6a5b50,#b4a395);--line:light-dark(#d2c2ae,#44372f);
+--lane:light-dark(#d8cab7,#3a2e27);--cy:light-dark(#07756d,#4fd8c8);--cyb:light-dark(#d3eee8,#173a36);
+--trap:light-dark(#c22d36,#ff6b6b);--trapb:light-dark(#f6dad6,#4a2224);--gold:light-dark(#8f6205,#f2c14e);--goldb:light-dark(#f3e5c2,#45371a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",system-ui,sans-serif;line-height:1.1;margin:0 0 .45em;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}p{margin:.4em 0}
+code{font:500 13px "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.h{color:var(--cy);background:var(--cyb);padding:1px 6px;border-radius:6px;white-space:nowrap}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn,.pri{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.pri{background:var(--cy);color:var(--bg);border-color:transparent}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;background:var(--rock);border-bottom:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px max(3vw,14px) 4px}
+.brand{display:flex;align-items:center;gap:10px;font:700 22px "Chakra Petch",sans-serif}
+.brand small{font:400 13px "IBM Plex Sans",sans-serif;color:var(--mut)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;flex:1}
+.st{display:grid;line-height:1.25}.st span,.st small{font-size:13px;color:var(--mut)}.st b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tog{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;font-weight:500;cursor:pointer}.tog input{width:20px;height:20px;accent-color:var(--cy)}
+.nav{display:flex;gap:2px;padding:0 max(3vw,14px);overflow-x:auto}
+.nav a{flex:none;padding:10px 14px;text-decoration:none;color:var(--mut);font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+.nav a.on{color:var(--ink);border-color:var(--cy)}
+.pill{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--cyb);color:var(--cy);font-size:13px;text-align:center}.pill.red{background:var(--trap);color:#fff}
+.notice{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--trapb);padding:8px max(3vw,14px);border-bottom:1px solid var(--trap)}
+.band{padding:clamp(20px,3vw,40px) max(3vw,14px) 60px;max-width:1240px;margin:0 auto}
+.lede{color:var(--mut);max-width:64ch}.mut{color:var(--mut);font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:22px;align-items:start}
+.stackc{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.tt{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px}
+.badge{font-size:13px;padding:2px 9px;border-radius:999px;background:var(--rock);color:var(--mut);font-weight:600;white-space:nowrap}
+.badge.enc{background:var(--cyb);color:var(--cy)}.badge.pub{background:var(--goldb);color:var(--gold)}.badge.player{background:var(--trapb);color:var(--trap)}
+.sealrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sealrow svg{width:16px;height:16px;color:var(--cy)}
+.dbgv{color:var(--trap);font-weight:600}.dbg{border-style:dashed;border-color:var(--trap)}
+/* tunnel grid */
+.tunbox{background:radial-gradient(circle at 30% 40%,rgb(0 0 0/.07) 0 2px,transparent 3px) 0 0/24px 24px,var(--rock);border:1px solid var(--line);border-radius:16px;padding:12px}
+.tun{display:grid;grid-template-columns:30px repeat(6,minmax(0,1fr)) minmax(0,1.15fr);gap:6px}
+.ch,.rh{font-size:13px;color:var(--mut);display:grid;place-items:center;font-weight:600}.ch.g{color:var(--gold)}
+.c{position:relative;height:52px;border-radius:10px;border:1px solid transparent;background:var(--lane);display:grid;place-items:center;padding:0;color:var(--mut);box-shadow:inset 0 3px 7px rgb(0 0 0/.2);transition:background .25s}
+.c svg{width:26px;height:26px}button.c:hover{border-color:var(--mut)}
+.c.g{border:1px dashed var(--gold)}
+.c.trap{background:var(--trapb);color:var(--trap);border-color:var(--trap)}
+.c.vault{background:var(--goldb);color:var(--gold);border-color:var(--gold)}
+.c.pick{background:var(--cyb);color:var(--cy);border:2px solid var(--cy)}
+.c.plan{border:2px dashed var(--cy)}
+.c.ok{background:var(--cyb);color:var(--cy);border:2px solid var(--cy)}
+.c.hit{background:var(--trap);color:#fff;border:2px solid var(--trap)}
+.c.vhit{background:var(--gold);color:var(--bg);border:2px solid var(--gold)}
+.c.miss{background:var(--panel);color:var(--mut);border:2px solid var(--mut)}
+.c.unr{background:transparent;border:2px dashed var(--line)}
+.c.here{animation:pop .5s ease-out}
+.c.ghost{outline:2px dashed var(--trap);outline-offset:-5px}
+.c.was-bad::after,.c.was-ok::after{content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--trap)}.c.was-ok::after{background:var(--cy)}
+.tunbox.sealed .c{background:var(--cyb)}
+.seal{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 2px 0;font-size:14px}.seal svg{width:18px;height:18px;color:var(--cy)}
+@keyframes pop{from{transform:scale(1.14)}to{transform:none}}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.slot{min-height:56px;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);display:grid;align-content:center}
+.slot small{font-size:13px;color:var(--mut);line-height:1.3}.slot.on{border-color:var(--cy);box-shadow:inset 0 0 0 1px var(--cy)}.slot.off{opacity:.6}
+.bits{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.bit{display:grid;text-align:center;font:500 15px "JetBrains Mono",monospace;background:var(--rock);border-radius:8px;padding:4px 9px}.bit i{font:600 13px "IBM Plex Sans";font-style:normal;color:var(--mut)}
+.bank{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bank div{background:var(--rock);border-radius:10px;padding:10px;display:grid}
+.bank span{font-size:13px;color:var(--mut)}.bank b{font-size:22px;font-variant-numeric:tabular-nums}.bank small{font-size:13px;color:var(--mut);line-height:1.3}
+.rng{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin-top:12px;font-size:15px}.rng input{grid-column:1/-1;width:100%;accent-color:var(--cy);height:32px}
+.meter{height:12px;background:var(--lane);border-radius:6px;overflow:hidden;margin:4px 0 10px}.meter i{display:block;height:100%;background:var(--cy);transition:width .4s}.meter.low i{background:var(--trap)}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}.mrow b{font-variant-numeric:tabular-nums}
+.feed{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:15px}.feed li{padding:6px 10px;border-radius:8px;background:var(--rock)}.feed li.bad{background:var(--trapb)}.feed li.gold{background:var(--goldb)}
+.stars{display:flex;gap:4px;margin:4px 0}.star{width:30px;height:30px;fill:var(--lane)}.star.on{fill:var(--gold)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:10px 0}.kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.steps{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}.steps li{display:grid;padding:10px 12px;border-radius:10px;background:var(--rock);opacity:.55}
+.steps li.now{opacity:1;outline:2px solid var(--cy)}.steps li.done{opacity:1}.steps li.done b::before{content:"✓ ";color:var(--cy)}.steps span{font-size:14px;color:var(--mut)}
+.rhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px}
+/* loop map */
+.loopwrap{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:22px;align-items:center}
+.fig{position:relative}.ring{aspect-ratio:720/420}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.node{cursor:pointer}.node rect{fill:var(--panel);stroke:var(--line);stroke-width:1.5}.node:hover rect{stroke:var(--mut)}
+.node.on rect{fill:var(--cyb);stroke:var(--cy);stroke-width:2.5}
+.node text{text-anchor:middle;fill:var(--ink);font:600 16px "Chakra Petch",sans-serif}.node .n2{font:400 13px "IBM Plex Sans",sans-serif;fill:var(--mut)}
+.arc{fill:none;stroke:var(--mut);stroke-width:2}.mk{fill:var(--mut)}.mk2{fill:var(--cy)}
+.core rect{fill:var(--rock);stroke:var(--cy);stroke-width:1.5;stroke-dasharray:6 5}.core text{text-anchor:middle;fill:var(--ink);font:600 16px "Chakra Petch",sans-serif}.core .c2{font:400 13px "IBM Plex Sans";fill:var(--mut)}
+.away{fill:none;stroke:var(--cy);stroke-width:2;stroke-dasharray:5 5}
+.ringlist{display:none;padding-left:20px}.ringlist li{padding:4px 0}.ringlist li.on b{color:var(--cy)}.ringlist a{color:inherit}
+.check{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:4px}.check li{display:flex;gap:10px;align-items:center;padding:4px 0}
+.ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}.ck svg{width:14px;height:14px}
+.check li.done{color:var(--mut)}.check li.done .ck{background:var(--cy);border-color:var(--cy);color:var(--bg)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:26px 0}
+.seq{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-bottom:26px}
+.seq .card{display:grid;gap:6px;align-content:start}.seq b{font-size:15px}
+.fhe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mut);background:var(--rock)}.nw{white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:900px){.top{position:static}.cols,.loopwrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.slots{grid-template-columns:1fr 1fr}.c{height:44px}.c svg{width:20px;height:20px}.tun{gap:4px;grid-template-columns:22px repeat(6,minmax(0,1fr)) minmax(0,1.1fr)}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+@media(max-width:560px){.ring{display:none}.ringlist{display:block}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="brand"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V12a9 9 0 0 1 18 0v9h-5v-8a4 4 0 0 0-8 0v8z" fill="var(--cy)"/></svg><span>Tunnel Raiders <small>prototype: local simulation, no chain</small></span></div>
+    <div id="stats" class="stats"></div>
+    <div class="ctl">
+      <button class="btn" data-a="skip" data-m="60">+1 hour</button>
+      <button class="btn" data-a="sleep">Sleep 8h</button>
+      <label class="tog"><input type="checkbox" id="obs"> Chain observer view</label>
+    </div>
+  </div>
+  <nav id="nav" class="nav" aria-label="Views"></nav>
+</header>
+<div id="notice"></div>
+<main id="view" class="band"></main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=n=>Math.floor(Math.random()*n);
+const TRAP_DMG=[40,50,60,70,80],SQUAD_HP=[100,120,140,160,180],CAP=[2000,3000,4500,6500,9000],PROD=[120,160,210,270,340];
+const I={
+ trap:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20L6 9l3 11 3-14 3 14 3-11 4 11z" fill="currentColor"/></svg>',
+ vault:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="4"/><path d="M12 8v8M8 12h8" stroke-width="1.5"/></svg>',
+ squad:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M4 15a8 8 0 0 1 16 0v1H4z"/><rect x="2" y="17" width="20" height="3" rx="1.5"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+ x:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+ ok:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg>'};
+const rndL=()=>Array.from({length:7},()=>R(4));
+const pack=l=>l.reduce((a,v,i)=>a|(v<<(2*i)),0);
+const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,'0')};
+const hd=(k,v)=>'0x'+fnv(k+':'+v).slice(0,4)+'…'+fnv(v+'#'+k).slice(4);
+const H=(k,v)=>`<code class="h">${hd(k,v)}</code>`;
+const pad=n=>String(n).padStart(2,'0');
+const num=n=>Math.round(n).toLocaleString('en-US');
+const sign=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
+const dur=m=>{m=Math.max(0,Math.round(m));return m>=60?`${Math.floor(m/60)}h${m%60?' '+m%60+'m':''}`:`${m}m`};
+
+const S={t:480,store:600,vault:400,energy:5,eAcc:0,trophies:120,lv:{trap:0,hp:0,cap:0,prod:0,slot:0},
+ deck:[0,1,2,3].map(()=>({lanes:rndL(),saved:false})),next:0,draft:0,edit:null,shield:0,builder:null,
+ targets:[],intel:{},log:[],done:{},obs:false,peek:false,phase:'rig',raid:null,report:null,amt:200};
+S.edit=[...S.deck[0].lanes];
+const clock=(t=S.t)=>`Day ${Math.floor(t/1440)+1} · ${pad(Math.floor(t%1440/60))}:${pad(t%60)}`;
+const cap=()=>CAP[S.lv.cap],prod=()=>PROD[S.lv.prod],dsize=()=>3+S.lv.slot;
+const league=()=>S.trophies<150?'Bronze league':S.trophies<300?'Silver league':S.trophies<500?'Gold league':'Crystal league';
+const ev=(k,v)=>S.obs?H(k,v):num(v);
+function mkT(id,name,kind,trophies,trapLvl,size,store,vault){return{id,name,kind,trophies,trapLvl,deck:Array.from({length:size},rndL),next:0,store,vault,shield:0,cleared:false}}
+function camps(){const d=Math.floor(S.t/1440)+1;return['A','B','C'].map((c,i)=>mkT(`c${d}${c}`,`Barbarian camp ${c}`,'camp',0,i===2?1:0,1,250+R(450),150+R(350)))}
+S.targets=[mkT('p1','nyx.eth','player',160,1,3,900,700),mkT('p2','tala.base','player',95,0,3,650,500),mkT('p3','0xmarites','player',230,2,3,1300,1100),...camps()];
+function log(fn,pub,enc,who){S.log.unshift({t:S.t,fn,pub,enc,who})}
+function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(()=>e.classList.remove('on'),2600)}
+const UP=[
+ {k:'trap',name:'Trap damage',max:4,eff:l=>`${TRAP_DMG[l]} → ${TRAP_DMG[l+1]} damage per hit`,cost:l=>250*(l+1),time:l=>60*(l+1)},
+ {k:'hp',name:'Squad HP',max:4,eff:l=>`${SQUAD_HP[l]} → ${SQUAD_HP[l+1]} HP per raid`,cost:l=>250*(l+1),time:l=>60*(l+1)},
+ {k:'cap',name:'Store capacity',max:4,eff:l=>`${num(CAP[l])} → ${num(CAP[l+1])} gold`,cost:l=>200*(l+1),time:l=>90*(l+1)},
+ {k:'prod',name:'Gold mine',max:4,eff:l=>`${PROD[l]} → ${PROD[l+1]} gold per hour`,cost:l=>300*(l+1),time:l=>120*(l+1)},
+ {k:'slot',name:'Fourth layout slot',max:1,eff:()=>'3 → 4 rotating layouts',cost:()=>800,time:()=>180}];
+log('createTunnel()','new base · 3 empty layout slots','store, vault initialised as euint32','you');
+
+function advance(m){const d0=Math.floor(S.t/1440);S.t+=m;
+ S.store=Math.min(cap(),S.store+Math.floor(prod()*m/60));
+ if(S.energy>=5)S.eAcc=0;else{S.eAcc+=m;while(S.eAcc>=120&&S.energy<5){S.eAcc-=120;S.energy++}if(S.energy>=5)S.eAcc=0}
+ for(const t of S.targets)if(t.kind==='player')t.store=Math.min(2600,t.store+Math.floor(80*m/60));
+ if(S.builder&&S.t>=S.builder.done){const u=UP.find(x=>x.k===S.builder.k);S.lv[u.k]++;S.done.upgrade=true;S.builder=null;
+  log(`finishUpgrade(${u.k})`,`${u.name} → level ${S.lv[u.k]+1}`,'—','public');toast(`${u.name} upgrade finished`)}
+ if(Math.floor(S.t/1440)!==d0){S.targets=S.targets.filter(t=>t.kind!=='camp').concat(camps());log('refreshCamps()','3 new barbarian camps','layouts drawn with FHE.randEuint16','nobody')}
+}
+function resolve(route,lay,hp0,dmg,store,vault){let hp=hp0,loot=0;const slice=Math.floor(store/8),steps=[];
+ for(let j=0;j<6;j++){const trapped=route[j]===lay[j];if(trapped)hp=Math.max(0,hp-dmg);const alive=hp>0;if(alive)loot+=slice;steps.push({trapped,hp,alive,loot})}
+ const vaulted=hp>0&&route[6]===lay[6],vloot=vaulted?Math.floor(vault/2):0,forks=steps.filter(s=>s.alive).length;
+ return{steps,vaulted,loot,vloot,total:loot+vloot,forks,hp0,slice,dmg,stars:vaulted?3:forks===6?2:forks>=3?1:0}}
+const reached=(res,j)=>j===0||res.steps[j-1].alive;
+
+function incoming(){if(S.t<S.shield){log('raid(you) reverted','you are shielded','—','public');return false}
+ const who=['kaito.eth','bayani.sol','r1ckroll','mayumi.base'][R(4)],slot=S.next,sl=S.deck[slot],auto=!sl.saved,lay=auto?rndL():[...sl.lanes],route=rndL();
+ const res=resolve(route,lay,140,TRAP_DMG[S.lv.trap],S.store,S.vault);
+ S.store-=res.loot;S.vault-=res.vloot;const dT=res.stars?-8*res.stars:6;S.trophies=Math.max(0,S.trophies+dT);
+ S.next=(S.next+1)%dsize();S.shield=S.t+240;S.done.raided=true;
+ S.report={who,route,lay,slot,auto,res,dT,t:S.t,seen:false};
+ log(`raid(you, encRoute) by ${who}`,`${res.stars} stars · your trophies ${sign(dT)}`,`route ${H('r'+S.t,pack(route))} loot ${H('l'+S.t,res.total)}`,`${who} + you`);
+ return true}
+
+function startRaid(id){const t=S.targets.find(x=>x.id===id);if(!t)return;
+ if(S.energy<1)return toast('Out of energy. Skip time to refill.');if(t.cleared)return toast('Camp already cleared today');if(S.t<t.shield)return toast(`${t.name} is shielded`);
+ S.raid={t,route:Array(7).fill(null),stage:'route'};S.phase='raid';render();scrollTo(0,0)}
+function launch(){const r=S.raid,t=r.t;r.slot=t.next;r.lay=[...t.deck[t.next]];t.next=(t.next+1)%t.deck.length;
+ r.res=resolve(r.route,r.lay,SQUAD_HP[S.lv.hp],TRAP_DMG[t.trapLvl],t.store,t.vault);S.energy--;
+ r.stage='enc';r.e=0;r.step=-1;render();setTimeout(tick,600)}
+function tick(){const r=S.raid;if(!r)return;
+ if(r.stage==='enc'){r.e++;if(r.e>=4){r.stage='replay';S.phase='replay'}render();return setTimeout(tick,r.stage==='enc'?600:500)}
+ if(r.stage==='replay'){if(r.step>=6){finish();return render()}r.step++;if(!reached(r.res,r.step))r.step=6;render();setTimeout(tick,800)}}
+function finish(){const r=S.raid,t=r.t,res=r.res;r.stage='done';S.phase='loot';
+ t.store-=res.loot;t.vault-=res.vloot;
+ const toStore=Math.min(cap()-S.store,res.total);S.store+=toStore;S.vault+=res.total-toStore;r.spill=res.total-toStore;
+ r.dT=t.kind==='camp'?2*res.stars:(res.stars?10*res.stars:-5);S.trophies=Math.max(0,S.trophies+r.dT);
+ if(t.kind==='camp')t.cleared=true;else{t.shield=S.t+240;t.trophies=Math.max(0,t.trophies-r.dT);if(Math.random()<.5)t.deck[r.slot]=rndL()}
+ const intel=[];for(let j=0;j<7;j++)if(reached(res,j))intel.push({j,lane:r.route[j],bad:j<6?res.steps[j].trapped:!res.vaulted});
+ S.intel[t.id]=intel;S.done.raid=true;
+ log(`raid(${t.name}, encRoute, proof)`,`${res.stars} stars · trophies ${sign(r.dT)} · ≈4.5M HCU (est.)`,`route ${H('route'+S.t,pack(r.route))} loot ${H('loot'+S.t,res.total)}`,`you + ${t.kind==='camp'?'contract':t.name}`)}
+
+/* ---------- views ---------- */
+const starRow=n=>`<div class="stars" aria-label="${n} of 3 stars">${[0,1,2].map(i=>`<svg class="star ${i<n?'on':''}" viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/></svg>`).join('')}</div>`;
+function cell(mode,j,l){let c='',ic='',a='';
+ if(mode==='edit'){a=`data-a="set" data-j="${j}" data-l="${l}"`;if(!S.obs&&S.edit[j]===l){c=j<6?'trap':'vault';ic=j<6?I.trap:I.vault}}
+ else if(mode==='route'){const r=S.raid,t=r.t;a=`data-a="pick" data-j="${j}" data-l="${l}"`;
+  const it=(S.intel[t.id]||[]).find(x=>x.j===j&&x.lane===l);if(it)c+=it.bad?' was-bad':' was-ok';
+  if(S.peek&&t.deck[t.next][j]===l)c+=' ghost';
+  if(r.route[j]===l){c+=' pick';ic=I.squad}}
+ else{const rep=mode==='report',r=rep?S.report:S.raid,res=r.res,step=rep?6:r.step;
+  if(rep&&r.lay[j]===l){c=j<6?'trap':'vault';ic=j<6?I.trap:I.vault}
+  if(r.route[j]===l){
+   if(j>step)c+=' plan';
+   else if(!reached(res,j))c+=' unr';
+   else if(j<6){c+=res.steps[j].trapped?' hit':' ok';ic=res.steps[j].trapped?I.trap:I.ok}
+   else{c+=res.vaulted?' vhit':' miss';ic=res.vaulted?I.vault:I.x}
+   if(!rep&&j===r.step)c+=' here'}}
+ const tag=a?'button':'div',lbl=`${j===6?'Gate':'Fork '+(j+1)}, lane ${l+1}`;
+ return `<${tag} class="c${j===6?' g':''} ${c}" ${a} ${a?`aria-label="${lbl}"`:''}>${ic}</${tag}>`}
+function grid(mode){let h=`<div class="tun"><div></div>${[1,2,3,4,5,6].map(i=>`<div class="ch">F${i}</div>`).join('')}<div class="ch g">Gate</div>`;
+ for(let l=0;l<4;l++){h+=`<div class="rh">L${l+1}</div>`;for(let j=0;j<7;j++)h+=cell(mode,j,l)}return h+'</div>'}
+
+const NODES=[['rig','Rig tunnel','3 hidden layouts','tunnel'],['bank','Bank gold','store ↔ vault','tunnel'],['raid','Raid','route → 1 tx','raid'],['replay','Replay','~30 s reveal','raid'],['loot','Loot + stars','trophies','raid'],['upgrade','Upgrade','timers','upgrades']];
+const CHECK=[['rig','Encrypt and seal a layout'],['vault','Move gold into your vault'],['raid','Raid a camp or a rival'],['raided','Sleep 8h and get raided offline'],['upgrade','Finish an upgrade']];
+function ringSVG(){const cx=360,cy=210,rx=250,ry=150,P=a=>[cx+rx*Math.cos(a*Math.PI/180),cy+ry*Math.sin(a*Math.PI/180)],A=[-90,-30,30,90,150,210];
+ let s='<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0 0L10 5L0 10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk2" d="M0 0L10 5L0 10z"/></marker></defs>';
+ A.forEach((a,i)=>{const[x1,y1]=P(a+20),[x2,y2]=P(A[(i+1)%6]-20);s+=`<path class="arc" d="M${x1.toFixed(1)} ${y1.toFixed(1)}A${rx} ${ry} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" marker-end="url(#ar)"/>`});
+ s+=`<g class="core"><rect x="214" y="160" width="292" height="112" rx="14"/><text x="360" y="192">While you're offline</text><text class="c2" x="360" y="216">rivals raid your sealed tunnel</text><text class="c2" x="360" y="236">and the chain fights it for you,</text><text class="c2" x="360" y="256">then a shield gives a free re-rig</text></g>`;
+ s+='<path class="away" d="M360 158V90" marker-end="url(#ar2)"/>';
+ NODES.forEach((n,i)=>{const[x,y]=P(A[i]);s+=`<g class="node ${S.phase===n[0]?'on':''}" data-a="go" data-v="${n[3]}" tabindex="0" role="link" aria-label="${n[1]}"><rect x="${x-66}" y="${y-25}" width="132" height="50" rx="25"/><text x="${x}" y="${y-2}">${n[1]}</text><text class="n2" x="${x}" y="${y+15}">${n[2]}</text></g>`});
+ return s}
+function vLoop(){return `
+ <div class="loopwrap"><div><h2>The loop: build a hidden base, raid sleeping ones</h2>
+  <div class="fig ring"><svg viewBox="0 0 720 420" role="img" aria-label="Core gameplay loop">${ringSVG()}</svg></div>
+  <ol class="ringlist">${NODES.map(n=>`<li class="${S.phase===n[0]?'on':''}"><a href="#${n[3]}"><b>${n[1]}</b></a>: ${n[2]}</li>`).join('')}<li>While you're offline, rivals raid your sealed tunnel; a shield then gives a free re-rig.</li></ol></div>
+  <aside class="card"><h3>Play the loop</h3><p class="mut">The highlighted step in the ring follows what you're doing. Tick these off for a full demo run.</p>
+  <ul class="check">${CHECK.map(([k,t])=>`<li class="${S.done[k]?'done':''}"><span class="ck">${S.done[k]?I.ok:''}</span>${t}</li>`).join('')}</ul>
+  <button class="pri" data-a="go" data-v="tunnel">Start: rig your tunnel</button></aside></div>
+ <div class="grid3">
+  <div class="card"><span class="badge">Every session</span><h3>Minutes</h3><p>Re-rig layouts, bank gold, spend energy on raids, watch replays.</p></div>
+  <div class="card"><span class="badge">Every day</span><h3>Come back</h3><p>Gold accrues lazily (no keeper tx), energy refills, camps re-roll with <code>FHE.rand</code>, upgrade timers land.</p></div>
+  <div class="card"><span class="badge">Every week</span><h3>Climb</h3><p>Trophy leagues reset but bases keep their levels. Stretch goal: a Barbarian King tunnel everyone raids, with only total damage decrypted.</p></div></div>
+ <h2>One raid is one transaction</h2>
+ <div class="seq">${[
+  ['enc','Encrypted','Encrypt route on device','7 lane picks → euint16 + input proof'],
+  ['pub','Public','raid() checks in plaintext','energy, shield, cooldown, trophy band'],
+  ['enc','Encrypted','Fight the hidden layout','xor route with the next layout; 6 forks + gate, constant cost'],
+  ['enc','Encrypted','Move loot','debit their store and vault, credit yours'],
+  ['','Two wallets','Replay via ACL','outcomes user-decrypted by raider and defender only'],
+  ['pub','Public','Stars decrypted','feeds the trophy ledger; nothing else is revealed']
+ ].map(([c,b,t,d])=>`<div class="card"><span class="badge ${c}">${b}</span><b>${t}</b><span class="mut">${d}</span></div>`).join('')}</div>
+ <h2>Why only FHE</h2><p class="lede">A trap layout has to be all four at once. Commit-reveal breaks reuse, ZK needs the defender online to prove each hit, VRF can't hold a layout someone chose, and a game server sees every base.</p>
+ <div class="fhe">${[['Fixed before the raid','No moving traps after seeing the route'],['Hidden from everyone','Raiders, operator and chain observers'],['Reused across raids','The same base faces many attackers'],['Checked while you sleep','No defender online, no live prover']].map(([a,b])=>`<div class="card"><b>${a}</b><p class="mut">${b}</p></div>`).join('')}</div>`}
+
+function encCard(){const p=pack(S.edit),b=p.toString(2).padStart(14,'0');
+ const chips=[6,5,4,3,2,1,0].map(j=>`<span class="bit"><i>${j===6?'G':'F'+(j+1)}</i>${b.slice(12-2*j,14-2*j)}</span>`).join('');
+ return `<div class="card"><h3>What gets stored</h3><p class="mut">Seven 2-bit lane choices pack into one <code>euint16</code>. Every value is a valid layout, so the contract needs no validation ops.</p>
+ <div class="bits">${S.obs?H('layout'+S.draft,p):chips}</div><p class="mut">Value ${S.obs?'sealed':p} · stored as handle ${H('layout'+S.draft,p)}</p></div>`}
+function bankCard(){return `<div class="card"><h3>Bank your gold</h3>
+ <div class="bank"><div><span>Store</span><b>${ev('store',S.store)}</b><small>Raiders take ⅛ per fork they survive</small></div><div><span>Vault</span><b>${ev('vault',S.vault)}</b><small>They take half, only through the gate lane</small></div></div>
+ <label class="rng">Amount <b id="amtv">${S.amt}</b><input type="range" id="amt" min="50" max="1000" step="50" value="${S.amt}"></label>
+ <div class="row"><button class="btn" data-a="bank" data-d="in">Store → vault</button><button class="btn" data-a="bank" data-d="out">Vault → store</button></div>
+ <p class="mut">The amount is encrypted. <code>FHE.select</code> clamps it to your balance, so the transaction never reverts on a secret.</p></div>`}
+function reportCard(r){const s=r.res;return `<div class="card" style="margin-top:18px"><h3>${r.who} raided you · ${clock(r.t)}</h3>
+ ${s.stars?starRow(s.stars)+`<p>They survived ${s.forks} of 6 forks${s.vaulted?' and cracked your vault':''}: −${num(s.loot)} store${s.vloot?`, −${num(s.vloot)} vault`:''}. Trophies ${sign(r.dT)}.</p>`:`<p>Defended. Your traps stopped them. Trophies ${sign(r.dT)}.</p>`}
+ <div class="tunbox">${grid('report')}</div>
+ <p class="mut">Layout ${r.slot+1} defended${r.auto?' (the slot was empty, so the contract auto-filled a random one)':''}. Outlined cells are their path. You can now decrypt their route; they only learned the lanes they walked.</p></div>`}
+function vTunnel(){const n=dsize(),sl=S.deck[S.draft],dirty=!sl.saved||S.edit.join()!==sl.lanes.join(),free=!sl.saved||S.t<S.shield,sh=S.t<S.shield;
+ const slots=[0,1,2,3].map(i=>i<n?`<button class="slot ${i===S.draft?'on':''}" data-a="slot" data-i="${i}"><b>Layout ${i+1}</b><small>${S.deck[i].saved?'Sealed':'Empty: auto-fills'}${i===S.next?' · defends next':''}</small></button>`:`<button class="slot off" data-a="go" data-v="upgrades"><b>Layout 4</b><small>Unlock in upgrades</small></button>`).join('');
+ return `<div class="cols"><section><h2>Rig your tunnel</h2>
+ <p class="lede">Six forks and a gate, four lanes each. Click to place one trap per fork and hide the vault behind one gate lane. Raiders meet your layouts in rotation, so what they learn goes stale.</p>
+ <div class="slots">${slots}</div>
+ <div class="tunbox ${S.obs?'sealed':''}">${grid('edit')}${S.obs?`<p class="seal">${I.lock} The chain sees only ${H('layout'+S.draft,pack(sl.lanes))}. Nobody can read it, not even the operator.</p>`:''}</div>
+ <div class="row"><button class="btn" data-a="rnd">Randomize</button><button class="btn" data-a="reset" ${dirty&&sl.saved?'':'disabled'}>Discard changes</button><button class="pri" data-a="save" ${dirty?'':'disabled'}>Encrypt and seal${free?'':' · 50 gold'}</button></div>
+ <p class="mut">${sh?`Shield up for ${dur(S.shield-S.t)}: re-rigging is free and nobody can raid you.`:'Re-rigging a sealed layout costs 50 gold. It is free while you are shielded after a raid.'}</p>
+ ${S.report?reportCard(S.report):''}</section>
+ <aside class="stackc">${encCard()}${bankCard()}
+ <div class="card"><h3>Test your defence</h3><p class="mut">Rivals raid while you're away. Sleep 8 hours from the top bar, or trigger a raid now.</p><button class="btn" data-a="raidnow" ${sh?'disabled':''}>${sh?'Shielded':'Simulate an incoming raid'}</button></div></aside></div>`}
+
+function targetList(){const lo=Math.max(0,S.trophies-150),hi=S.trophies+150;
+ return `<div class="rhead"><div><h2>Pick a target</h2><p class="mut">Matchmaking band ${lo}–${hi} trophies · ${S.energy} energy left · camps refresh daily</p></div><label class="tog"><input type="checkbox" data-a="peek" ${S.peek?'checked':''}> Debug peek</label></div>
+ <div class="tg">${S.targets.map(t=>{const sh=S.t<t.shield,busy=t.cleared||sh;return `<div class="card"><div class="tt"><b>${t.name}</b><span class="badge ${t.kind}">${t.kind==='camp'?'Camp':'Rival'}</span></div>
+ <p class="mut">${t.kind==='camp'?'Contract-run · 1 random layout':`${t.trophies} trophies · ${t.deck.length} rotating layouts`} · trap level ${t.trapLvl+1}</p>
+ <p class="sealrow">${I.lock} Gold: ${S.peek?`<span class="dbgv">${num(t.store)} store + ${num(t.vault)} vault</span>`:H('ts'+t.id,t.store)}</p>
+ <p class="mut">${S.intel[t.id]?'You have intel from a past raid.':'No intel yet.'}</p>
+ <button class="${busy?'btn':'pri'}" data-a="start" data-id="${t.id}" ${busy||!S.energy?'disabled':''}>${t.cleared?'Cleared today':sh?`Shielded ${dur(t.shield-S.t)}`:S.energy?'Raid · 1 energy':'Out of energy'}</button></div>`}).join('')}</div>
+ <p class="mut" style="margin-top:14px">Rival names and bases are sample data. Balances are hidden, so you choose targets on trophies and level, not on who looks richest.</p>`}
+function vRaid(){const r=S.raid;if(!r)return targetList();const t=r.t,hp=SQUAD_HP[S.lv.hp],dm=TRAP_DMG[t.trapLvl],k=Math.ceil(hp/dm)-1;
+ const head=`<div class="rhead"><div><h2>Raiding ${t.name}</h2><p class="mut">${t.kind==='camp'?'Contract-run camp':'Rival base, owner offline'} · traps hit for ${dm} · your squad has ${hp} HP, so it survives ${k} hit${k===1?'':'s'}</p></div></div>`;
+ if(r.stage==='route'){const full=!r.route.includes(null),it=S.intel[t.id];
+  return head+`<div class="cols"><section><p class="lede">Pick one lane per fork, then a gate lane. Every fork has one trapped lane and one gate lane hides the vault. You can't see any of it.</p>
+  <div class="tunbox">${grid('route')}</div>
+  <div class="row"><button class="btn" data-a="cancel">Back</button><button class="btn" data-a="rroute">Random route</button><button class="pri" data-a="launch" ${full?'':'disabled'}>Launch raid · 1 energy</button></div></section>
+  <aside class="stackc"><div class="card"><h3>Your intel</h3><p class="mut">${it?`Dots mark lanes you walked last time: red was trapped, teal was clear. This base rotates ${t.deck.length} layout${t.deck.length>1?'s':''} and may have re-rigged, so the dots may describe a different layout.`:'None on this target. Each raid teaches you only the lanes you actually walk.'}</p></div>
+  <div class="card"><h3>Your route as sent</h3><p class="mut">Encrypted on your device before it leaves.</p><p>${full?H('route',pack(r.route)):'Pick all 7 lanes first.'}</p></div>
+  ${S.peek?'<div class="card dbg"><h3>Debug peek is on</h3><p class="mut">Dashed red outlines mark the layout that defends next. Impossible in the real game.</p></div>':''}</aside></div>`}
+ if(r.stage==='enc'){const E=[['Encrypt route on device','euint16 + input proof'],['Send raid() to Sepolia','plaintext checks: energy, shield, trophy band'],['Coprocessor fights the hidden layout','6 forks + gate on ciphertext, constant cost'],['Decrypt your replay','outcome ACL-granted to you and the defender']];
+  return head+`<div class="card"><ol class="steps">${E.map((e,i)=>`<li class="${i<r.e?'done':i===r.e?'now':''}"><b>${e[0]}</b><span>${e[1]}</span></li>`).join('')}</ol>
+  <p class="mut">On Sepolia each FHE step takes about 12 seconds; sped up here. Estimated ≈4.5M of the 20M HCU cap, identical whether you hit traps or not.</p></div>`}
+ const res=r.res,s=Math.min(r.step,5),hpNow=r.step<0?res.hp0:res.steps[s].hp,lootNow=(r.step<0?0:res.steps[s].loot)+(r.step>=6&&res.vaulted?res.vloot:0);
+ const feed=[];for(let j=0;j<=Math.min(r.step,6);j++){
+  if(!reached(res,j)){feed.push(['bad',`${j===6?'Gate':'F'+(j+1)} onward: squad down. Unreached forks stay encrypted, even to you.`]);break}
+  if(j<6){const st=res.steps[j];feed.push(st.trapped?['bad',`F${j+1}: trap in lane ${r.route[j]+1}, −${res.dmg} HP${st.alive?`, +${num(res.slice)} gold`:', squad down'}`]:['',`F${j+1}: lane ${r.route[j]+1} clear, +${num(res.slice)} gold`])}
+  else feed.push(res.vaulted?['gold',`Gate: vault found! +${num(res.vloot)} gold`]:['',`Gate: lane ${r.route[6]+1} was an empty chamber; the vault stays sealed`])}
+ const side=r.stage==='done'?`<div class="card"><h3>${res.stars?'Raid complete':'Squad wiped out'}</h3>${starRow(res.stars)}
+  <dl class="kv"><dt>From store</dt><dd>+${num(res.loot)}</dd><dt>From vault</dt><dd>+${num(res.vloot)}</dd><dt>Trophies</dt><dd>${sign(r.dT)}</dd></dl>
+  ${r.spill?`<p class="mut">Store full: ${num(r.spill)} spilled into your vault.</p>`:''}
+  <p class="mut">Public on chain: who raided whom, when, and the stars. Everything else stayed encrypted.</p>
+  <div class="row"><button class="pri" data-a="back">Find another target</button><button class="btn" data-a="go" data-v="upgrades">Spend on upgrades</button></div></div>`:'<div class="card"><h3>Replay</h3><p class="mut">Each fork you reach is revealed to you alone.</p></div>';
+ return head+`<div class="cols"><section><div class="tunbox">${grid('replay')}</div>
+ <div class="mrow"><div><span class="mut">Squad HP</span> <b>${hpNow}/${res.hp0}</b><div class="meter ${hpNow/res.hp0<.4?'low':''}"><i style="width:${hpNow/res.hp0*100}%"></i></div></div><div><span class="mut">Loot so far</span> <b>${num(lootNow)}</b></div></div>
+ <ul class="feed">${feed.map(([c,t])=>`<li class="${c}">${t}</li>`).join('')}</ul></section><aside class="stackc">${side}</aside></div>`}
+
+function vUp(){const b=S.builder,gold=S.store+S.vault;
+ return `<h2>Upgrades</h2><p class="lede">One builder and real timers. Costs come out of your encrypted balance; the contract publicly decrypts a single "paid" bit, never the balance itself.</p>
+ ${b?`<div class="card" style="margin-bottom:14px"><b>Building: ${UP.find(u=>u.k===b.k).name}</b><div class="meter"><i style="width:${(S.t-b.start)/(b.done-b.start)*100}%"></i></div><p class="mut">${dur(b.done-S.t)} left. Use +1 hour or Sleep to fast-forward.</p></div>`:''}
+ <div class="tg">${UP.map(u=>{const l=S.lv[u.k],mx=l>=u.max,c=mx?0:u.cost(l);return `<div class="card"><div class="tt"><b>${u.name}</b><span class="badge">Level ${l+1}</span></div>
+ <p>${mx?'Maxed out':u.eff(l)}</p><p class="mut">${mx?'&nbsp;':`${num(c)} gold · ${dur(u.time(l))}`}</p>
+ <button class="pri" data-a="up" data-k="${u.k}" ${mx||b||gold<c?'disabled':''}>${mx?'Maxed':b?'Builder busy':gold<c?'Not enough gold':'Upgrade'}</button></div>`}).join('')}</div>`}
+function vLog(){return `<h2>Chain log</h2><p class="lede">What a block explorer would show for each call, next to what stays encrypted.</p>
+ <table class="stack"><thead><tr><th>Time</th><th>Call</th><th>Public</th><th>Encrypted handles</th><th>Who can decrypt</th></tr></thead>
+ <tbody>${S.log.map(e=>`<tr><td class="nw">${clock(e.t)}</td><td><code>${e.fn}</code></td><td>${e.pub}</td><td>${e.enc}</td><td>${e.who}</td></tr>`).join('')}</tbody></table>`}
+
+const VIEWS=[['loop','Loop map'],['tunnel','My tunnel'],['raid','Raid'],['upgrades','Upgrades'],['log','Chain log']];
+const cur=()=>{const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:'loop'};
+function stats(){const sh=S.t<S.shield;return[
+ ['Store',ev('store',S.store),`cap ${num(cap())}`],['Vault',ev('vault',S.vault),'behind hidden lane'],
+ ['Energy',`${S.energy}/5`,S.energy<5?`+1 in ${dur(120-S.eAcc)}`:'full'],['Trophies',S.trophies,league()],
+ ['Shield',sh?dur(S.shield-S.t):'Off',sh?'re-rig free':'raidable'],['Clock',clock(),`${prod()} gold/h`]
+ ].map(([k,v,s])=>`<div class="st"><span>${k}</span><b>${v}</b><small>${s}</small></div>`).join('')}
+function render(){const v=cur(),newRep=S.report&&!S.report.seen;
+ if(v==='tunnel'&&S.report)S.report.seen=true;
+ $('#stats').innerHTML=stats();
+ $('#nav').innerHTML=VIEWS.map(([k,n])=>`<a href="#${k}" class="${k===v?'on':''}">${n}${k==='raid'?` <span class="pill">${S.energy}</span>`:''}${k==='tunnel'&&newRep&&v!=='tunnel'?' <span class="pill red">!</span>':''}</a>`).join('');
+ $('#notice').innerHTML=newRep&&v!=='tunnel'?`<div class="notice"><b>${S.report.who} raided your tunnel while you were away.</b><button class="btn" data-a="go" data-v="tunnel">See the report</button></div>`:'';
+ $('#view').innerHTML={loop:vLoop,tunnel:vTunnel,raid:vRaid,upgrades:vUp,log:vLog}[v]()}
+
+const A={
+ go:d=>{location.hash=d.v},
+ skip:d=>{advance(+d.m);render()},
+ sleep:()=>{advance(180);const hit=incoming();advance(300);toast(hit?'You were raided while offline':'Your shield held while you slept');render()},
+ slot:d=>{S.draft=+d.i;S.edit=[...S.deck[S.draft].lanes];render()},
+ set:d=>{if(S.obs)return toast('Observer view: the layout is sealed. Turn it off to edit.');S.edit[+d.j]=+d.l;S.phase='rig';render()},
+ rnd:()=>{S.edit=rndL();S.phase='rig';render()},
+ reset:()=>{S.edit=[...S.deck[S.draft].lanes];render()},
+ save:()=>{const sl=S.deck[S.draft],free=!sl.saved||S.t<S.shield;if(!free&&S.store<50)return toast('Need 50 gold in your store');if(!free)S.store-=50;
+  sl.lanes=[...S.edit];sl.saved=true;S.done.rig=true;S.phase='rig';
+  log(`rig(${S.draft}, encLayout, proof)`,`layout slot ${S.draft+1} replaced${free?'':' · fee 50'}`,H('layout'+S.draft,pack(sl.lanes)),'nobody (contract computes on it)');toast(`Layout ${S.draft+1} encrypted and sealed`);render()},
+ bank:d=>{const a=S.amt;let m;if(d.d==='in'){m=Math.min(a,S.store);S.store-=m;S.vault+=m}else{m=Math.min(a,S.vault,cap()-S.store);S.vault-=m;S.store+=m}
+  if(!m)return toast('Nothing to move');if(d.d==='in')S.done.vault=true;S.phase='bank';
+  log(d.d==='in'?'toVault(encAmount, proof)':'toStore(encAmount, proof)','direction only','amount '+H('amt'+S.t+S.log.length,m),'you');toast(`Moved ${num(m)} gold`);render()},
+ raidnow:()=>{toast(incoming()?'A rival just raided your tunnel':'Your shield blocked the raid');render()},
+ start:d=>startRaid(d.id),
+ pick:d=>{if(S.raid?.stage!=='route')return;S.raid.route[+d.j]=+d.l;render()},
+ rroute:()=>{S.raid.route=rndL();render()},
+ cancel:()=>{S.raid=null;render()},
+ launch:()=>{if(!S.raid.route.includes(null))launch()},
+ back:()=>{S.raid=null;S.phase='raid';render()},
+ up:d=>{const u=UP.find(x=>x.k===d.k),l=S.lv[u.k],c=u.cost(l);if(S.builder)return toast('Builder busy');if(S.store+S.vault<c)return toast('Not enough gold');
+  const fs=Math.min(S.store,c);S.store-=fs;S.vault-=c-fs;S.builder={k:u.k,start:S.t,done:S.t+u.time(l)};S.phase='upgrade';
+  log(`startUpgrade(${u.k})`,'paid? → true (public decrypt, 2 tx)','debit '+H('dbt'+S.t,c),'you');toast(`${u.name} started`);render()},
+ peek:()=>{S.peek=!S.peek;render()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(b.tagName!=='INPUT')e.preventDefault();A[b.dataset.a]?.(b.dataset)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('g[data-a]')){e.preventDefault();A[e.target.dataset.a](e.target.dataset)}});
+document.addEventListener('input',e=>{if(e.target.id==='amt'){S.amt=+e.target.value;$('#amtv').textContent=S.amt}});
+$('#obs').addEventListener('change',e=>{S.obs=e.target.checked;render()});
+addEventListener('hashchange',()=>{const v=cur();if(v==='tunnel'&&!['rig','bank'].includes(S.phase))S.phase='rig';if(v==='upgrades')S.phase='upgrade';if(v==='raid'&&!S.raid)S.phase='raid';render();scrollTo(0,0)});
+render();
+}
+</script>
+</body>
+</html>

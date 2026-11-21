@@ -1,0 +1,17 @@
+{
+  "name": "squeakeasy",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @squeakeasy/web dev",
+    "build": "pnpm --filter @squeakeasy/web build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "shots": "pnpm --filter @squeakeasy/web shots"
+  }
+}

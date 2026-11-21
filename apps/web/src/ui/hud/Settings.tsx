@@ -1,0 +1,199 @@
+'use client';
+// HUD settings disclosure: mock raid speed, reduced motion, sound, reset (with a confirm step).
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
+import { chainMode } from '@/client';
+import { useGame } from '@/store/useGame';
+import { SoundControls } from '@/ui/audio/SoundControls';
+import { GearIcon } from '@/ui/common';
+import styles from './hud.module.css';
+
+interface OptionProps {
+  type: 'radio' | 'checkbox';
+  /** Radio group name. */
+  group?: string;
+  checked: boolean;
+  onChange(checked: boolean): void;
+  title: string;
+  hint: string;
+  /** Hint on the same line as the title (the raid speed radios). */
+  inline?: boolean;
+}
+
+/**
+ * One settings choice. Its accessible name is just the title; the hint is its description
+ * (aria-describedby), so "Wobbly hand-drawn lines" isn't also named "…reduced motion".
+ */
+function Option({ type, group, checked, onChange, title, hint, inline }: OptionProps): ReactElement {
+  const id = useId();
+  return (
+    <label className={inline ? styles.radio : styles.check}>
+      <input
+        type={type}
+        name={group}
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-labelledby={`${id}-t`}
+        aria-describedby={`${id}-h`}
+      />
+      <span>
+        <b id={`${id}-t`}>{title}</b>
+        {inline ? ' ' : null}
+        <small id={`${id}-h`}>{hint}</small>
+      </span>
+    </label>
+  );
+}
+
+export function Settings(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const panelId = useId();
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const latency = useGame((s) => s.latency);
+  const reduced = useGame((s) => s.reducedMotionSetting);
+  const reducedOS = useGame((s) => s.reducedMotionOS);
+  const graphics = useGame((s) => s.graphics);
+  const lowPowerDetected = useGame((s) => s.lowPowerDetected);
+  const wobble = useGame((s) => s.wobble);
+  const busy = useGame((s) => s.busy);
+  const mock = chainMode() === 'mock';
+
+  useEffect(() => {
+    if (!open) {
+      setConfirming(false);
+      return;
+    }
+    const onDown = (e: PointerEvent) => {
+      if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        // Capture phase + defaultPrevented: on phones this panel sits inside the HUD's "More" sheet,
+        // and one Escape should close only the innermost layer.
+        e.preventDefault();
+        setOpen(false);
+        button.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [open]);
+
+  return (
+    <div className={styles.settings} ref={wrap}>
+      <button
+        ref={button}
+        type="button"
+        className={`btn quiet small ${styles.gear}`}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <GearIcon size={22} />
+        <span className={styles.gearLabel}>Settings</span>
+      </button>
+      <div id={panelId} className={styles.panel} hidden={!open} role="group" aria-label="Settings">
+        {mock ? (
+          <fieldset className={styles.field}>
+            <legend>Raid speed (mock chain)</legend>
+            <Option
+              type="radio"
+              group={`${panelId}-lat`}
+              inline
+              checked={latency === 'fast'}
+              onChange={() => useGame.getState().setLatency('fast')}
+              title="Fast"
+              hint="0.6 s per step"
+            />
+            <Option
+              type="radio"
+              group={`${panelId}-lat`}
+              inline
+              checked={latency === 'sepolia'}
+              onChange={() => useGame.getState().setLatency('sepolia')}
+              title="Like Sepolia"
+              hint="about 12 s per step"
+            />
+          </fieldset>
+        ) : null}
+        <div className={styles.field}>
+          <Option
+            type="checkbox"
+            checked={reduced}
+            onChange={(on) => useGame.getState().setReducedMotion(on)}
+            title="Reduce motion"
+            hint={reducedOS ? 'Your system already asks for less motion.' : 'No shake, zooms or wobble.'}
+          />
+        </div>
+        <fieldset className={styles.field}>
+          <legend>Graphics</legend>
+          {(
+            [
+              ['auto', 'Auto', 'Switches to low power if frames get slow.'],
+              ['full', 'Full', 'Wobbly lines, paper grain, every particle.'],
+              ['low', 'Low power', 'Plain lines, fewer particles, lower resolution.'],
+            ] as const
+          ).map(([value, label, hint]) => (
+            <Option
+              key={value}
+              type="radio"
+              group={`${panelId}-gfx`}
+              checked={graphics === value}
+              onChange={() => useGame.getState().setGraphics(value)}
+              title={label}
+              hint={value === 'auto' && lowPowerDetected ? 'Low power is on: frames were slow.' : hint}
+            />
+          ))}
+        </fieldset>
+        <div className={styles.field}>
+          <Option
+            type="checkbox"
+            checked={wobble}
+            onChange={(on) => useGame.getState().setWobble(on)}
+            title="Wobbly hand-drawn lines"
+            hint="Off in low power and reduced motion."
+          />
+        </div>
+        <div className={styles.field}>
+          <span className={styles.fieldTitle}>Sound</span>
+          <SoundControls />
+        </div>
+        {mock ? (
+          <div className={styles.field}>
+            {confirming ? (
+              <div className={styles.confirm} role="group" aria-label="Confirm reset">
+                <p>Start over with a fresh burrow? Gold, layouts, upgrades and the log are wiped.</p>
+                <div className={styles.confirmRow}>
+                  <button
+                    type="button"
+                    className={`btn small ${styles.danger}`}
+                    disabled={busy}
+                    onClick={async () => {
+                      await useGame.getState().reset();
+                      setOpen(false);
+                      button.current?.focus();
+                    }}
+                  >
+                    Yes, reset
+                  </button>
+                  <button type="button" className="btn quiet small" onClick={() => setConfirming(false)}>
+                    Keep playing
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="btn quiet small" onClick={() => setConfirming(true)}>
+                Reset game…
+              </button>
+            )}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

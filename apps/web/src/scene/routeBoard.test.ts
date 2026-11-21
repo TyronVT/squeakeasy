@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import { COLUMNS, LANES, reached, resolveRaid, trapped, type Lane, type Layout } from '@squeakeasy/rules';
+import { rng } from '@/art/rng';
+import { C } from '@/art/tokens';
+import type { IntelDot } from '@/client/GameClient';
+import {
+  completeRoute,
+  EMPTY_PICKS,
+  glyphsFor,
+  intelLook,
+  intelPlacements,
+  intelWords,
+  normalisePicks,
+  pickedCount,
+  pickLane,
+  randomRoute,
+} from './routeBoard';
+
+/** Intel exactly as the mock client builds it: walked lanes in reached columns only. */
+function intelFor(route: Lane[], layout: Layout, hp: number, dmg: number): IntelDot[] {
+  const o = resolveRaid(route, layout, hp, dmg, 800, 600, 'rival');
+  const out: IntelDot[] = [];
+  for (let j = 0; j < COLUMNS; j++) {
+    if (!reached(o, j)) break;
+    out.push({ col: j, lane: route[j]!, bad: j < COLUMNS - 1 ? trapped(o, j) : !o.vaulted });
+  }
+  return out;
+}
+
+describe('route picks', () => {
+  it('starts empty and fills one lane per column', () => {
+    expect(EMPTY_PICKS).toHaveLength(COLUMNS);
+    expect(pickedCount(EMPTY_PICKS)).toBe(0);
+    let p = pickLane(EMPTY_PICKS, 0, 2);
+    p = pickLane(p, 0, 3); // replaces, never adds a second lane in a column
+    expect(p[0]).toBe(3);
+    expect(pickedCount(p)).toBe(1);
+    expect(completeRoute(p)).toBeNull();
+    for (let j = 1; j < COLUMNS; j++) p = pickLane(p, j, j % LANES);
+    expect(completeRoute(p)).toEqual([3, 1, 2, 3, 0, 1, 2]);
+  });
+
+  it('ignores out-of-range picks and never mutates its input', () => {
+    const before = [...EMPTY_PICKS];
+    expect(pickLane(EMPTY_PICKS, -1, 0)).toEqual(before);
+    expect(pickLane(EMPTY_PICKS, COLUMNS, 0)).toEqual(before);
+    expect(pickLane(EMPTY_PICKS, 0, LANES)).toEqual(before);
+    expect(pickLane(EMPTY_PICKS, 0, 1.5)).toEqual(before);
+    expect(EMPTY_PICKS).toEqual(before);
+    expect(normalisePicks([1, 9 as Lane, null])).toEqual([1, null, null, null, null, null, null]);
+  });
+
+  it('random routes are complete and in range', () => {
+    const r = rng(42);
+    for (let i = 0; i < 200; i++) {
+      const route = randomRoute(r);
+      expect(route).toHaveLength(COLUMNS);
+      for (const l of route) expect(l >= 0 && l < LANES && Number.isInteger(l)).toBe(true);
+    }
+    expect(randomRoute(() => 0.999999)).toEqual(Array(COLUMNS).fill(LANES - 1));
+  });
+});
+
+describe('intel dots', () => {
+  it('maps forks to trapped / clear and the back door to vault / no vault', () => {
+    const dots = intelPlacements([
+      { col: 0, lane: 1, bad: true },
+      { col: 1, lane: 0, bad: false },
+      { col: 6, lane: 2, bad: true },
+    ]);
+    expect(dots).toEqual([
+      { col: 0, lane: 1, kind: 'trapped' },
+      { col: 1, lane: 0, kind: 'clear' },
+      { col: 6, lane: 2, kind: 'noVault' },
+    ]);
+    expect(intelPlacements([{ col: 6, lane: 0, bad: false }])[0]?.kind).toBe('vault');
+  });
+
+  it('never places a dot outside the intel list, over many real raids', () => {
+    const r = rng(7);
+    const lane = () => Math.floor(r() * LANES) as Lane;
+    for (let i = 0; i < 2000; i++) {
+      const route = Array.from({ length: COLUMNS }, lane);
+      const layout = Array.from({ length: COLUMNS }, lane);
+      const intel = intelFor(route, layout, 100 + 20 * Math.floor(r() * 5), 40 + 10 * Math.floor(r() * 5));
+      const dots = intelPlacements(intel);
+      expect(dots).toHaveLength(intel.length);
+      const allowed = new Set(intel.map((d) => `${d.col}:${d.lane}`));
+      for (const d of dots) {
+        expect(allowed.has(`${d.col}:${d.lane}`)).toBe(true);
+        // Only lanes the crew walked.
+        expect(d.lane).toBe(route[d.col]);
+      }
+      // At most one dot per column, and only a contiguous run of reached columns.
+      expect(new Set(dots.map((d) => d.col)).size).toBe(dots.length);
+      dots.forEach((d, idx) => expect(d.col).toBe(idx));
+    }
+  });
+
+  it('drops malformed and duplicate entries', () => {
+    const dots = intelPlacements([
+      { col: -1, lane: 0, bad: true },
+      { col: 7, lane: 0, bad: true },
+      { col: 2, lane: 4, bad: true },
+      { col: 2, lane: 1.5, bad: true },
+      { col: 3, lane: 1, bad: true },
+      { col: 3, lane: 1, bad: false },
+    ]);
+    expect(dots).toEqual([{ col: 3, lane: 1, kind: 'trapped' }]);
+  });
+
+  it('describes and draws each kind with an icon, not colour alone', () => {
+    expect(intelWords('trapped')).toBe('intel: trapped last time');
+    expect(intelWords('clear')).toBe('intel: clear last time');
+    expect(intelWords('noVault')).toMatch(/no vault/);
+    expect(intelLook('trapped')).toEqual({ fill: C.trapRed, glyph: 'bang' });
+    expect(intelLook('noVault')).toEqual({ fill: C.trapRed, glyph: 'cross' });
+    expect(intelLook('clear')).toEqual({ fill: C.cipher, glyph: 'check' });
+    expect(intelLook('vault').glyph).toBe('check');
+  });
+});
+
+describe('sealed glyphs', () => {
+  it('are deterministic per cell', () => {
+    expect(glyphsFor(2, 3)).toEqual(glyphsFor(2, 3));
+    expect(glyphsFor(2, 3)).not.toEqual(glyphsFor(3, 2));
+    for (const g of glyphsFor(0, 0)) expect(g).toMatch(/^[0-9a-f]{2}$/);
+  });
+});

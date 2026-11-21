@@ -1,0 +1,33 @@
+/* /dev/seal layout. Focus rings stay ink (globals.css); cipher teal only on the handle chip. */
+.app { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.title { margin: 0; font-size: 1.5rem; font-weight: 600; }
+.actions, .toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.toggles { gap: 4px 16px; }
+
+.button, .primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 0 16px; border: 3px solid var(--outline); border-radius: var(--radius);
+  background: var(--ui-paper); color: var(--ui-ink); font: 600 1rem var(--font-heading), system-ui, sans-serif;
+  cursor: pointer; touch-action: manipulation; box-shadow: 0 3px 0 var(--outline);
+}
+.primary { background: var(--ui-ink); color: var(--ui-paper); }
+.button:active:not(:disabled), .primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--outline); }
+.button:disabled, .primary:disabled { cursor: not-allowed; opacity: 0.45; box-shadow: none; }
+
+.toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; font-weight: 700; }
+.toggle input { width: 20px; height: 20px; margin: 0; }
+
+.lede { margin: 0; max-width: 70ch; }
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: clamp(320px, 62vh, 620px);
+  border: 3px solid var(--outline);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--soil1);
+}
+.canvasHost { position: absolute; inset: 0; }

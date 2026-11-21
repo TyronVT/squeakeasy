@@ -1,0 +1,147 @@
+/* /raid (SPEC §6): target cards, route mode, stage stepper, replay. Phone: stacks, ≥ 44 px controls. */
+
+.loading { margin: 24px 0; font-weight: 700; opacity: 0.7; }
+
+.head { margin: 4px 0 14px; }
+.title { margin: 0; font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.sub { margin: 4px 0 0; opacity: 0.8; }
+.lede { margin: 0 0 10px; }
+.note { margin: 16px 0 0; opacity: 0.75; font-size: 0.95rem; }
+.small { margin: 0; font-size: 0.95rem; opacity: 0.85; }
+.waiting { margin: 0; min-height: 66px; display: flex; align-items: center; opacity: 0.7; }
+
+/* ---------- buttons ---------- */
+/* Gold stays reserved for the vault, coins and loot (SPEC §7.2): the primary button is ink. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 48px; padding: 0 18px;
+  border: 3px solid var(--outline); border-radius: 12px;
+  background: var(--ui-paper); color: var(--ui-ink);
+  font: 600 1rem var(--font-heading), system-ui, sans-serif; text-decoration: none; line-height: 1.1; text-align: center;
+  box-shadow: 0 3px 0 var(--outline);
+  cursor: pointer; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--outline); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { background: #fff3d4; }
+}
+.pri { background: var(--ui-ink); color: var(--ui-paper); }
+@media (hover: hover) {
+  .pri:hover:not(:disabled) { background: #4a3027; }
+}
+.pri:disabled { background: var(--ui-paper); color: var(--ui-ink); }
+
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.count { font-weight: 700; opacity: 0.7; font-variant-numeric: tabular-nums; }
+
+/* ---------- target list ---------- */
+.targets {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+.card {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 14px 16px;
+  border: 3px solid var(--outline); border-radius: var(--radius);
+  background: #fffaf0; box-shadow: 0 4px 0 var(--outline);
+  min-width: 0;
+}
+.card .btn { margin-top: auto; width: 100%; }
+.cardTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cardName { margin: 0; font-size: 1.2rem; font-weight: 600; overflow-wrap: anywhere; }
+.badge {
+  flex: none; padding: 2px 10px; border: 2px solid var(--outline); border-radius: 999px;
+  font-size: 0.8rem; font-weight: 800; white-space: nowrap;
+}
+.badgeRival { background: var(--ui-paper); }
+.badgeCamp { background: #3f6fd8; color: #fff; }
+.meta { margin: 0; opacity: 0.8; }
+.goldRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0; font-weight: 700; }
+
+/* A sealed handle chip: cipher teal is for encryption visuals only (SPEC §7.2). */
+.handle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px 3px 6px;
+  border: 2px solid var(--outline); border-radius: 999px;
+  background: color-mix(in srgb, var(--cipher) 30%, #fff);
+}
+.handle code { font: 700 0.9rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.02em; }
+
+/* ---------- route / replay ---------- */
+.cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (min-width: 980px) {
+  .cols { grid-template-columns: minmax(0, 1fr) 340px; }
+}
+.mainCol { min-width: 0; display: flex; flex-direction: column; gap: 0; }
+.aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: clamp(300px, 62vh, 600px);
+  border: 3px solid var(--outline);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--soil1);
+}
+.stage:focus-visible { outline: 4px solid var(--ui-ink); outline-offset: 3px; }
+.stageReplay { margin-bottom: 12px; }
+.canvasHost { position: absolute; inset: 0; }
+.canvasHost canvas { display: block; }
+
+/* Portrait phones (SPEC §8.2 "dig down"): route picking gets the whole burrow at full size
+   (an inline height from usePortraitStageHeight; this is the first-paint fallback); the replay
+   is a fixed box the follow camera scrolls through. */
+@media (max-width: 719px) {
+  .stage { height: min(76svh, 680px); min-height: 420px; }
+  /* Full-bleed on phones: the four lanes get the whole screen width (~85–95 px at 375, SPEC §8.2). */
+  .stage { width: calc(100% + 32px); margin-inline: -16px; border-inline: 0; border-radius: 0; }
+  .stage.stageReplay { height: clamp(300px, calc(100svh - var(--bottom-nav-h, 0px) - 200px), 600px); min-height: 0; }
+  /* Fits with the replay controls above the bottom tab bar (--bottom-nav-h). */
+}
+
+.side {
+  border: 3px solid var(--outline); border-radius: var(--radius);
+  background: #fffaf0; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.sideTitle { margin: 0; font-size: 1.1rem; font-weight: 600; }
+
+.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.legend li { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.legendDot { width: 24px; height: 24px; flex: none; }
+
+/* ---------- stage stepper ---------- */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.step { display: flex; align-items: flex-start; gap: 10px; }
+.stepText { display: flex; flex-direction: column; min-width: 0; }
+.stepText span { font-size: 0.88rem; color: var(--ink-soft); }
+/* Steps still to come: soft ink (≥ 4.5:1 on the card, WCAG 1.4.3) and a dashed number ring,
+   so "not yet" doesn't rely on fading alone. */
+.step[data-state='todo'] .stepText b { color: var(--ink-soft); font-weight: 700; }
+.step[data-state='todo'] .stepMark { border-style: dashed; color: var(--ink-soft); }
+.stepMark {
+  flex: none; width: 28px; height: 28px;
+  display: inline-grid; place-items: center;
+  border: 3px solid var(--outline); border-radius: 50%;
+  font: 600 0.9rem var(--font-heading), system-ui, sans-serif;
+  background: var(--ui-paper);
+}
+svg.stepMark { border: 0; background: none; }
+svg.stepMark circle { fill: var(--good); stroke: var(--outline); stroke-width: 3; }
+svg.stepMark path { stroke: var(--ui-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.step[data-state='now'] .stepMark { background: var(--ui-ink); color: var(--ui-paper); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse {
+  50% { box-shadow: 0 0 0 5px rgba(43, 26, 20, 0.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step[data-state='now'] .stepMark { animation: none; }
+}
+.status { margin: 0; font-weight: 800; }
+
+/* Phones: while raid() runs, the stepper (and the route chip) sit above the burrow so the status is in view. */
+@media (max-width: 979px) {
+  .cols[data-view='running'] .aside { order: -1; }
+}

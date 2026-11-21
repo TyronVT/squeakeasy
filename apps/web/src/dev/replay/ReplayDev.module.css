@@ -1,0 +1,42 @@
+/* /dev/replay layout. Shared replay chrome lives in src/ui/replay/replay.module.css. */
+.app { display: flex; flex-direction: column; gap: 12px; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.title { margin: 0; font-size: 1.5rem; font-weight: 600; }
+.scenarios { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  min-height: 44px; padding: 0 12px; border: 2px solid var(--outline); border-radius: 999px;
+  background: var(--ui-paper); color: var(--ui-ink); font: 700 0.9rem var(--font-body), sans-serif;
+  cursor: pointer; touch-action: manipulation;
+}
+.chip[aria-pressed='true'] { background: var(--ui-ink); color: var(--ui-paper); }
+.toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; font-weight: 700; }
+.toggle input { width: 20px; height: 20px; }
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 70vh;
+  min-height: 320px;
+  border: 3px solid var(--outline);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--soil1);
+}
+.stage:focus-visible { outline: 4px solid var(--ui-ink); outline-offset: 3px; }
+.canvasHost { position: absolute; inset: 0; }
+.notice {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; margin: 0; padding: 8px 12px;
+  border: 2px solid var(--outline); border-radius: 10px; background: var(--ui-paper); font-weight: 700;
+}
+.waiting { margin: 0; min-height: 66px; display: flex; align-items: center; opacity: 0.7; }
+
+.below { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (min-width: 860px) {
+  .below { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+
+@media (max-width: 719px) {
+  /* Full-bleed on phones (M6): the follow camera shows full-size lanes. */
+  .stage { width: calc(100% + 32px); margin-inline: -16px; border-inline: 0; border-radius: 0; height: clamp(300px, calc(100svh - var(--bottom-nav-h, 0px) - 200px), 600px); }
+}

@@ -1,0 +1,59 @@
+/* The packed euint16 panel (SPEC §9.3, §12). Cipher teal only on the handle chip (§7.2). */
+.panel {
+  container-type: inline-size;
+  min-width: 0; padding: 12px 14px; border: 3px solid var(--outline); border-radius: var(--radius);
+  background: #fffaf0;
+}
+.panelHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+.panelTitle { margin: 0; font-size: 1.2rem; font-weight: 600; }
+.description { margin: -4px 0 10px; font-size: 0.92rem; opacity: 0.85; }
+.handleRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.handleLabel { font-weight: 700; opacity: 0.75; }
+.chipSlot { display: inline-flex; align-items: center; min-height: 44px; min-width: 9.5rem; }
+.chipEmpty {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px;
+  border: 2px dashed rgba(43, 26, 20, 0.3); border-radius: 999px; font-size: 0.9rem; opacity: 0.7;
+}
+/* The handle chip IS an encryption visual: teal border and tint, ink text for contrast. */
+.chip {
+  position: relative; z-index: 30;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 8px;
+  border: 3px solid var(--cipher); border-radius: 999px; background: #e3f8f5; color: var(--ui-ink);
+  box-shadow: 0 2px 0 var(--outline); will-change: transform, opacity;
+}
+.chipText { font: 700 0.95rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.02em; white-space: nowrap; }
+
+.bits {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px;
+}
+.group {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
+  padding: 6px 2px; border: 2px solid rgba(43, 26, 20, 0.18); border-radius: 10px; background: var(--ui-paper);
+}
+.group[data-gate='true'] { border-color: rgba(43, 26, 20, 0.45); }
+.groupLabel { font-weight: 800; font-size: 0.9rem; white-space: nowrap; }
+.short { display: none; }
+.bitPair { display: flex; gap: 3px; }
+.bit {
+  display: inline-grid; place-items: center; width: 1.5rem; height: 1.8rem;
+  border: 2px solid var(--outline); border-radius: 6px; background: #fff;
+  font: 700 1rem ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.bit[data-hidden='true'] { background: rgba(43, 26, 20, 0.08); opacity: 0.7; }
+.groupLane { font-size: 0.8rem; white-space: nowrap; }
+.groupShift { font-size: 0.7rem; color: var(--ink-soft, #6b5243); white-space: nowrap; }
+
+.value { margin: 10px 0 0; font-weight: 700; }
+.value code { font: 700 1rem ui-monospace, SFMono-Regular, Menlo, monospace; }
+.note { font-weight: 400; opacity: 0.8; }
+
+/* Narrow panel (a phone, or the burrow's side column): short labels, smaller bits. */
+@container (max-width: 560px) {
+  .long { display: none; }
+  .short { display: inline; }
+  .bits { gap: 4px; }
+  .bit { width: 1.15rem; height: 1.6rem; font-size: 0.9rem; border-radius: 5px; }
+  .bitPair { gap: 2px; }
+  .groupLane { font-size: 0.7rem; }
+}

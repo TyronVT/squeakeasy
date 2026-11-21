@@ -1,0 +1,600 @@
+# Squeakeasy — Progress
+
+## M7 A11y + perf pass — done (2026-11-21), awaiting review
+
+### Done: performance (SPEC §11)
+- **`lowPower` auto-mode** (`src/scene/lowPower.ts`):
+  - **Trigger:** a frame monitor on the Pixi ticker reports once when the average frame over 2 s is slower than 22 ms. It ignores a 1.5 s warm-up, single hitches over 250 ms and background-tab stalls.
+  - **Effect:** boil and paper grain go off, particles are halved (a pool-wide `setParticleBudget(0.5)`, which also covers sparkles), and the canvas resolution is capped at 1 through a live `renderer.resize`.
+  - **Settings → Graphics:** Auto (default), Full or Low power, plus "Wobbly hand-drawn lines" (§7.5 boil). The boil is now on in the game pages, and off in low power and reduced motion.
+  - `PixiStage` applies these settings, attaches the boil clock and runs the monitor.
+- **Frame budget** (`e2e/m7-perf.spec.ts`, production build), measured with rAF during a real raid replay:
+
+  | Case | Result |
+  |---|---|
+  | Desktop, full graphics | 60 fps, worst frame 17 ms |
+  | Phone 375 × 812 at DPR 3 with a **4× CPU throttle** (CDP; the test confirms plain JS really runs 4.1× slower), full graphics | 60 fps against the 45 fps target |
+  | Same phone and throttle, low power | 60 fps, canvas resolution 1 |
+  | A main thread burning 30 ms per frame | Auto low power trips, a toast tells the player, and the resolution drops to 1 |
+
+- **Flashes** (WCAG 2.3.1): the hurt flash (33 ms, on one sprite) and the vault's warm tint (on the vault only) are the only flashes. A unit test over 2,000 random raids shows they're ≥ 668 ms apart on the timeline, so ≥ 334 ms apart even at 2× speed.
+- **No per-frame `Graphics` redraws:** I audited every runtime `Graphics`. Soil, tunnels and the sky cap redraw only on resize or a camera reconfiguration, the follow camera only moves the rig, and the paw prints share one `GraphicsContext`. Nothing is redrawn during a replay.
+- **Lazy libraries:** `pnpm --filter @squeakeasy/web check:bundles` (`scripts/check-bundles.mjs`, now also in CI after the build) fails if any production page's first-load JS contains Pixi, GSAP or howler. **howler now loads on the first gesture** instead of shipping with every page through the HUD's sound controls.
+- **Bundle sizes** (`next build`):
+
+  | Route | First load |
+  |---|---|
+  | `/` | 122 kB |
+  | `/burrow` | 105 kB |
+  | `/raid` | 127 kB |
+  | `/upgrades` | 118 kB |
+  | `/log` | 117 kB |
+  | Shared | 103 kB |
+
+  Lazy chunks (gzip): Pixi 105 + 23 + 15 kB, GSAP 19.5 kB, howler 9.5 kB. The gzipped first load per route, layout plus page, is 125–133 kB.
+
+### Done: accessibility (SPEC §11)
+- **axe (WCAG 2.2 AA)** passes with **zero violations** on 20+ states at 1280 and 360 (touch): every page; the burrow sealed, in observer view, its report and report replay; the raid route, stepper, replay and result; upgrades while building; the More sheet; Settings and the reset confirm. A second pass checks landmarks and headings, and a custom check enforces the ≥ 44 px rule. No rules are disabled and nothing is excluded. Fixes:
+  - **Contrast:** packed-bit labels, replay log lines, pending stepper steps (no more whole-step opacity), and the white text on the `--bad` red (now `#cf3a30`, 4.88:1). Teal handle chips are 8.9:1.
+  - **Semantics:** the HUD `dl`, the replay log's `role="log"` moved off the `<ol>`, the complementary landmarks, the raid notice as a landmark, an sr-only heading for the upgrade tracks, and the loop-ring links' accessible names matching their visible text.
+- **Keyboard:**
+  - "Skip to content" is the first tab stop, and every page's main is `#main`.
+  - `useRescueFocus` puts focus somewhere sensible when the focused control disables itself (Launch, Skip, Encrypt & seal, Upgrade, Find another target…).
+  - The phone More sheet is `aria-modal` and traps Tab; Escape closes the inner layer first.
+  - `e2e/m7-keyboard.spec.ts` plays the whole loop with keys only and checks for a visible focus ring at every stop.
+- **Colour is never the only signal:** the selected layout slot gets a ✓, and the pressed speed button is pushed in and underlined. Intel dots, traps, pills and switches already had shapes, icons or text.
+- **Reduced motion:** with `prefers-reduced-motion`, no CSS animation runs on any screen except ≤ 200 ms opacity fades (the test fails if one does), and the raid replay still plays to the end.
+
+### Tests
+- **Vitest:** 27 rules tests and 246 web tests. New: the low-power frame window, the resolution cap, the particle budget, and the flash-rate rule.
+- **Playwright on the production build:** 36 tests (M7 adds a11y, keyboard and perf).
+- **Playwright on `next dev`:** 20 tests, including the stress test at 60 fps.
+- No console errors or warnings anywhere.
+
+### Verification
+- `pnpm check` passes.
+- `pnpm build` passes, and so does `check:bundles`.
+- `pnpm shots` passes: 36 prod tests and 20 dev tests.
+
+### Screenshots
+- `docs/shots/M7-a11y-skip-link.png`, `M7-a11y-focus-nav.png`, `M7-a11y-focus-cell.png`, `M7-a11y-focus-stage.png`, `M7-a11y-stepper.png`
+
+### How it was built
+I added the settings, the frame monitor and low-power plumbing, the particle budget, the perf and flash tests, lazy howler and the bundle check. One subagent ran the axe and keyboard pass in parallel and fixed the markup and CSS. It also caught that the hint text on my new Wobbly checkbox broke two `getByLabel('Reduced motion')` selectors, and moved the hints to `aria-describedby`.
+
+### Next: M8, chain integration (with the contract dev)
+- `FhevmGameClient` on Sepolia: seal, bank, raid a camp and a second wallet's base, and replay from decrypted data.
+- **Before coding:** confirm the contract names and ABI, the current Zama relayer/React SDK package names, and the HP-trajectory privacy requirement (§12).
+
+### Open questions (M7)
+1. **The 4× CPU throttle doesn't throttle the GPU.** It is the spec's proxy, and we hold 60 fps under it. §11 still asks for one real mid-range Android check before the freeze.
+2. **Tab order in the phone More sheet** reaches Settings before the observer switch, while the sheet shows them the other way round. It's minor; fixing it means reordering either the desktop row or the sheet.
+
+## M6 Mobile portrait — done (2026-11-21)
+
+### Done
+- **"Dig down" follow camera** (`src/scene/camera.ts`, SPEC §8.2):
+  - In a portrait replay the camera stays at scale 1, so the world is exactly screen-wide and the lanes are ~84 px at 360 and ~88 px at 375.
+  - It eases toward the crew leader at lerp 0.12 per 60 fps frame (frame-rate independent), keeps the crew at 42% of the box height, and clamps to the world (sky headroom on top, the bedrock edge at the bottom).
+  - It reads the crew's actual position each frame, so play, seek, skip, restart and resize all stay correct. It snaps on the first frame and on jumps bigger than 1.5 viewports.
+  - The portrait gate push-in is skipped, since the camera already frames the gate. Landscape is unchanged (fit + push).
+  - `TunnelScene` gained `cameraFollow` / `following` / `followHost` and a `ticker` getter. `TunnelReplayStage` owns a `FollowCamera` for its lifetime.
+- **Portrait stage sizes:**
+  - **Editor (`/burrow`) and route picking (`/raid`):** the stage is exactly the portrait world's height at full size (`usePortraitStageHeight`, solved as a fixed point of `computeLayout`). All 28 cells are full size and the page scrolls.
+  - **Replays** (raid, defense report, `/dev/replay`): a box `clamp(300px, 100svh − tab bar − 200px, 600px)`, so the box and its controls fit above the bottom tab bar.
+  - **Full-bleed stages on phones**, so the four lanes use the whole screen width.
+  - After Launch on a phone, the page scrolls the stepper into view, then the replay box. "Watch the replay" on `/burrow` scrolls its box into view too.
+- **Touch:** Pixi sets `touch-action: none` on its canvas, so a finger on the burrow couldn't scroll the page. The canvas now uses `manipulation`, because input comes from the DOM `CellGrid` (taps, ≥ 76 px targets).
+- **HUD on phones** (< 760 px): 371 px → 115 px.
+  - A top bar with the mascot link and **More**, plus a glance strip: pantry, vault, energy, shutters. In observer view, pantry and vault become handle chips.
+  - **Bottom tab bar** (My burrow with the "!" report badge, Raid with the energy badge, Upgrades, Chain log). It respects the safe area and exposes `--bottom-nav-h`.
+  - **More sheet:** the full stats, `+1h` / `Sleep 8h`, the observer switch and Settings. It manages focus and closes on Escape, an outside tap or a page change.
+  - Toasts sit above the tab bar.
+  - Desktop is pixel-identical to M5.
+  - Mobile basics: `viewport-fit=cover`, `themeColor`, no tap flash, no sticky hover, inputs ≥ 16 px.
+
+### Tests
+- **Vitest:** 27 rules tests and 241 web tests. New ones cover the follow math (anchor, clamps, lerp, snap on seek) and the portrait stage height fitting the world at every phone width (320–719).
+- **Playwright on the production build:** 27 tests.
+  - New `m6-portrait.spec.ts` at 360 × 740 with touch:
+    - no horizontal scroll on any page
+    - `/burrow` and `/raid` cells are full size, inside the stage, the back door far below F1, and the canvas has `touch-action: manipulation`
+    - tap to place a trap
+    - tap seven lanes, then launch: the replay box is ≤ 70% of the viewport, scrolls itself to the top, and its controls sit above the tab bar
+    - skip leads to the result
+  - New `m6-hud.spec.ts`: compact HUD and tab bar on every page, More open/close, +1h, observer, the raided badge, toasts above the bar, desktop unchanged.
+- **Playwright on `next dev`:** 20 tests, including a new portrait follow-camera test on `/dev/replay`: scale 1, the camera digs ≥ 200 px toward the gate, never past the world bottom, and climbs back on restart. Stress test at 60 fps.
+
+### Verification
+- `pnpm check` passes.
+- `pnpm build` passes; first-load sizes are unchanged from M5 (`/raid` is 127 kB).
+- `pnpm shots` passes: 27 prod tests and 20 dev tests, with no console errors or warnings.
+
+### Screenshots
+- `docs/shots/M6-hud-{home,burrow,raid,upgrades,log,more,observer,raided}.png`
+- `M6-burrow-phone.png`, `M6-raid-route-phone.png`, `M6-raid-replay-phone.png`, `M6-replay-follow-gate.png`
+
+### How it was built
+I did the follow camera, the stage sizing, the touch fix, the scroll-into-view and the M6 specs. One subagent did the phone HUD in parallel; I then fitted the replay boxes above its tab bar.
+
+### Next: M7, the a11y + perf pass
+- The §11 checks: flash limits, ≥ 45 fps on a mid-range Android (Chrome 4× CPU throttle as a proxy), `lowPower` auto-mode (no boil or paper grain, half the particles, resolution 1), and bundle sizes recorded.
+- From M5: bake the paw-print part.
+
+### Open questions (M6)
+1. **Route picking on a phone scrolls the page** through the whole full-size burrow (about 900 px at 375). The alternative is a fixed box with the follow camera, which would mean scrolling inside the canvas. I chose page scroll because it feels native. Say if you prefer the box.
+2. **A real phone still needs checking.** Everything here was tested in Chromium device emulation; §11 asks for one real-phone check before the freeze.
+
+## M5 Game screens on MockGameClient — done (2026-11-21)
+
+### Done
+- **Rules** (`packages/rules`):
+  - Added the prototype's tables: `UPGRADES` (cost and time per level), `leagueFor`, `TROPHY_BAND`, rival production and cap, rival re-rig chance, the incoming raider's HP, and the 8 h sleep split.
+  - Added `packColumns` and `unpackColumns` (from M4).
+- **`src/client/`:**
+  - **`GameClient`** (SPEC §5): the interface plus `PlayerState`, `TargetSummary`, `RaidResult` (plus `toStore`/`toVault`), `DefenseReport`, `ChainLogEntry`, `IntelDot` and the checklist.
+  - Mock-only extras: `advanceTime`, `simulateIncomingRaid`, `sleep`, `reset`.
+  - UI helpers: `getIntel`, `markReportSeen`, `setPhase`.
+  - **`MockGameClient`** ports the prototype's simulation:
+    - the game clock and lazy production
+    - energy +1 per 120 min, 240 min shutters, one builder
+    - daily bandit camps, rival pantries refilling, the rotating 3-layout deck, a 50% re-rig after a raid
+    - a pantry cap with the overflow spilling into the vault
+    - intel from walked lanes only
+    - incoming raids that auto-fill unsealed slots
+    - a chain log with fake handles
+  - It uses seeded RNG, persists to `localStorage` behind try/catch, and has `reset()`. The four raid stages take 600 ms each ("fast") or 12 s ("sepolia").
+  - `getClient()` picks the client from `NEXT_PUBLIC_CHAIN_MODE`. The `fhevm` mode warns and falls back to the mock until M8.
+  - `handles.ts` (moved from `/dev/seal`) holds the fake handle and bit helpers.
+- **`src/store/useGame.ts`** (Zustand, game state only):
+  - It wraps every client call and refreshes the snapshot afterwards.
+  - Toasts, chain observer view, the latency and reduced-motion settings (persisted), and `useGameReady()`.
+  - **The HUD holds the pre-raid gold and trophies until the replay ends,** so the chain having already settled doesn't spoil the ending.
+- **HUD (all pages):**
+  - The wordmark, and nav with a "!" pill for an unseen report and an energy pill on Raid.
+  - Stats: pantry with its cap, vault, energy and next refill, trophies and league, shutters, clock.
+  - `+1h` and `Sleep 8h` (mock only).
+  - **Chain observer view:** pantry and vault become teal handle chips.
+  - **Settings:** mock speed, reduced motion, sound, and Reset game with a confirm step.
+  - A raid notice bar and an `aria-live` toast region.
+- **`/` Home:**
+  - The hero with the tagline.
+  - The loop ring: SVG links that highlight the current phase, and become an ordered list on phones.
+  - The 5-step demo checklist.
+  - Rhythm cards, the "One raid is one transaction" strip and "Why only FHE", ported from the prototype using the §1.1 terms.
+- **`/burrow`:**
+  - Slot tabs (3, plus Layout 4 locked until upgraded), and the `EditBoard` in edit mode.
+  - Tapping or keyboarding a cell sets that fork's trap or back-door lane, with a hover ghost.
+  - Randomize and Discard. **Encrypt & seal** plays the §9.3 seal, flies the chip into the packed-bits panel, then seals; it charges the 50 gold re-rig fee only outside the shutters.
+  - Pantry ↔ vault banking with a slider, and "Simulate an incoming raid".
+  - **Defense report** card with "Watch the replay", which switches the same scene to the defender-perspective replay and back.
+  - Observer view masks the bits and blocks editing.
+- **`/raid`:**
+  - **Targets:** gold appears only as sealed handles, plus the trophy band, energy, Cleared / Shutters / Out of energy states, and intel flags.
+  - **Route mode:** the `RouteBoard`, every cell sealed, with ghost paw prints and intel dots that have icons: red "!" or ✕ for bad, teal ✓ for good. Random route; Launch.
+  - **Stage stepper** driven by the client's `RaidStage`, then the raider replay on the same scene, then the result card (stars, pantry and vault gold, spill, trophies) with Find another target and Spend on upgrades.
+  - There is **no debug peek**, which §9.4 forbids.
+- **`/upgrades`:** the builder card with a progress bar, and 5 track cards (level pips, effect, cost, time, button state).
+- **`/log`:** a table of time, call, public data, handles (teal chips) and who can decrypt; it stacks on phones.
+- **Keyboard and tap input** (§8.3): `src/ui/scene/CellGrid.tsx` lays transparent DOM buttons over the canvas, labelled e.g. "Fork 3, lane 2: your pick". The grid has one tab stop, and arrow keys follow the orientation.
+- **Primary buttons are now ink, not gold** (M4 open question 1), following §7.2: gold is only for the vault, coins and loot. The burrow and raid agents chose ink independently, and I aligned the global `.btn`, the replay controls and `/dev/seal` to match.
+- **Bundles:** `/raid` was eagerly loading 146 kB of Pixi through a helper import. I split the pure helpers into `scene/routePicks.ts`, and Pixi now loads only through the lazy scene. Viewport link prefetch is off, because the prefetched CSS caused Chrome "preloaded but not used" warnings.
+
+### Tests
+- **Vitest:** 27 rules tests and 237 web tests.
+  - `MockGameClient` (12): the prototype start state, persistence and reset, broken storage, seal fees, bank clamping, time, raid stages and settlement, intel on walked lanes only, energy, incoming raids and shutters, sleep, upgrades, slot 4.
+  - Route and intel helpers, including 2,000 raids checking that dots appear only on intel lanes.
+  - Seal, bits and handles.
+- **Playwright, production build:** 19 tests.
+  - **`m5-smoke.spec.ts` walks the whole loop:** home → seal a layout → bank → raid a camp → replay → result → upgrade → +1h → Sleep 8h → raided notice → report → all 5 checklist items done → log entries.
+  - Plus the shell (8), burrow (3) and raid (5) specs, and m0. No console errors or warnings.
+- **Playwright on `next dev`:** 19 tests (gallery, replay, seal). Stress test at 60 fps.
+
+### Verification
+- `pnpm check` passes.
+- `pnpm build` passes. First load is 105 kB for `/burrow`, 126 kB for `/raid`, 121 kB for `/`, 118 kB for `/upgrades` and 117 kB for `/log`. Pixi, GSAP and howler stay in lazy chunks.
+- `pnpm shots` passes: 19 prod tests and 19 dev tests.
+
+### Screenshots
+- `docs/shots/M5-home.png`, `M5-hud-phone.png`, `M5-upgrades.png`, `M5-log.png`
+- `M5-burrow.png`, `M5-burrow-sealed.png`, `M5-burrow-report.png`, `M5-burrow-phone.png`
+- `M5-raid-targets.png`, `M5-raid-route.png`, `M5-raid-intel.png`, `M5-raid-stages.png`, `M5-raid-replay.png`, `M5-raid-result.png`, `M5-raid-phone.png`, `M5-raid-phone-route.png`
+- `M5-smoke-replay.png`, `M5-smoke-result.png`, `M5-smoke-home-done.png`
+
+### How it was built
+I wrote the foundation first: the rules tables, the `GameClient` contract, `MockGameClient` with its tests, the store and `CellGrid`. Three parallel subagents then built the HUD, home, upgrades and log; `/burrow`; and `/raid`. I integrated them: the HUD hold during the replay, ink primary buttons, the lazy-loading split for `/raid`, prefetch off, the true minus sign in the log, and the smoke test.
+
+### Next: M6, mobile portrait
+- The "dig down" layout in play (portrait camera following the crew vertically), touch input, the HUD collapsing, no horizontal scroll at 360 px.
+
+### Open questions (M5)
+1. **The defender replay shows a closed door on all four back-door lanes** (by design since M3: doors are honest). The defender knows their own vault lane, though, so it could show the real vault on its lane only. Do you want that?
+2. **The mock's time only moves on +1h and Sleep.** Real time doesn't pass, as in the prototype, which keeps a demo deterministic. Say if you want real-time production.
+3. **Observer view resets on a full reload.** It isn't persisted, on purpose, since it is a demo toggle.
+4. **Paw-print ghosts** in route mode come from a shared Pixi drawing, because the baked `decal.footprint` is too small at cell size. It could become a baked part in M7.
+5. **The `raid()` error path** (a toast, then back to the list) isn't covered by e2e, because the mock can't fail mid-page without a hook.
+
+## M4 Juice + FHE visuals + audio — done (2026-11-21)
+
+### Done
+- **§9.3 encryption visuals** (`src/scene/fog.ts`):
+  - **Reveal on step:** the padlock pops (1 → 1.3 → 0, 150 ms). A circular wipe spreads from the crew's feet: an inverse sprite mask using a baked `fog.disc`, growing to the cell diagonal over 350 ms (power2.out). The glyphs scramble for 250 ms, a new hex digit every 40 ms, deterministic per cell, then shrink and fade as the true icon appears.
+  - **Seek-safe:** the reveal uses only tweens, sets and proxy setters, so restart, skip and resize all restore it exactly.
+  - **Drift:** `FogAmbience` drifts each glyph's pivot ±6 px on 4–6 s loops. It pauses on hit-stop and is off in reduced motion.
+  - **Privacy:** the scramble only ever shows `fog.hex.*` digits (tested), and the reveal API takes no input about what's in the cell.
+- **Seal animation in the editor** (`src/scene/editBoard.ts`, `/dev/seal`): `EditBoard` draws the owner's layout. **Encrypt & seal** plays:
+  - a warm lantern glow on the traps (not teal)
+  - fog rolling in column by column, 60 ms apart
+  - a teal glyph burst from the particle pool
+  - padlocks popping on (120 ms each)
+  - the handle chip `0x…` flying into the packed-bits panel
+
+  The panel shows the `euint16`: 14 bits, grouped F1–F6 plus the back door, with values in hex and decimal. **Chain observer view** seals every cell with nothing underneath. **Edit again** unseals. This becomes the base of `/burrow` in M5.
+- **§9.5 juice:**
+  - **`src/scene/juice.ts`:** the event table (freeze and trauma per event), trauma shake as `max * trauma² * noise(t)`, 1D value noise, a bias toward the hit direction, a `FlashGate` (334 ms minimum gap) and `addShake`, a seek-safe proxy tween.
+  - **`TunnelScene`** gained a `shake` layer between the camera and the world (it rolls around the world centre) and a `frozen` setter that holds the boil clock.
+  - **Hit-stop:** `ReplayController.hitStop(s)` holds the master timeline in real time: 80 ms on a trap hit, 150 ms when the crew goes down, 250 ms on vault open. It freezes the stage's tickers (squad idle loops, boil, fog drift, runtime particles), then resumes. That is the spec's "equal-length gap": planned beat times don't change and the pause is added on top. Pausing during a hold stays paused, and seeks cancel the hold.
+  - **`src/scene/particles.ts`:** `ParticlePool`, capped at 120. Timeline bursts reserve sprites and fly them on ballistic setter proxies (seek-safe); `emit()` is fire-and-forget for the gallery and editor.
+  - **In the replay:**
+    - Trap hit: a dust puff, a 0.35 shake, the hurt flash on the front mouse only, and a hit-stop.
+    - Crew down: a 0.6 shake and a hit-stop.
+    - Vault open: a 40-coin pooled fountain replaces the vault's 12-coin burst, plus a 0.5 shake, a 250 ms hit-stop, a warm tint pulse **on the vault only**, and a fanfare.
+    - Safe step: 6 sparkles and the `+N` pop.
+    - Footprints along every walked path stay for the rest of the replay (M3 open question 3).
+  - Celebrate and sad droop now start after the door swings, not before (`Vault.swingAt`).
+- **§10 audio** (`src/audio/`):
+  - 15 sounds (the 14 in the spec plus `uiClick`), each as `.ogg` (Vorbis) and `.mp3`, 182 KB in total, in `public/sfx/`.
+  - **Our own synthesis:** they come from `scripts/sfx/generate.mjs`, an sfxr-style synth with a fixed seed, so reruns are byte-identical (`pnpm --filter @squeakeasy/web sfx`). Nothing was downloaded. They are dedicated CC0 in `public/sfx/CREDITS.md`.
+  - **`sfx`** (howler): one master volume (default 0.6) and mute, both persisted in `localStorage` (try/catch). **Nothing plays before the first pointer or key gesture**; calls before that are dropped, not queued.
+  - **`SoundControls`** (DOM): a mute toggle and a volume slider, ≥ 44 px.
+  - **Replay cues** come from the compiler through `controller.cue()`, which drops them while seeking or paused, so skip, restart and the resize rebuild stay silent. The cues are: steps per hop, `hmm` at forks, `padlockPop` and `fogWhoosh` on every reveal, `trapClick`, `snap`/`bonk` and `eep` on hits, `coin` with pitch rising 6% per consecutive safe fork (reset on a hit), `drumRoll` with three growing `lockRattle`s, `fanfare` with coin tings, and `poof` then `sadSting` for an empty chamber.
+  - **Reveal sounds are identical for traps and safe cells, and nothing trap-like plays before the step lands** (tested, §9.4).
+- **§9.6 reduced motion:**
+  - Off: shake, camera zoom, boil, hops and glyph drift.
+  - Changed: particles drop to 3 per burst and fade in place; the wipe and scramble become a 200 ms cross-fade; the seal animation fades instead of popping.
+  - Kept: hit-stops, sounds, faces and all timings.
+- **Rules:** `packColumns` / `unpackColumns` (the `euint16` layout and route packing, §12), with a round-trip test over all 16,384 values.
+- **Gallery:** new "Fog" cards (sealed drift; reveal → trap, safe or vault door, each with scrub, seek end and reset; a mini seal board) and "Juice" cards (dust, sparkles, coin fountain).
+
+### Tests
+- **Vitest:** 25 rules tests and 217 web tests.
+  - New in `juice.test.ts`: noise bounds and smoothness, decay, max offsets, hit bias, a seek-safe shake, and the flash gate.
+  - New in `particles.test.ts`: deterministic flights, a ballistic arc, stagger.
+  - New in `fog.test.ts`, `editBoard.test.ts` and `handle.test.ts`: scramble timing, determinism and digits, wipe coverage, drift bounds, seal choreography, bit groups.
+  - New in `compile.test.ts`:
+    - reveal sounds leak nothing
+    - a hit-stop holds, freezes, then resumes
+    - pausing mid-hold stays paused
+    - skip, seek and restart make no sound
+- **Playwright on `next dev`:** 19 tests.
+  - The 10 replay tests now include "silent before the first gesture, plays after it, mute persists across a reload".
+  - New seal tests (6): seal, chip landing, edit again, observer, reduced motion, phone at 375 px, and fog cards seeking forward and back.
+  - Gallery (3): every action, with and without reduced motion; stress at 60 fps.
+- **Playwright prod:** 2 tests. No console errors or warnings anywhere.
+
+### Verification
+- `pnpm check` passes.
+- `pnpm build` passes. `/dev/replay` and `/dev/seal` are 1.33 kB each (Pixi, GSAP and howler stay in their lazy chunks) and return 404 in production.
+- `pnpm shots` passes: 2 prod tests and 19 dev tests. The stress test holds 60 fps.
+
+### Screenshots
+- `docs/shots/M4-seal-mid.png` (the demo's opening shot, mid-roll), `M4-seal-sealed.png`, `M4-seal-observer.png`, `M4-seal-phone.png`
+- `M4-fog-reveal-sealed.png`, `M4-fog-reveal-mid.png`, `M4-fog-reveal-end.png`
+- `M4-replay-<scenario>.png` and `M4-replay-<scenario>-end.png`, `M4-replay-phone.png`
+
+### How it was built
+I wrote the contracts first: `audio/names.ts`, `sfx.ts`, `juice.ts`, `particles.ts`, and the `fog.ts` / `editBoard.ts` stubs. Two parallel subagents then built the sound files with their generator, and the fog reveal, seal board and `/dev/seal`. Meanwhile I did hit-stop and cues in the controller, juice and sound in the compiler, and the fountain, dust, footprints and tint in the stage. Then I wired the fog reveal and drift into the replay and checked frames by seeking.
+
+### Next: M5, game screens on MockGameClient
+- `GameClient` and `MockGameClient`, the Zustand store, the HUD, and the `/`, `/burrow`, `/raid`, `/upgrades` and `/log` pages, plus a Playwright smoke test of the whole loop.
+- **Reference files are in place** (added 2026-11-21): `docs/concept.md`, `prototype.html`, `art-research.md`. See "Reference docs check" below.
+
+### Open questions (M4)
+1. ~~**Gold on UI buttons.**~~ Resolved in M5: primary buttons are ink (§7.2).
+2. **There is no music, so nothing is ducked.** §9.2 says "music duck 40%" at vault open, but §10 lists only sound effects. I left out the duck.
+3. **Coin pitch "per consecutive coin in a column".** I read this as consecutive safe forks (pitch ×1.06 each, reset on a hit). The vault's fountain tings also rise within the burst.
+4. **Squad-down flash.** The fatal hit already flashes the hurt mouse. A second flash 0.8 s later at the pit fall would be allowed (≥ 334 ms apart), but it looked noisy, so I left it out.
+5. **The `.ogg` files are stereo.** ffmpeg here has no libvorbis, and its built-in Vorbis encoder only writes stereo. The `.mp3` fallbacks are mono.
+6. ~~**The fake handle helpers**~~ Moved to `src/client/handles.ts` in M5.
+
+### Reference docs check (2026-11-21)
+I compared the three reference files with what M0–M4 built.
+- **Rules match the prototype exactly:**
+  - the same `TRAP_DMG`, `SQUAD_HP`, `CAP` and `PROD` tables
+  - pantry slice `floor(store / 8)` per fork survived, vault loot `floor(vault / 2)`
+  - the same stars table
+  - trophies: rival `+10·stars` or −5, camp `+2·stars`, defender `−8·stars` or +6
+  - the same packing (`pack()` = `packColumns`)
+
+  So M1 open question 2 (`resolveRaid`'s `kind`) is just a convenience: the prototype computes trophies the same way.
+- **Places where the spec wins over the references,** kept as built:
+  - **Fork outcomes:** `concept.md`'s contract sketch and its "what's encrypted" table give the raider per-fork `ebool` outcomes. §12 says to expose only the HP trajectory. I'll keep flagging this for the contract dev.
+  - **Replay length:** `concept.md` says 25–40 s; §9.2 and §13 say ~28 s, tested at 25–31 s.
+  - **Peek:** the prototype has a "peek" ghost that shows the defender's trap in route mode. That is a debug cheat that §9.3/§9.4 forbid, so it won't be ported.
+  - **Runtime:** `art-research.md` suggests `@pixi/react` and SVG parts authored in Figma. §2 and §7.3 say imperative Pixi and procedural `Graphics`, which is what we have.
+- **For M5 to port from the prototype:**
+  - the time model (lazy production, energy +1 every 120 min, 240 min shields, a builder queue)
+  - camps refreshed daily, plus rival stores growing 80/h up to 2,600
+  - loot filling the pantry up to its cap, with the overflow going to the vault
+  - a 50% chance a rival re-rigs a raided slot
+  - intel dots from the last raid
+  - the incoming-raid report (auto-filled when the slot is unsaved)
+  - the five-step demo checklist and the chain log entries, with fake handles from an FNV hash
+
+## M3 Replay engine — done (2026-11-21)
+
+### Done
+- **`src/replay/plan.ts`:** `planReplay(input)` turns a `RaidOutcome` into ordered beats with times at 1x. It is pure, with no Pixi or GSAP.
+  - Each fork gets enter 1.2, forkPause 0.8 (plus 0.4 when HP ≤ trap damage), commit 0.5, step 0.6, and resolve 0.6 (safe) or 0.9 (hit).
+  - When the crew is downed, a 1.9 s `down` beat jumps straight to the outro.
+  - Gate: gateEnter 1.2, gatePush 0.4, gateStep 0.6, drumRoll 1.2, then vaultOpen 1.6 or emptyChamber 1.4. The spec gives "~3 s" for the gate; I added the walk-in and step so the crew actually reaches the door.
+  - Outro 1.5.
+  - Labels are `col0..col5`, `gate` and `outro`.
+  - Reveals come only from the rules' `revealedCells()`.
+- **`src/replay/compile.ts`:** `compileReplay(input, stage, opts)` builds one paused master timeline and returns a `ReplayController`. It talks to the scene only through the `ReplayStage` interface (`src/replay/stage.ts`).
+- **The gate door is honest:** every gate chamber shows the same closed door when the crew lands, the lock rattles, and only then does it open onto loot or an empty chamber (§9.4). The `'door'` reveal kind carries no outcome.
+- **`src/replay/ReplayController.ts`:**
+  - `play`, `pause`, `toggle`, `setSpeed(1|2)` (timeScale), `skip`, `restart`, `progress`, `time`.
+  - Events: `beat`, `complete`, `change`.
+  - `skip` goes to `gate`, then `outro`, then the end. It seeks with events on, so the vault loot still renders.
+- **`src/replay/a11yLog.ts`:** `narrate(beat, plan)` returns lines for the aria-live log, e.g. "Fork 1, lane 1: trap. Crew HP 60 of 100." and "Gate: vault found, 450 gold." Defender lines name the attacker.
+- **`src/replay/scenarios.ts`:** 5 mock raids built with the real rules: full run, squad down at F2, vault found (2 hits), empty chamber, and defender view.
+- **`src/scene/replayStage.ts`** (`createReplayStage(scene)`):
+  - **Raider:** all 28 cells sealed. Trap, safe-mark and vault objects exist **only** on walked cells that the outcome says get revealed. Unwalked cells have nothing behind the fog at all.
+  - **Defender:** no fog. Their own traps are armed and every gate chamber shows a door.
+  - Every object is pre-built in `setup()`, and beats only tween, so seek, rewind and restart restore the board exactly.
+  - `Trap.trigger` and `Vault.open` use internal callbacks, so a rewind guard snapshots them.
+  - Also: camera push-in toward the gate, `+N` gold badges, sparkles, and the squad scaled per cell.
+  - `TunnelScene` gained a camera fit for replay mode and an `onLayout` listener.
+- **DOM** (`src/ui/replay/`):
+  - `ReplayControls`: Play/Pause/Restart, 1x/2x, Skip, a progress bar and a clock. Controls are ≥ 44 px and keyboard accessible.
+  - `ReplayLog`: `aria-live="polite"`.
+  - `ResultCard`: stars, gold and trophies in the §1.1 voice.
+- **`/dev/replay`** (dev only): a scenario picker, a reduced-motion toggle, the scene, the controls, the log and the result card. Space pauses when the stage has focus. **The replay is rebuilt on resize and resumes at the same moment**, because squad and camera tweens hold absolute coordinates.
+- **Gallery:** new `replay.safe` part (safe check mark).
+- **UI chrome no longer uses `cipher` teal.** Focus rings and the pressed 1x/2x button are ink, keeping teal reserved for encryption visuals (§7.2). The focus ring was my own M0 slip.
+
+### Tests
+- **Vitest** (203 total):
+  - `plan.test.ts` (13): beat order, labels on section starts, contiguous beats, down at F2, empty chamber, hit and low-HP timings, loot totals, defender timing matches the raider's, narration voice.
+  - **Duration:** the scenarios, plus 5,000 random raids across every HP and damage level, all fall within 25–31 s whenever the crew reaches the gate.
+  - `compile.test.ts` (8), using a recording fake stage:
+    - labels on the master timeline and its total duration
+    - reveals land on landing, and the gate opens after the drum roll
+    - after a down, there are no gate calls
+    - **NO-REVEAL RULE:** over 1,500 random raids in both perspectives, every stage call targets `route[col]` in a reached column; traps fire only where trapped; vault-open only when vaulted
+    - beat events fire in order
+    - controller skip, speed and restart
+  - `replayStage.test.ts` (27): the pure setup builder, including "a raider input carrying a `layout` still gets no defender objects".
+- **Playwright on `next dev`** (`pnpm gallery:shots`), 9 replay tests:
+  - every scenario plays, pauses, Space-toggles, runs at 2x, skips and completes, and the result card and restart work
+  - reduced motion recompiles
+  - phone at 375 px: no overflow, every control ≥ 44 px
+  - a resize mid-replay rebuilds and resumes
+  - no console errors in any of them
+
+### Verification
+- `pnpm check` passes (21 rules tests, 182 web tests).
+- `pnpm build` passes; `/dev/replay` is 1.32 kB and returns 404 in production.
+- `pnpm shots` passes: 2 prod tests and 12 dev tests. Stress still holds 60 fps.
+
+### Screenshots
+- `docs/shots/M3-replay-<scenario>.png` (mid-replay) and `M3-replay-<scenario>-end.png` (result card), for full-run, down-f2, vault-found, empty-chamber and defender.
+- `M3-replay-phone.png`
+
+### How it was built
+I wrote the contracts (`types.ts`, `stage.ts`), the planner, compiler, controller, narration and scenarios. Two parallel subagents built the scene stage and the DOM side. I then integrated them: wired the parts in, replaced the page's temporary dynamic import with a static one, added the resize rebuild, and removed the temporary fallbacks.
+
+### Next: M4, juice, FHE visuals and audio
+- §9.3: circular mask wipe and glyph scramble on reveal, drifting glyphs, the seal animation in the editor.
+- §9.5: trauma shake, hit-stop (freeze plus a timeline gap), flashes, the pooled coin fountain, the `+N` coin ting pitch.
+- §10: audio with howler.
+- Reduced-motion variants.
+
+### Open questions (M3)
+1. **Forward scrubbing must fire events.** `Vault.open` uses internal calls, so any future scrubber UI must seek with `suppressEvents: false`, as `skip()` does.
+2. **Replay on a phone.** The `/dev/replay` stage box is short at 375 px, so the fitted burrow is small. The proper fix is the M6 "dig down" camera.
+3. **Footprint decals** along the walked path aren't done yet (scorch marks are). They fit M4.
+4. **Gate beat length.** The gate takes ~5 s, against the spec's "~3 s", because the crew walks in and steps to the door. A full run is still about 28–30 s, inside the 25–31 s target.
+
+## M2 Rig motions — done (2026-11-21)
+
+### Done
+- **`Mouse` motions** (`src/art/Mouse.ts`, SPEC §9.1). Every motion returns a finite `gsap.core.Timeline` and reads `reducedMotion` when it is built. No timers are used, so the global time scale, seeking and M3's master timeline all apply.
+  - **`hopTo(x, y, dur, { moveDelay, hopDelay, face })`:**
+    - 5 px arcs every 300 ms, ±5° alternating tilt, alternating feet, and a 1.12 / 0.88 squash on each landing.
+    - Reduced motion: a linear slide.
+  - **`idle()`:**
+    - Starts automatically.
+    - Breathe ±2 px with a random phase, tail sway ±6°, and a 90 ms blink every 2–5 s, only from `neutral`.
+    - `setFrozen(on)` pauses all three (for hit-stop).
+    - Reduced motion keeps the blink only.
+  - **Other motions:**
+    - `lookAround()` (0.85 s, with a `?` bubble)
+    - `anticipate()` (0.4 s)
+    - `hurt(dir)` (0.31 s): panic face, a 33 ms white flash, and 10 px knockback.
+    - `dizzy()` (0.9 s, 3 orbiting stars)
+    - `fallInPit()` (0.95 s): spins around the body centre, then a poof.
+    - `celebrate(hops)` (11 px hops)
+    - `sadDroop()` (ears droop 15°, head dips)
+    - `sweat()`
+    - `restore()`
+  - **White flash:** a reused `ColorMatrixFilter` (rgb × 1.4 + 0.3) on the mouse only. Outlines stay readable and the bandit's tint survives. A shared guard keeps flashes at least 334 ms apart across all mice (SPEC §11).
+  - **Fades:** an alpha-only filter, so overlapping parts fade as one image.
+  - Emotes go in `mouse.fx`, which is not mirrored, so a `?` never reads backwards.
+- **`Squad`** (`src/art/Squad.ts`): follow-the-leader.
+  - Followers walk the leader's own path, `spacing·rank` px behind, so they take its corners and U-turns.
+  - They lag by 180 ms plus a 60 ms hop stagger per rank, with a seeded ±6 px vertical jitter.
+  - At the end of a mostly vertical move (portrait "dig down"), followers land beside the leader on the floor.
+  - `place`, `hopTo`, `walkPath(points, speed)`, `anticipate`, `flinch(dir)` (50 ms stagger), `hurtFront`, `celebrate` (40 ms stagger), `sadDroop` (with squad pats), `fallInPit`, `lookAround`, `restore`, `setFrozen`.
+  - Moves are planned from where the previously built move will leave the squad, so M3 can build a whole replay up front.
+- **Gallery:**
+  - New sections "Mouse motions" (leader and bandit, 10 buttons each) and "Squad" (walk, path, celebrate, sad, trap hit, fall, reset), plus a **stress** entry with 4 squads (16 mice walking).
+  - The toolbar has a **Speed** select (0.1×–2×, through `gsap.globalTimeline.timeScale`) for reviewing motion, and a live **FPS** readout.
+  - The Next dev badge is turned off so it doesn't cover the buttons.
+- **Tests:**
+  - Vitest: 134 web tests. New: 22 in `Mouse.test.ts` (timelines, durations, restore, flash spacing) and 11 in `Squad.test.ts` (lag, formation, corners, vertical moves, jitter).
+  - Rules: 21 tests.
+  - Gallery Playwright suite, 3 tests:
+    - render, plus the silhouette check
+    - every button clicked twice, with reduced motion off and on
+    - **stress FPS ≥ 55**
+
+### Verification
+- `pnpm check` passes.
+- `pnpm build` passes (route sizes unchanged from M1).
+- `pnpm shots` passes: M0 2/2, gallery 3/3.
+- **Stress: 60.0 fps** with 16 mice walking and boil on, in headless Chromium (Metal backend). I ran the gallery suite 3 times in a row and it passed every time.
+- Silhouette check is now deterministic: the units use the rest pose, with idle loops zeroed. Scout / bandit stays at 12.4%.
+
+### Screenshots
+- `docs/shots/M2-gallery-mouse-motions.png`, `M2-gallery-squad.png`, and the other `M2-gallery-*` shots for the unchanged sections.
+- Mid-motion contact sheets were reviewed at 0.1× (scratchpad only, not in the repo).
+
+### Deviations from the spec
+1. **Follow-the-leader has no runtime ring buffer.** The spec samples the leader's position from 180 ms ago each frame. That can't be seeked, and M3's replay must support seek, skip and 2×. The squad instead plans each follower's path at build time, with the same 180 ms lag, 60 ms stagger and ±6 px jitter.
+2. **Formation spacing is 24 px, not 18.** At 18 px the leader's head hid the followers' faces. §9.1 calls its values "starting points; tune by eye". The setting is `FOLLOW.spacing`, or the `spacing` option on `Squad`.
+
+### Next: M3, replay engine
+`compileReplay` from mock `RaidOutcome`s into one master timeline with labels `col0..col5`, `gate`, `outro`. Beats enter / forkPause / commit / step / resolve, plus the gate and outro. `ReplayController` with play, pause, 1x/2x, skip and restart. Unit tests for beat order, labels, duration (25–31 s) and the no-reveal rule.
+
+### Open questions (M2)
+1. **Faces stay after a motion.** After `hurt`, `dizzy`, `sadDroop` or `celebrate`, the face stays changed until something sets it or calls `restore()`. M3's beats will set faces explicitly.
+2. **Idle loops are outside the replay timeline.** Breathe, sway and blink run on GSAP's global timeline, so the replay's own speed and seeking don't touch them; only the global time scale does. That's fine visually; hit-stop uses `setFrozen`.
+3. **Dizzy stars on the leader** partly overlap the tall helmet and lamp. Minor; tune in M4 if it shows in replays.
+
+## M1 Art kit + gallery — done (2026-11-21)
+
+### Done
+- **Bake pipeline** (`src/art/`):
+  - `shapes.ts`: pure polygon generators plus seeded jitter.
+  - `pen.ts`: every part is drawn through a `Pen`, so boil works everywhere.
+  - `ArtKit.ts`:
+    - Bakes each `PartDef` once with `renderer.generateTexture`, using an explicit integer frame and a `defaultAnchor` at the part's pivot.
+    - Each part gets variant 0 (clean) plus 3 boil variants. Pass `boil: false` for soft shapes.
+    - `PartSprite` swaps parts and boil frames and re-anchors on each swap. Pixi's `Sprite` keeps its old anchor when the texture changes, so this is needed.
+  - `boil.ts`: one shared 8 fps `BoilClock` with a `frozen` flag for hit-stop.
+  - `kit.ts`: `getArtKit(renderer)` caches one kit per renderer.
+- **Cast** (all procedural, tokens only, colour reservations respected):
+  - `Mouse.ts`: one rig with leader / scout / tank / hauler / bandit and 7 faces. Named pivots are ready for M2: body (feet), head (neck), ears (base), tail, feet, face offset, sack fill and lamp cone.
+  - `Mole.ts`: states hidden / up / bonk / smug. `popUp()`, `bonk()`, `smug()` and `hide()` each return a timeline.
+  - `Trap.ts`:
+    - spike / trapdoor / boulder, each with sealed / armed / triggered states plus a scorch decal.
+    - `trigger()`, `reset()`, and `trapTypeFor(defenderId, fork)`.
+    - `SealedCell` (fog, hex glyphs, padlock) is ready for M4's `fog.ts`. A sealed cell hides the trap completely (§9.4).
+  - `Vault.ts` and `Coin.ts`: vault states closed / rattle / open / empty. `rattle()` uses amplitudes 2/4/6 px. `open(loot)` gives a simple 12-coin burst that M4 will replace with the pooled fountain. The coin has `spin()`.
+  - `Emote.ts`: `?` `!` `♥` `…` bubbles, dizzy star, poof, sparkle and sweat drop, each with `pop()`.
+- **Environment:**
+  - `layout.ts`: `computeLayout` and `cellRect` for landscape and portrait, with junctions, floor points and a gate column 1.15× wide. 87 unit tests.
+  - `tiles.ts`: lane chambers, shafts, gate stone arches, and seeded roots, pebbles, lanterns and footprints.
+  - `paper.ts`: tiled value-noise grain, multiplied over the soil at 7%.
+  - `/burrow` now shows the full cutaway.
+- **UI icons** (`src/ui/icons.tsx`, inline SVG): heart, coin, padlock, bolt, shield, trophy, and the 4 emote bubbles.
+- **`/dev/gallery`** (dev only; `notFound()` in production):
+  - DOM cards with ▶ action buttons. One fixed transparent Pixi canvas draws each entry at its card's slot.
+  - Toggles: boil, reduced motion, silhouette.
+  - Sections: Mouse crew / faces / parts, Mole, Emotes & FX, Traps, Vault, Tiles, UI icons.
+  - Each area registers itself through `src/art/parts/<area>.ts` and `src/art/gallery/<area>.ts`.
+- **32 px silhouette check:** every unit is rendered at 32 px with feet aligned, and the alpha masks are compared pairwise. A pair passes when at least 10% of its pixels differ.
+  - Result: **PASS**. The closest pair is scout / bandit at 12.4%; every mouse differs from the mole by more than 50%.
+  - This is an automated proxy, so please also eyeball `M1-gallery-silhouette-check.png` and `M1-gallery-silhouette-mode.png`.
+- **Tests:**
+  - Vitest: 101 web tests (shapes, boil clock, layout, trap helpers) and 21 rules tests.
+  - Playwright gallery suite (`pnpm gallery:shots`, runs on `next dev` at :3101):
+    - every part bakes and no entry throws
+    - no console errors or warnings
+    - the silhouette check passes
+    - every action button is clicked twice, with reduced motion off and then on, with no errors
+
+### Verification
+- `pnpm check` passes.
+- `pnpm build` passes.
+- `pnpm shots` passes (M0 prod suite 2/2, gallery suite 2/2).
+
+### Bundle sizes (`next build`)
+| Route | Size | First Load JS |
+|---|---|---|
+| `/` | 162 B | 106 kB |
+| `/burrow` | 1.32 kB | 104 kB (Pixi, GSAP and the art kit load in a lazy chunk) |
+| `/dev/gallery` | 1.32 kB | 104 kB (renders 404 in production) |
+
+### Screenshots
+`docs/shots/`:
+- `M1-gallery-mouse-crew.png`, `-mouse-faces.png`, `-mouse-parts.png`
+- `-mole.png`, `-emotes-fx.png`, `-traps.png`, `-vault.png`, `-tiles.png`, `-ui-icons.png`
+- `-silhouette-check.png`, `-silhouette-mode.png`
+- `M0-burrow.png` (now shows the tunnels)
+
+### How it was built
+I wrote the foundation (pen, bake pipeline, gallery contract and runtime, silhouette check). Five parallel subagents then built mouse, mole + FX, traps, vault, and tiles/layout/icons, each in its own files. I reviewed every screenshot and integrated.
+
+### Next: M2, rig motions
+All §9.1 methods on `Mouse` (idle, hopTo, lookAround, anticipate, hurt, dizzy, fallInPit, celebrate, sadDroop), follow-the-leader, and gallery play buttons, at 60 fps.
+
+### Open questions (M1)
+1. **Hurt flash.** `tint` can only darken, so the §9.1 "white flash" needs a white overlay sprite or a `ColorMatrixFilter`. To be decided in M2. The bandit's fur tint (`trapMetal`, which gives a grey "rat") must be restored after the flash.
+2. **Portrait burrow.** At 375 px, the soil between lanes reads as dark "I" shapes. Polish this in M6.
+3. **Bake time.** Baking every part with boil variants adds noticeable load time to `/burrow` (about 2.4 s total on the dev server). Options:
+   - bake boil variants lazily, only when boil is switched on
+   - skip boil variants in `lowPower` (`getArtKit(renderer, { boilVariants: false })` already supports this)
+   - pack the parts into an atlas
+
+   Decide in M7.
+4. **Animation review tooling.** Playwright's fake clock doesn't drive GSAP's ticker. A dev-only time-scale or step hook in the gallery would make animation review and video capture easier (useful for M2–M4).
+5. **Dev server output.** `next dev` now writes to `.next-dev/` (see `next.config.ts`), so the gallery dev server and `next build` can run at the same time.
+
+## M0 Scaffold — done (2026-11-21)
+
+### Done
+- **pnpm monorepo**: `packages/rules` (`@squeakeasy/rules`) and `apps/web` (`@squeakeasy/web`). Shared `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`).
+- **Root scripts**: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm check` (all three), `pnpm build`, `pnpm dev`, `pnpm shots` (Playwright).
+- **CI**: `.github/workflows/ci.yml` runs install → typecheck → lint → test → build on Node 22 (`.nvmrc`).
+- **Rules** (`packages/rules/src`):
+  - `constants.ts`: all §4 placeholder numbers plus the slice/vault divisors and the trophy table.
+  - `types.ts`: `Lane`, `Layout`, `Route`, `RaidOutcome`, `Stars`, `TargetKind`.
+  - `resolveRaid.ts`: `resolveRaid`, `starsFor`, `raiderTrophyDelta`, `defenderTrophyDelta`. Rejects malformed routes, layouts and amounts with `RangeError`.
+  - `derive.ts`: `reached`, `trapped`, `gateReached`, and `revealedCells(outcome, route)`, the single source for which cells a replay may open.
+  - Tests (21): every `resolveRaid` branch, the stars table, the trophy tables, and derive edge cases. A seeded property test runs 5,000 random route/layout pairs and checks three things: reveals are only on walked lanes in reached columns, every reveal matches the hidden layout, and unreached forks are never `trapped`.
+- **Web** (`apps/web`): Next.js 15.5 App Router, React 19, Pixi v8, GSAP and Zustand installed (GSAP and Zustand not used yet).
+  - `app/layout.tsx`: Fredoka + Nunito through `next/font/google`, title template `Squeakeasy · %s`, tagline as the meta description, and a minimal header with the wordmark.
+  - `src/ui/Wordmark.tsx` + `app/icon.svg`: the mascot mark as inline SVG built from the tokens.
+  - `src/art/tokens.ts`: the §7.2 tokens, `OUTLINE_PX`, `UNIT`, and a `css()` helper.
+  - `src/art/tiles.ts`: `drawSoilBackground` draws sky, grass with tufts, three wavy strata, bedrock and seeded pebbles.
+  - `src/scene/TunnelScene.ts`: the full §8.1 layer tree (`cameraRig → world → bg/tunnels/decals/props/fog/actors/fx`) and a `frozen` flag. The background redraws only when the stage is resized.
+  - `src/scene/PixiStage.tsx`: `app.init` with the §8.4 options. Also adds a `ResizeObserver` on the host (Pixi's `resizeTo` only listens to window resizes), pauses the ticker while the tab is hidden, and tears down safely under Strict Mode's double mount.
+  - `src/scene/PixiStageLazy.tsx`: `next/dynamic(..., { ssr: false })`. `/burrow` mounts it.
+- **Playwright** (`apps/web/e2e/m0.spec.ts`):
+  - Home shows the title and tagline.
+  - `/burrow` server HTML contains no `<canvas>`, and the client canvas renders: sampled top pixel = `sky`, bottom pixel = `bedrock`.
+  - No console errors or warnings, in either the production build or `next dev` (`PW_DEV=1`).
+
+### Verification
+- `pnpm check` passes (typecheck, lint, 21 tests).
+- `pnpm build` passes.
+- `pnpm shots` passes (2 tests), and passes again with `PW_DEV=1`.
+
+### Bundle sizes (`next build`)
+| Route | Size | First Load JS |
+|---|---|---|
+| `/` | 162 B | 106 kB |
+| `/burrow` | 1.3 kB | 104 kB (Pixi chunk loads lazily after hydration) |
+| shared | — | 103 kB |
+
+### Screenshots
+- `docs/shots/M0-home.png`
+- `docs/shots/M0-burrow.png`
+
+### Next: M1, art kit + gallery
+- `ArtKit` bake pipeline (`generateTexture`, resolution `min(dpr, 2)`).
+- Mouse rig with 4 headpieces and 7 faces, the mole, 3 traps × 4 states, the vault × 4 states, and tiles.
+- `/dev/gallery` with play buttons and the silhouette toggle (32 px check).
+
+### Open questions
+1. ~~**Reference docs are missing.**~~ Resolved 2026-11-21: the files are in `docs/`, and the rules match the prototype (see "Reference docs check" under M4).
+2. **`resolveRaid` signature.** §4 lists 6 parameters, but `trophyDelta` depends on rival vs camp. I added an optional 7th parameter, `kind: TargetKind = 'rival'`. Confirm, or move the trophy calculation out of `RaidOutcome`.
+3. **Not a git repo yet.** The CI workflow exists but has never run. To start: `git init`, then `ghuse <key>` to bind the account, then push.
+4. **Version pins.** TypeScript is pinned to `~5.9` (7.x is current, but typescript-eslint supports only `<6.1`). ESLint is on 9 and Vitest on 3 to match `eslint-config-next@15`. Next is pinned to `~15.5` as the spec asks (16.x is current).
+5. **pnpm 12 build approvals.** `pnpm-workspace.yaml` has `allowBuilds: { esbuild: true }`, which Vitest needs. pnpm also reports "Agent skills awaiting approval: pixi.js"; I left that unapproved.
+6. **Playwright on macOS** runs Chromium with `--use-angle=metal`. Headless Chromium's default backend (ANGLE on OpenGL) logs `GPU stall due to ReadPixels` driver warnings during Pixi init, which would fail the "no console warnings" check.
+7. **`next/font`** failed once with a transient Google Fonts error (`Cannot read properties of null (reading '1')`) and passed on retry. CI builds need network access to Google Fonts.
+8. **Mascot mark.** The padlock shackle overlaps the mouth. Refine it in M1 alongside the real face parts.

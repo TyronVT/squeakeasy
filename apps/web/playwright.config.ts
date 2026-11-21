@@ -1,0 +1,30 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/** PW_DEV=1 runs against `next dev` (React Strict Mode double-mounts effects). */
+const DEV = !!process.env.PW_DEV;
+const PORT = DEV ? 3101 : 3100;
+
+// On macOS, match desktop Chrome's GPU backend; headless defaults to ANGLE-on-OpenGL,
+// which logs "GPU stall due to ReadPixels" driver warnings that real users never see.
+export const launchOptions = { args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] };
+
+export default defineConfig({
+  testDir: './e2e',
+  // gallery + replay specs need `next dev` (their pages 404 in production): see playwright.gallery.config.ts.
+  testIgnore: /(gallery|replay|seal)\.spec\.ts/,
+  fullyParallel: false,
+  reporter: 'list',
+  use: { baseURL: `http://localhost:${PORT}` },
+  projects: [
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, launchOptions },
+    },
+  ],
+  webServer: {
+    command: DEV ? `pnpm dev -p ${PORT}` : `pnpm build && pnpm start -p ${PORT}`,
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+  },
+});
