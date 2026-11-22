@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RERIG_FEE, SHIELD_MIN, STORE_CAP, type Lane, type Layout } from '@squeakeasy/rules';
-import { clockLabel, durationLabel, MockGameClient, STORAGE_KEY } from './MockGameClient';
+import { clockLabel, durationLabel, FAULT_KEY, MockGameClient, RAID_FAULT_MESSAGE, STORAGE_KEY } from './MockGameClient';
 import type { RaidStage } from './GameClient';
 
 function memStorage() {
@@ -101,6 +101,23 @@ describe('MockGameClient', () => {
     await expect(c.raid(target.id, route)).rejects.toThrow(/cleared/);
     expect(s.checklist.raid).toBe(true);
     expect((await c.getLog())[0]!.call).toMatch(/^raid\(Bandit camp/);
+  });
+
+  it('the raid fault switch fails one raid mid-transaction and changes nothing', async () => {
+    const storage = memStorage();
+    const c = mk(storage);
+    const before = await c.getState();
+    const target = (await c.listTargets()).find((t) => t.kind === 'camp')!;
+    const route = L(0, 1, 2, 3, 0, 1, 2);
+    storage.setItem(FAULT_KEY, 'raid'); // flipped after load: read live
+    const stages: RaidStage[] = [];
+    await expect(c.raid(target.id, route, (s) => stages.push(s))).rejects.toThrow(RAID_FAULT_MESSAGE);
+    expect(stages).toEqual(['encrypting', 'submitted']);
+    expect(storage.getItem(FAULT_KEY)).toBeNull(); // one-shot
+    const after = await c.getState();
+    expect([after.energy, after.store, after.vault, after.trophies]).toEqual([before.energy, before.store, before.vault, before.trophies]);
+    expect((await c.listTargets()).find((t) => t.id === target.id)!.cleared).toBe(false);
+    await expect(c.raid(target.id, route)).resolves.toBeTruthy(); // the next one goes through
   });
 
   it('raids need energy', async () => {

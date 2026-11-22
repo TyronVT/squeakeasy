@@ -60,7 +60,7 @@ Everything is ready: see `docs/CHAIN.md`.
 - **Fix the GitHub Actions billing** so CI runs, and get one green run on Linux.
 - **Test on one real mid-range Android** (§11). Emulation and the 4× CPU throttle say 60 fps, but the GPU isn't throttled.
 - **Bake time on `/burrow`** (M1 Q3, ~2.4 s on dev): measure on the phone. If it's slow, skip the boil-variant bakes in low power, or bake lazily.
-- **Small polish:** bake the paw-print part (M5 Q4); a test for the `raid()` error path (M5 Q5); the phone More-sheet tab order (M7 Q2).
+- ~~**Small polish:** bake the paw-print part (M5 Q4); a test for the `raid()` error path (M5 Q5); the phone More-sheet tab order (M7 Q2).~~ Done 2026-11-22 on `chore/pre-freeze-polish`, see below.
 
 ### 4. Dec 11–13: demo + README
 - A README titled "Squeakeasy" with the tagline, the architecture and privacy model, credits (fonts, the CC0 SFX made by our own generator) and a "no AI-generated art" note.
@@ -279,7 +279,7 @@ I added the settings, the frame monitor and low-power plumbing, the particle bud
 
 ### Open questions (M7)
 1. **The 4× CPU throttle doesn't throttle the GPU.** It is the spec's proxy, and we hold 60 fps under it. §11 still asks for one real mid-range Android check before the freeze.
-2. **Tab order in the phone More sheet** reaches Settings before the observer switch, while the sheet shows them the other way round. It's minor; fixing it means reordering either the desktop row or the sheet.
+2. ~~**Tab order in the phone More sheet** reaches Settings before the observer switch, while the sheet shows them the other way round.~~ Resolved: the UI revision put them in reading order. `m7-keyboard` now asserts that a full Tab cycle through the sheet follows its layout (top to bottom, left to right).
 
 ## M6 Mobile portrait — done (2026-11-21)
 
@@ -422,8 +422,8 @@ I wrote the foundation first: the rules tables, the `GameClient` contract, `Mock
 1. **The defender replay shows a closed door on all four back-door lanes** (by design since M3: doors are honest). The defender knows their own vault lane, though, so it could show the real vault on its lane only. Do you want that?
 2. **The mock's time only moves on +1h and Sleep.** Real time doesn't pass, as in the prototype, which keeps a demo deterministic. Say if you want real-time production.
 3. **Observer view resets on a full reload.** It isn't persisted, on purpose, since it is a demo toggle.
-4. **Paw-print ghosts** in route mode come from a shared Pixi drawing, because the baked `decal.footprint` is too small at cell size. It could become a baked part in M7.
-5. **The `raid()` error path** (a toast, then back to the list) isn't covered by e2e, because the mock can't fail mid-page without a hook.
+4. ~~**Paw-print ghosts** in route mode come from a shared Pixi drawing.~~ Done: they are the baked part `route.paw` (no boil), drawn as plain sprites.
+5. ~~**The `raid()` error path** isn't covered by e2e.~~ Done: the mock has a one-shot fault switch (`localStorage['squeakeasy.mock.fault'] = 'raid'`, read live) that reverts the next raid after `submitted`. `m5-raid` checks the toast, the return to the list, that nothing was spent and that the HUD hold is dropped.
 
 ## M4 Juice + FHE visuals + audio — done (2026-11-21)
 
