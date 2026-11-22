@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
  */
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
 const STORAGE_KEY = 'squeakeasy.mock.v1';
+/** MockGameClient's fault switch: `raid` makes the next raid() revert after `submitted`. */
+const FAULT_KEY = 'squeakeasy.mock.fault';
 
 interface MockTargetLite {
   id: string;
@@ -270,6 +272,40 @@ test.describe('/raid', () => {
       await expect(b).toHaveText('Out of energy');
       await expect(b).toBeDisabled();
     }
+    expect(problems).toEqual([]);
+  });
+
+  test('a raid that fails mid-transaction: toast, back to the list, nothing spent', async ({ page }) => {
+    test.setTimeout(120_000);
+    const problems = watchConsole(page);
+    await openList(page);
+    const hud = page.getByTestId('hud');
+    const hudBefore = (await hud.textContent()) ?? '';
+    await startRaid(page, 'c1A');
+    await page.getByRole('button', { name: 'Random route' }).click();
+    // Flip the fault after the page loaded: the mock reads it live on raid().
+    await page.evaluate((k) => window.localStorage.setItem(k, 'raid'), FAULT_KEY);
+    await recordStages(page);
+    await page.getByRole('button', { name: 'Launch raid · 1 energy' }).click();
+    await expect(page.getByTestId('raid-stepper')).toBeVisible();
+
+    const toast = page.getByTestId('toast');
+    await expect(toast).toHaveText(/The raid transaction reverted\. Nothing was spent\./, { timeout: 15_000 });
+    await expect(toast).toHaveAttribute('data-tone', 'bad');
+    await expect(page.getByRole('heading', { name: 'Pick a target' })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __stagesSeen: string[] }).__stagesSeen)).toEqual(['encrypting', 'submitted']);
+    await expect(page.getByRole('progressbar', { name: 'Replay progress' })).toHaveCount(0);
+
+    // Nothing spent, the camp is still open, the HUD is live again (its replay hold was dropped).
+    await expect(page.getByText(/· 5 energy left ·/)).toBeVisible();
+    await expect(card(page, 'c1A').getByRole('button')).toHaveText('Raid · 1 energy');
+    await expect(hud).toHaveText(hudBefore);
+    expect(await page.evaluate((k) => window.localStorage.getItem(k), FAULT_KEY)).toBeNull();
+
+    // The fault is one-shot: the next raid goes through.
+    await startRaid(page, 'c1A');
+    await pickRandomAndLaunch(page);
+    await skipToResult(page);
     expect(problems).toEqual([]);
   });
 });

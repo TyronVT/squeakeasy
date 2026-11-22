@@ -5,7 +5,7 @@
 //
 // Privacy (SPEC §9.3/§9.4): the board takes only the player's own picks and their intel (lanes
 // they walked in columns they reached). It has no input that could describe the hidden layout.
-import { Container, Graphics, GraphicsContext } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import type { Lane } from '@squeakeasy/rules';
 import { EMPTY_PICKS, intelPlacements, normalisePicks, type IntelKind, type IntelPlacement, type RoutePicks } from './routePicks';
 import type { ArtKit } from '@/art/ArtKit';
@@ -92,22 +92,6 @@ interface Cell {
 
 const key = (col: number, lane: number) => `${col}:${lane}`;
 
-/** One paw print, toes up (−y), about 20 × 22 units. */
-function pawContext(): GraphicsContext {
-  const ink = { color: C.outline, alpha: 1 };
-  const ctx = new GraphicsContext();
-  ctx.ellipse(0, 4, 7.2, 6.2).fill(ink);
-  for (const [x, y] of [
-    [-7.4, -4.6],
-    [-2.6, -9],
-    [2.6, -9],
-    [7.4, -4.6],
-  ] as const) {
-    ctx.ellipse(x, y, 2.5, 3.1).fill(ink);
-  }
-  return ctx;
-}
-
 function drawDot(kind: IntelKind): Graphics {
   const { fill, glyph } = intelLook(kind);
   const g = new Graphics({ label: `intel.${kind}` });
@@ -131,7 +115,6 @@ export class RouteBoard {
   private readonly layers: { fog: Container; fx: Container };
   private readonly cells = new Map<string, Cell>();
   private readonly ambience = new FogAmbience();
-  private readonly paw = pawContext();
   private readonly offLayout: () => void;
   private readonly prevMode: SceneMode;
   private readonly prevFit: boolean;
@@ -160,10 +143,12 @@ export class RouteBoard {
         const sealed = new SealedCell(this.kit, { glyphs: glyphsFor(col, lane), seed });
         const prints = new Container({ label: `route.prints.${k}` });
         for (const p of PRINT_TRAIL) {
-          const g = new Graphics(this.paw);
-          g.position.set(p.x, p.y);
-          g.rotation = Math.PI / 2; // toes point along the floor, the way the crew walks
-          prints.addChild(g);
+          // Plain sprite of the baked part: no boil (the trail is static), one shared texture.
+          const tex = this.kit.texture('route.paw');
+          const paw = new Sprite({ texture: tex, anchor: tex.defaultAnchor ?? 0.5 });
+          paw.position.set(p.x, p.y);
+          paw.rotation = Math.PI / 2; // toes point along the floor, the way the crew walks
+          prints.addChild(paw);
         }
         prints.alpha = PRINT_ALPHA;
         prints.visible = false;
@@ -224,7 +209,6 @@ export class RouteBoard {
       layer.parent?.removeChild(layer);
       layer.destroy({ children: true });
     }
-    this.paw.destroy();
     this.scene.cameraFit = this.prevFit;
     this.scene.mode = this.prevMode;
   }

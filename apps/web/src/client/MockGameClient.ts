@@ -54,6 +54,13 @@ import {
 import { fakeHandle, shortHandle } from './handles';
 
 export const STORAGE_KEY = 'squeakeasy.mock.v1';
+/**
+ * Fault switch for e2e: set this storage key to `raid` and the next raid() fails mid-transaction
+ * (after `submitted`), like a chain revert. Read live on each raid, so a test can flip it after
+ * the page has loaded. Mock only: the chain client never reads it.
+ */
+export const FAULT_KEY = 'squeakeasy.mock.fault';
+export const RAID_FAULT_MESSAGE = 'The raid transaction reverted. Nothing was spent.';
 const PLAYER_NAME = 'you';
 const START_MINUTE = 480; // Day 1 · 08:00
 const ATTACKERS = ['kaito.eth', 'bayani.sol', 'r1ckroll', 'mayumi.base'] as const;
@@ -264,6 +271,22 @@ export class MockGameClient implements GameClient {
       this.storage?.setItem(STORAGE_KEY, JSON.stringify(this.w));
     } catch {
       // Storage full or blocked: the game keeps running in memory.
+    }
+  }
+
+  private fault(): string | null {
+    try {
+      return this.storage?.getItem(FAULT_KEY) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private clearFault(): void {
+    try {
+      this.storage?.removeItem(FAULT_KEY);
+    } catch {
+      // ignore
     }
   }
 
@@ -547,6 +570,15 @@ export class MockGameClient implements GameClient {
     const blocker = this.raidBlocker(targetId);
     if (blocker) throw new Error(blocker);
     packColumns(route); // validates
+    const ms = STAGE_DELAY_MS[this.latency];
+    if (this.fault() === 'raid') {
+      this.clearFault();
+      for (const s of ['encrypting', 'submitted'] as const) {
+        onProgress?.(s);
+        await this.delay(ms);
+      }
+      throw new Error(RAID_FAULT_MESSAGE);
+    }
     const w = this.w;
     const t = w.targets.find((x) => x.id === targetId)!;
 
@@ -561,7 +593,6 @@ export class MockGameClient implements GameClient {
     w.phase = 'raid';
     this.save();
 
-    const ms = STAGE_DELAY_MS[this.latency];
     for (const s of ['encrypting', 'submitted', 'computing', 'decrypting'] as const) {
       onProgress?.(s);
       await this.delay(ms);

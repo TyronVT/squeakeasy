@@ -282,6 +282,30 @@ test.describe('keyboard only, phone 360 x 740', () => {
       expect(await inSheet(), `Shift+Tab ${i + 1} left the sheet`).toBe(true);
     }
 
+    // Tab order follows the sheet's reading order (top to bottom, then left to right in a row):
+    // the observer switch before Settings, as shown (M7 Q2). One full cycle from Close.
+    await tabTo(page, 'Close', byName(/^Close$/));
+    const stops: { name: string; top: number; left: number }[] = [];
+    for (let i = 0; i < 20; i++) {
+      const stop = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement;
+        const box = (el.tagName === 'INPUT' && el.closest('label') ? el.closest('label')! : el).getBoundingClientRect();
+        const label = el instanceof HTMLInputElement ? el.labels?.[0]?.textContent : null;
+        return { name: (el.getAttribute('aria-label') ?? label ?? el.textContent ?? '').replace(/\s+/g, ' ').trim(), top: box.top, left: box.left };
+      });
+      if (i > 0 && stop.name === 'Close') break;
+      stops.push(stop);
+      await page.keyboard.press('Tab');
+    }
+    const names = stops.map((x) => x.name);
+    expect(names.findIndex((n) => n.includes('Chain observer view')), names.join(' → ')).toBeLessThan(names.indexOf('Settings'));
+    for (let i = 2; i < stops.length; i++) {
+      // Skip Close (top-right of the header); after it, each stop sits below or right of the last.
+      const [a, b] = [stops[i - 1]!, stops[i]!];
+      const sameRow = Math.abs(a.top - b.top) < 8;
+      expect(sameRow ? b.left > a.left : b.top > a.top, `tab order ${a.name} → ${b.name} runs against the layout; ${names.join(' → ')}`).toBe(true);
+    }
+
     // Settings inside the sheet: Escape closes the panel first, then the sheet.
     await tabTo(page, 'Settings', byName(/^Settings$/));
     await page.keyboard.press('Enter');
