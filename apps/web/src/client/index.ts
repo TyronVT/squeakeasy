@@ -1,6 +1,8 @@
 // SPEC §5: `getClient()` picks the mock or (M8) the FHEVM client from NEXT_PUBLIC_CHAIN_MODE.
 import type { GameClient } from './GameClient';
 import { MockGameClient } from './MockGameClient';
+import { chainConfig } from './chain/config';
+import { LazyChainClient, LocalChainClient } from './chain/lazy';
 
 export * from './GameClient';
 export { MockGameClient, clockLabel, durationLabel } from './MockGameClient';
@@ -17,8 +19,9 @@ let client: GameClient | null = null;
 export function getClient(): GameClient {
   if (client) return client;
   if (chainMode() === 'fhevm') {
-    // M8: FhevmGameClient. Until then the mock keeps the app playable.
-    console.warn('Squeakeasy: NEXT_PUBLIC_CHAIN_MODE=fhevm is not built yet (M8); using the mock client.');
+    // The local Hardhat chain also gets time travel and dev rivals (+1h, Sleep 8h, incoming raids).
+    client = chainConfig().local ? new LocalChainClient() : new LazyChainClient();
+    return client;
   }
   client = new MockGameClient();
   return client;

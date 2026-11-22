@@ -184,6 +184,56 @@
 .prod { color: var(--loot-text); }
 .time { display: flex; gap: 6px; }
 
+/* Wallet chip (chain mode, M8): a small slanted plate like the clock. */
+.wallet {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 3px 14px 3px 4px;
+}
+.wallet::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0 4px 12px;
+  z-index: -1;
+  background: var(--panel-glass);
+  border: 2px solid var(--panel-line-strong);
+  box-shadow: 0 0 0 2.5px var(--shadow-ink), 0 4px 0 2.5px var(--shadow-ink);
+  transform: skewX(-14deg);
+  border-radius: 3px;
+}
+.walletIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface-medal);
+  border: 2.5px solid var(--shadow-ink);
+  box-shadow: 0 0 0 2px var(--halo);
+}
+.walletMain { display: grid; line-height: 1.1; }
+.walletAddr {
+  font: 700 0.86rem/1.15 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+  text-shadow: var(--text-emboss);
+}
+.walletChain {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 0.7rem/1.2 var(--font-heading), system-ui, sans-serif;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.walletDot { width: 7px; height: 7px; border-radius: 50%; background: var(--play); box-shadow: 0 0 0 1.5px var(--shadow-ink); }
+.walletField { display: grid; gap: 8px; }
+.walletField p { margin: 0; font-size: 0.9rem; }
+.walletField code { font: 700 0.85rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+
 /* Observer switch (cipher teal = encryption visuals, SPEC §7.2). */
 .observer {
   position: relative;
@@ -539,6 +589,7 @@ fieldset.field legend + * { clear: both; }
   .navCaption { display: block; font: 600 0.75rem/1.1 var(--font-heading), system-ui, sans-serif; color: var(--text-soft); }
   .sysRow { flex-direction: column; align-items: stretch; gap: 12px; }
   .clock { align-self: flex-start; }
+  .wallet { align-self: flex-start; }
   .time { display: grid; grid-template-columns: 1fr 1fr; }
   .time > * { width: 100%; }
   .observerText { max-width: none; font-size: 0.95rem; color: var(--text); }

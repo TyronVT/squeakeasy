@@ -152,6 +152,17 @@ export interface GameClient {
   /** Mock: wipe saved state. */
   reset?(): Promise<void>;
 
+  // ---- chain only (FhevmGameClient): wallet session ----
+  /** Current wallet session; undefined on the mock (always "ready"). */
+  session?(): ChainSession;
+  /** Connect a wallet: the browser's injected wallet, or (local chain only) a Hardhat dev account. */
+  connect?(kind: WalletKind): Promise<ChainSession>;
+  /** Create the player's burrow on chain (first visit). */
+  registerPlayer?(name: string): Promise<TxReceipt>;
+  disconnect?(): Promise<void>;
+  /** Session changes (account switched, chain changed, disconnected). Returns an unsubscribe. */
+  onSessionChange?(fn: (s: ChainSession) => void): () => void;
+
   // ---- UI helpers (both clients) ----
   /** Intel dots from the player's last raid on this target (their own walked lanes only). */
   getIntel(targetId: string): Promise<IntelDot[]>;
@@ -164,3 +175,24 @@ export interface GameClient {
 /** Mock latency per raid stage (SPEC §5). */
 export type MockLatency = 'fast' | 'sepolia';
 export const STAGE_DELAY_MS: Record<MockLatency, number> = { fast: 600, sepolia: 12_000 };
+
+export type WalletKind = 'injected' | 'dev';
+
+export type ChainSessionStatus = 'disconnected' | 'connecting' | 'wrongNetwork' | 'unregistered' | 'ready' | 'error';
+
+/** The chain client's wallet state, for the connect / register gate. */
+export interface ChainSession {
+  status: ChainSessionStatus;
+  address?: `0x${string}`;
+  /** The chain the game is deployed on (what the wallet must be on). */
+  chainId: number;
+  chainName: string;
+  /** Player name once registered. */
+  name?: string;
+  /** Player-facing reason when status is "error" or "wrongNetwork". */
+  error?: string;
+  /** An injected wallet (window.ethereum) is available. */
+  hasInjected: boolean;
+  /** Local chain: the Hardhat dev accounts can be used without a browser wallet. */
+  canUseDevWallet: boolean;
+}

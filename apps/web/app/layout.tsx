@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Fredoka, Lilita_One, Nunito } from 'next/font/google';
 import { TAGLINE } from '@/copy';
+import { ChainGate } from '@/ui/chain/ChainGate';
 import { Hud } from '@/ui/hud/Hud';
 import { ToastRegion } from '@/ui/common/ToastRegion';
 import { ClickBurst } from '@/ui/kit/ClickBurst';
@@ -37,6 +38,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Hud />
         {children}
+        {/* Chain mode (M8): connect / switch network / name your burrow before anything else. */}
+        <ChainGate />
         <ToastRegion />
         <RouteVeil />
         <ClickBurst />

@@ -1,10 +1,13 @@
 'use client';
-// HUD settings disclosure: theme, mock raid speed, reduced motion, sound, reset (with a confirm step).
+// HUD settings disclosure: wallet (chain mode), theme, mock raid speed, reduced motion, sound, reset
+// (with a confirm step; only when the client can reset).
 // Restyled as a HUD panel (docs/ui-revision.md); names and behaviour unchanged.
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 import { chainMode } from '@/client';
 import { useGame } from '@/store/useGame';
 import { SoundControls } from '@/ui/audio/SoundControls';
+import { shortAddress } from '@/ui/chain/format';
+import { useClientCap } from '@/ui/chain/useClientCap';
 import { GearIcon } from '@/ui/common';
 import { HudButton } from '@/ui/kit/HudButton';
 import { switchTheme, useResolvedTheme } from '@/ui/kit/theme';
@@ -64,6 +67,8 @@ export function Settings(): ReactElement {
   const theme = useGame((s) => s.theme);
   const painted = useResolvedTheme();
   const mock = chainMode() === 'mock';
+  const canReset = useClientCap('reset');
+  const chain = useGame((s) => s.chain);
 
   useEffect(() => {
     if (!open) {
@@ -108,6 +113,29 @@ export function Settings(): ReactElement {
         <p className={styles.panelTitle} aria-hidden>
           Settings
         </p>
+        {chain?.status === 'ready' && chain.address ? (
+          <div className={`${styles.field} ${styles.walletField}`} role="group" aria-labelledby={`${panelId}-wallet`}>
+            <span id={`${panelId}-wallet`} className={styles.fieldTitle}>
+              Wallet
+            </span>
+            <p>
+              <code title={chain.address}>{shortAddress(chain.address)}</code> on <b>{chain.chainName}</b>
+              {chain.name ? <> · {chain.name}</> : null}
+            </p>
+            <HudButton
+              size="sm"
+              variant="paper"
+              sound="back"
+              disabled={busy}
+              onClick={async () => {
+                setOpen(false);
+                await useGame.getState().disconnectWallet();
+              }}
+            >
+              Disconnect
+            </HudButton>
+          </div>
+        ) : null}
         <fieldset className={styles.field}>
           <legend>Theme</legend>
           {(
@@ -193,7 +221,7 @@ export function Settings(): ReactElement {
           <span className={styles.fieldTitle}>Sound</span>
           <SoundControls />
         </div>
-        {mock ? (
+        {canReset ? (
           <div className={styles.field}>
             {confirming ? (
               <div className={styles.confirm} role="group" aria-label="Confirm reset">

@@ -31,6 +31,7 @@ import { SlotTabs } from './SlotTabs';
 import styles from './burrow.module.css';
 import { usePortraitStageHeight } from '@/ui/scene/usePortraitStageHeight';
 import { focusLost, useRescueFocus } from '@/ui/common/useRescueFocus';
+import { useClientCap } from '@/ui/chain/useClientCap';
 
 declare global {
   interface Window {
@@ -108,6 +109,8 @@ export default function Burrow(): ReactElement {
   const sealTx = useGame((s) => s.seal);
   const setPhase = useGame((s) => s.setPhase);
   const simulateIncomingRaid = useGame((s) => s.simulateIncomingRaid);
+  // The mock and the local chain can stage a raid on you; Sepolia can't (real rivals only).
+  const canSimulate = useClientCap('simulateIncomingRaid');
 
   const [slot, setSlot] = useState<number | null>(null);
   const [draft, setDraft] = useState<Layout | null>(null);
@@ -743,19 +746,21 @@ export default function Burrow(): ReactElement {
 
           {state ? <BankPanel state={state} observer={observer} busy={busy} enter={2} /> : null}
 
-          <HudPanel title="Test your defence" kicker="Drill" tone="glass" accent="ops" enter={3} className={styles.drill}>
-            <p className={styles.fine}>Rivals raid while you are away. Sleep 8 hours from the top bar, or trigger a raid now.</p>
-            <HudButton
-              variant="ops"
-              size="md"
-              block
-              icon={<SirenIcon />}
-              onClick={() => void simulate()}
-              disabled={!state || shuttersDown || busy || replaying}
-            >
-              {shuttersDown ? 'Shuttered' : 'Simulate an incoming raid'}
-            </HudButton>
-          </HudPanel>
+          {canSimulate ? (
+            <HudPanel title="Test your defence" kicker="Drill" tone="glass" accent="ops" enter={3} className={styles.drill}>
+              <p className={styles.fine}>Rivals raid while you are away. Sleep 8 hours from the top bar, or trigger a raid now.</p>
+              <HudButton
+                variant="ops"
+                size="md"
+                block
+                icon={<SirenIcon />}
+                onClick={() => void simulate()}
+                disabled={!state || shuttersDown || busy || replaying}
+              >
+                {shuttersDown ? 'Shuttered' : 'Simulate an incoming raid'}
+              </HudButton>
+            </HudPanel>
+          ) : null}
         </div>
       </div>
     </div>

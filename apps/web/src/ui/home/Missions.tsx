@@ -3,7 +3,7 @@
 // a "next mission" button that points at the first open step, and the loop stepper. Always on the
 // home screen: e2e reads `checklist` here (m5-smoke, m5-shell).
 import { useState, type CSSProperties, type ReactElement } from 'react';
-import { chainMode } from '@/client';
+import { useClientCap } from '@/ui/chain/useClientCap';
 import { CHECKLIST } from '@/client/GameClient';
 import { useGame, useGameReady } from '@/store/useGame';
 import { CheckIcon } from '@/ui/common';
@@ -23,7 +23,7 @@ export function Missions({ className, style }: { className?: string; style?: CSS
   const total = CHECKLIST.length;
   const open = nextMission(state?.checklist ?? null);
   const next = open ? NEXT_MISSION[open] : null;
-  const canNap = chainMode() === 'mock';
+  const canNap = useClientCap('sleep');
 
   let cta: ReactElement | null = null;
   if (next?.href) {
