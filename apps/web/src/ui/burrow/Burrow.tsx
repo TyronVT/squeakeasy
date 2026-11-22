@@ -14,18 +14,19 @@ import type { ReplayStage } from '@/replay/stage';
 import type { ReplayInput } from '@/replay/types';
 import { EditBoard } from '@/scene/editBoard';
 import { GATE_COL } from '@/scene/layout';
-import PixiStageLazy from '@/scene/PixiStageLazy';
 import { createReplayStage } from '@/scene/replayStage';
 import type { TunnelScene } from '@/scene/TunnelScene';
 import { selectReducedMotion, useGame, useGameReady } from '@/store/useGame';
-import { PadlockIcon } from '@/ui/icons';
+import { InfoIcon, PadlockIcon } from '@/ui/icons';
+import { HudButton, HudPanel, HudTile, IconButton, LoadingMice, shake } from '@/ui/kit';
 import { ReplayControls } from '@/ui/replay/ReplayControls';
 import { ReplayLog } from '@/ui/replay/ReplayLog';
-import { ResultCard } from '@/ui/replay/ResultCard';
 import { CellGrid } from '@/ui/scene/CellGrid';
 import { PackedBitsPanel, type ChipState } from '@/ui/seal/PackedBitsPanel';
 import { BankPanel } from './BankPanel';
 import { ReportCard } from './ReportCard';
+import { ResultSplash } from './ResultSplash';
+import StageLazy from './StageLazy';
 import { SlotTabs } from './SlotTabs';
 import styles from './burrow.module.css';
 import { usePortraitStageHeight } from '@/ui/scene/usePortraitStageHeight';
@@ -57,6 +58,8 @@ declare global {
 const OWNER = 'you';
 const TRAP_TYPES: TrapType[] = Array.from({ length: COLUMNS - 1 }, (_, j) => trapTypeFor(OWNER, j));
 const OBSERVER_TOAST = 'Observer view: the layout is sealed. Turn it off to edit.';
+/** The wide HUD layout (fixed stage + right rail); below it, phones/tablets get the ops bottom sheet. Keep in sync with burrow.module.css. */
+const WIDE_MQ = '(min-width: 1100px) and (min-aspect-ratio: 1/1)';
 
 type View = 'edit' | 'replay';
 /** idle → sealing (animation) → committing (the `rig` tx) → idle. */
@@ -118,9 +121,16 @@ export default function Burrow(): ReactElement {
   const [replayDone, setReplayDone] = useState(false);
   /** Bumped when the scene re-lays out: replay tweens hold absolute coordinates. */
   const [layoutGen, setLayoutGen] = useState(0);
+  /** Phones: the ops bottom sheet (seal, bank, report, defence test) is pulled up. */
+  const [sheetOpen, setSheetOpen] = useState(false);
+  /** The "How to rig" briefing popover. */
+  const [briefOpen, setBriefOpen] = useState(false);
+  /** Bumped per landed seal: replays the "sealed" bloom + stamp (keyed). 0 = none showing. */
+  const [sealFx, setSealFx] = useState(0);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const reportRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const packedRef = useRef<HTMLElement>(null);
   /** Tears down whatever owns the scene right now (board or replay). Idempotent. */
   const ownerTeardown = useRef<(() => void) | null>(null);
@@ -330,7 +340,6 @@ export default function Burrow(): ReactElement {
 
   const discard = () => {
     if (!current || locked) return;
-    sfx.play('uiClick');
     setDraft([...current.lanes]);
     setChip({ phase: 'none' });
   };
@@ -350,7 +359,6 @@ export default function Burrow(): ReactElement {
       say(`Need ${RERIG_FEE} gold in your pantry`, 'bad');
       return;
     }
-    sfx.play('uiClick');
     const gen = ++sealGen.current;
     const lanes = [...draft];
     const target = slot;
@@ -366,6 +374,7 @@ export default function Burrow(): ReactElement {
       void sealTx(target, lanes).then((r) => {
         if (gen !== sealGen.current) return;
         if (!r.ok) setChip({ phase: 'none' });
+        else celebrateSeal();
         setStatus('idle');
       });
     };
@@ -376,22 +385,31 @@ export default function Burrow(): ReactElement {
         if (gen !== sealGen.current) return;
         const r = stageRef.current?.querySelector('canvas')?.getBoundingClientRect();
         setChip({ phase: 'flying', from: { x: (r?.left ?? 0) + from.x, y: (r?.top ?? 0) + from.y } });
+        // Phones: pull the ops sheet up so the handle chip lands in view.
+        if (!window.matchMedia(WIDE_MQ).matches) setSheetOpen(true);
       },
     });
     void tl.then(commit);
   };
 
+  /** A landed seal: a cipher bloom + "Sealed" stamp over the board and a jolt (SPEC §9.3 finale). */
+  const celebrateSeal = () => {
+    setSealFx((n) => n + 1);
+    shake(undefined, 7);
+  };
+
   const watch = () => {
     if (!report || status !== 'idle') return;
-    sfx.play('uiClick');
     setReplayReport(report);
     setReplayDone(false);
     setView('replay');
-    stageRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+    setSheetOpen(false);
+    setBriefOpen(false);
+    // The cinematic replay is a fixed screen: start it from the top of the page (phones scroll).
+    window.scrollTo({ top: 0 });
   };
 
   const backToEditor = () => {
-    sfx.play('uiClick');
     setView('edit');
     setReplayDone(false);
     // "Back to the editor" leaves with the replay: return focus to the report's "Watch the replay".
@@ -401,9 +419,13 @@ export default function Burrow(): ReactElement {
   };
 
   const simulate = async () => {
-    sfx.play('uiClick');
     const r = await simulateIncomingRaid();
-    if (r) reportRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest' });
+    if (r) {
+      // The report slams in: a jolt, and phones pull the ops sheet up to show it.
+      shake(undefined, 10);
+      if (!window.matchMedia(WIDE_MQ).matches) setSheetOpen(true);
+      requestAnimationFrame(() => reportRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' }));
+    }
     // The button now reads "Shuttered" (disabled): take focus to the new report.
     requestAnimationFrame(() => {
       if (focusLost()) reportRef.current?.querySelector<HTMLElement>('[data-testid="report-card"]')?.focus({ preventScroll: true });
@@ -463,21 +485,31 @@ export default function Burrow(): ReactElement {
   // the replay stage (Space pauses there); "Encrypt & seal" → the packed-bits panel.
   useRescueFocus(stageRef, replaying);
   useRescueFocus(packedRef, status !== 'idle');
-  // Phones: the report card sits below the tall editor; bring the replay box into view.
+  // The seal stamp clears itself after its moment (reduced motion shows it still, then removes it).
   useEffect(() => {
-    if (!replaying || !window.matchMedia('(max-width: 759px)').matches) return;
-    const raf = requestAnimationFrame(() => stageRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' }));
-    return () => cancelAnimationFrame(raf);
-  }, [replaying, reducedMotion]);
+    if (!sealFx) return;
+    const t = window.setTimeout(() => setSealFx(0), 1700);
+    return () => window.clearTimeout(t);
+  }, [sealFx]);
+  // Escape folds the ops sheet (phones) and the briefing back down.
+  useEffect(() => {
+    if (!sheetOpen && !briefOpen) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setSheetOpen(false);
+      setBriefOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheetOpen, briefOpen]);
+
   const heading = observer ? 'What the chain sees' : sealedLook ? 'Sealed as euint16' : 'Your layout, packed';
   const emptyText =
     status === 'sealing' ? 'sealing…' : observer && !saved ? 'nothing on chain yet' : saved ? 'changes not sealed' : 'not sealed yet';
 
-  const lede = replaying
-    ? `${replayReport?.attacker ?? 'A rival'} raided you. Your traps are drawn as you rigged them; follow their crew lane by lane.`
-    : observer
-      ? 'Observer view: this is all the chain shows. Every cell is sealed, and only the handle is stored. Turn it off to edit.'
-      : 'Six forks and the back door, four lanes each. Tap a cell to place that fork’s trap, or hide the vault behind one back door. Raiders meet your layouts in rotation, so what they learn goes stale.';
+  const brief =
+    'Six forks and the back door, four lanes each. Tap a cell to place that fork’s trap, or hide the vault behind one back door. Raiders meet your layouts in rotation, so what they learn goes stale.';
+  const replayLine = `${replayReport?.attacker ?? 'A rival'} raided you. Your traps are drawn as you rigged them; follow their crew lane by lane.`;
 
   const stageLabel = replaying
     ? 'Defense replay: the raiders’ path through your burrow'
@@ -487,110 +519,188 @@ export default function Burrow(): ReactElement {
         ? 'Your burrow, sealed'
         : 'Your burrow layout';
 
+  const sealLoading = status === 'sealing' ? 'Sealing…' : status === 'committing' ? 'Sending…' : false;
+  const sealSub =
+    fee && dirty ? `Re-rig · ${RERIG_FEE} gold` : sealedLook ? 'Locked as euint16' : observer ? 'Observer view' : 'Lock it on chain';
+
   return (
-    <div className={styles.page}>
-      <div className={styles.head}>
-        <h1 className={styles.title}>My burrow</h1>
-        <p className={styles.lede}>{lede}</p>
+    <div
+      className={styles.screen}
+      data-view={view}
+      data-status={status}
+      data-sheet={sheetOpen ? 'open' : 'closed'}
+      data-observer={observer ? 'true' : undefined}
+    >
+      {/* ---- squad bar: layout slots ---- */}
+      <div className={styles.squad} inert={replaying}>
+        {state && slot !== null ? (
+          <SlotTabs deck={deck} selected={slot} nextSlot={state.nextSlot} onSelect={pickSlot} disabled={locked} />
+        ) : null}
       </div>
 
-      <div className={styles.cols}>
-        <section className={styles.main} aria-label={replaying ? 'Defense replay' : 'Rig your burrow'}>
-          {!replaying && state && slot !== null ? (
-            <SlotTabs deck={deck} selected={slot} nextSlot={state.nextSlot} onSelect={pickSlot} disabled={locked} />
-          ) : null}
+      {/* ---- tools: randomize / discard / briefing ---- */}
+      <div className={styles.tools} inert={replaying}>
+        <HudButton variant="ink" size="md" icon={<DiceIcon />} sound={false} onClick={randomize} disabled={!draft || locked}>
+          Randomize
+        </HudButton>
+        {saved && dirty ? (
+          <HudButton variant="paper" size="md" icon={<UndoIcon />} sound="back" onClick={discard} disabled={locked}>
+            Discard changes
+          </HudButton>
+        ) : null}
+        <div className={styles.briefWrap}>
+          <IconButton
+            label="How to rig"
+            icon={<InfoIcon />}
+            variant="ink"
+            size="md"
+            tipSide="top"
+            aria-expanded={briefOpen}
+            aria-controls="burrow-brief"
+            onClick={() => setBriefOpen((o) => !o)}
+          />
+          <p id="burrow-brief" className={styles.brief} hidden={!briefOpen}>
+            {brief}
+          </p>
+        </div>
+        <p className={styles.note} data-testid="rerig-note">
+          {shuttersDown && state
+            ? `Shutters down for ${durationLabel(state.shieldUntil - state.now)}: re-rigging is free and nobody can raid you.`
+            : `Re-rigging a sealed layout costs ${RERIG_FEE} gold. It is free while your shutters are down after a raid.`}
+        </p>
+      </div>
 
-          <div
-            className={styles.stage}
-            ref={stageRef}
-            style={portraitH ? { height: portraitH + 6 } : undefined}
-            data-testid="burrow-stage"
-            data-view={view}
-            tabIndex={replaying ? 0 : undefined}
-            role={replaying ? 'group' : undefined}
-            aria-roledescription={replaying ? 'replay' : undefined}
-            aria-label={replaying ? 'Defense replay. Press Space to pause or play.' : undefined}
-            onKeyDown={onStageKey}
-            onPointerOver={onPointerOver}
-            onPointerLeave={onPointerLeave}
-            onFocus={(e) => board?.setHover(cellFromEvent(e.target))}
-            onBlur={() => board?.setHover(null)}
-          >
-            <PixiStageLazy seed={5} className={styles.canvasHost} label={stageLabel} onScene={onScene} />
-            {!replaying && board && draft ? (
-              <CellGrid
-                scene={scene}
-                label="Burrow layout editor"
-                onPick={onPick}
-                describe={(col, lane) => {
-                  if (observer) return 'sealed';
-                  if (draft[col] !== lane) return null;
-                  return col === GATE_COL ? 'vault here' : 'trap here';
-                }}
-                isPressed={(col, lane) => !observer && draft[col] === lane}
-                disabled={locked}
-              />
-            ) : null}
-            {!replaying && observer ? (
-              <p className={styles.sealNote}>
-                <PadlockIcon size={18} /> The chain sees only {storedHandle || 'nothing yet'}. Nobody can read it, not even us.
-              </p>
-            ) : null}
-          </div>
-
+      {/* ---- the stage: the whole screen ---- */}
+      <section className={styles.stageWrap} aria-label={replaying ? 'Defense replay' : 'Rig your burrow'}>
+        <div className={styles.letterTop} aria-hidden={!replaying}>
           {replaying ? (
-            <div className={styles.replayBar}>
-              {live ? <ReplayControls controller={live.ctl} className={styles.replayControls} /> : <p className={styles.muted}>Loading the replay…</p>}
-              <button type="button" className={styles.button} onClick={backToEditor}>
-                Back to the editor
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className={styles.row}>
-                <button type="button" className={styles.button} onClick={randomize} disabled={!draft || locked}>
-                  Randomize
-                </button>
-                {saved && dirty ? (
-                  <button type="button" className={styles.button} onClick={discard} disabled={locked}>
-                    Discard changes
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className={styles.primary}
-                  onClick={encrypt}
-                  disabled={!board || !dirty || locked || busy}
-                  data-testid="encrypt-seal"
-                >
-                  <PadlockIcon size={20} />
-                  {status === 'sealing' ? 'Sealing…' : status === 'committing' ? 'Sending…' : 'Encrypt & seal'}
-                  {fee && dirty ? <span className={styles.fee}> · {RERIG_FEE} gold</span> : null}
-                </button>
-              </div>
-              <p className={styles.muted} data-testid="rerig-note">
-                {shuttersDown && state
-                  ? `Shutters down for ${durationLabel(state.shieldUntil - state.now)}: re-rigging is free and nobody can raid you.`
-                  : `Re-rigging a sealed layout costs ${RERIG_FEE} gold. It is free while your shutters are down after a raid.`}
-              </p>
-            </>
-          )}
-
-          {replaying && live ? (
-            <div className={styles.replayBelow}>
-              <ReplayLog controller={live.ctl} />
-              {replayDone ? <ResultCard plan={live.ctl.plan} /> : null}
+            <div className={styles.letterCaption}>
+              <span className={styles.recDot} aria-hidden />
+              <span className={styles.letterKicker}>Defense replay</span>
+              <p className={styles.letterLine}>{replayLine}</p>
             </div>
           ) : null}
+        </div>
+        <div
+          className={styles.stage}
+          ref={stageRef}
+          style={portraitH ? { height: portraitH } : undefined}
+          data-testid="burrow-stage"
+          data-view={view}
+          tabIndex={replaying ? 0 : undefined}
+          role={replaying ? 'group' : undefined}
+          aria-roledescription={replaying ? 'replay' : undefined}
+          aria-label={replaying ? 'Defense replay. Press Space to pause or play.' : undefined}
+          onKeyDown={onStageKey}
+          onPointerOver={onPointerOver}
+          onPointerLeave={onPointerLeave}
+          onFocus={(e) => board?.setHover(cellFromEvent(e.target))}
+          onBlur={() => board?.setHover(null)}
+        >
+          <StageLazy seed={5} className={styles.canvasHost} label={stageLabel} onScene={onScene} />
+          {!scene ? (
+            <div className={styles.stageLoading}>
+              <LoadingMice label="Digging out your burrow" size={150} live />
+            </div>
+          ) : null}
+          {!replaying && board && draft ? (
+            <CellGrid
+              scene={scene}
+              label="Burrow layout editor"
+              onPick={onPick}
+              describe={(col, lane) => {
+                if (observer) return 'sealed';
+                if (draft[col] !== lane) return null;
+                return col === GATE_COL ? 'vault here' : 'trap here';
+              }}
+              isPressed={(col, lane) => !observer && draft[col] === lane}
+              disabled={locked}
+            />
+          ) : null}
+          {status === 'sealing' ? <span className={styles.sealScan} aria-hidden /> : null}
+          {sealFx ? (
+            <span key={sealFx} className={styles.sealFx} aria-hidden>
+              <span className={styles.sealBloom} />
+              <span className={styles.sealStamp}>
+                <PadlockIcon size={34} /> Sealed
+              </span>
+            </span>
+          ) : null}
+          {!replaying && observer ? (
+            <p className={styles.sealNote}>
+              <PadlockIcon size={18} /> Observer view: the chain sees only {storedHandle || 'nothing yet'}. Nobody can read it, not even
+              us.
+            </p>
+          ) : null}
+          {replaying ? <span className={styles.cut} aria-hidden /> : null}
+          {replaying && live && replayDone ? <ResultSplash plan={live.ctl.plan} /> : null}
+        </div>
+        <div className={styles.letterBottom}>
+          {replaying ? (
+            <div className={styles.transport}>
+              {live ? (
+                <>
+                  <ReplayLog controller={live.ctl} maxLines={2} className={styles.subs} />
+                  <ReplayControls controller={live.ctl} className={styles.replayControls} />
+                </>
+              ) : (
+                <p className={styles.loadingLine}>Loading the replay…</p>
+              )}
+              <HudButton variant="paper" size="md" sound="back" onClick={backToEditor} className={styles.backBtn}>
+                Back to the editor
+              </HudButton>
+            </div>
+          ) : null}
+        </div>
+      </section>
 
-          <div ref={reportRef}>
-            {report ? (
-              <ReportCard report={report} observer={observer} watching={replaying && replayReport === report} disabled={status !== 'idle'} onWatch={watch} />
-            ) : null}
-          </div>
-        </section>
 
-        <aside className={styles.side}>
+      {/* ---- the big seal button (bottom right; phones: a fixed dock) ---- */}
+      <div className={styles.dock} inert={replaying}>
+        <div className={styles.sealSlot} data-ready={dirty && !locked && !busy && !!board ? 'true' : undefined}>
+          <HudTile
+            variant="play"
+            size="md"
+            label="Encrypt & seal"
+            sub={sealSub}
+            icon={<PadlockIcon size={40} />}
+            art={<PadlockIcon size={180} />}
+            onClick={encrypt}
+            disabled={!board || !dirty || locked || busy}
+            loading={sealLoading}
+            testId="encrypt-seal"
+            className={styles.sealTile}
+          />
+        </div>
+      </div>
+
+      {/* ---- ops rail (desktop) / bottom sheet (phones) ---- */}
+      {sheetOpen ? <div className={styles.scrim} aria-hidden onClick={() => setSheetOpen(false)} /> : null}
+      <div
+        className={styles.rail}
+        ref={sheetRef}
+        inert={replaying}
+        onFocus={() => {
+          // Keyboard users tabbing into the folded sheet: pull it up so focus stays visible.
+          if (!sheetOpen && !window.matchMedia(WIDE_MQ).matches) setSheetOpen(true);
+        }}
+      >
+        <button
+          type="button"
+          className={styles.handle}
+          aria-expanded={sheetOpen}
+          aria-controls="burrow-ops"
+          onClick={() => setSheetOpen((o) => !o)}
+        >
+          <span className={styles.grip} aria-hidden />
+          <span className={styles.handleText}>
+            Burrow ops <small>seal · bank · defence{report ? ' · report' : ''}</small>
+          </span>
+          <svg className={styles.chev} width={22} height={22} viewBox="0 0 20 20" aria-hidden focusable={false}>
+            <path d="M5 12.5 10 7.5l5 5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <div className={styles.railScroll} id="burrow-ops">
           {draft && packed !== null ? (
             <PackedBitsPanel
               ref={packedRef}
@@ -608,29 +718,101 @@ export default function Burrow(): ReactElement {
               onChipLanded={() => setChip((c) => (c.phase === 'flying' ? { phase: 'landed' } : c))}
               emptyText={emptyText}
               note={sealedLook ? 'Only you can read this; the chain stores the handle.' : null}
-              observerNote={saved ? 'The packed value is encrypted. Observers see only the handle.' : 'This slot is empty on chain: it auto-fills when it defends.'}
+              observerNote={
+                saved
+                  ? 'The packed value is encrypted. Observers see only the handle.'
+                  : 'This slot is empty on chain: it auto-fills when it defends.'
+              }
               reducedMotion={reducedMotion}
+              className={styles.packed}
             />
           ) : null}
 
-          {state ? <BankPanel state={state} observer={observer} busy={busy} /> : null}
+          <div ref={reportRef} className={styles.reportSlot}>
+            {report ? (
+              <ReportCard
+                key={report.at}
+                report={report}
+                observer={observer}
+                watching={replaying && replayReport === report}
+                disabled={status !== 'idle'}
+                onWatch={watch}
+              />
+            ) : null}
+          </div>
 
-          <section className={styles.card} aria-labelledby="test-heading">
-            <h2 id="test-heading" className={styles.cardTitle}>
-              Test your defence
-            </h2>
-            <p className={styles.muted}>Rivals raid while you are away. Sleep 8 hours from the top bar, or trigger a raid now.</p>
-            <button
-              type="button"
-              className={styles.button}
+          {state ? <BankPanel state={state} observer={observer} busy={busy} enter={2} /> : null}
+
+          <HudPanel title="Test your defence" kicker="Drill" tone="glass" accent="ops" enter={3} className={styles.drill}>
+            <p className={styles.fine}>Rivals raid while you are away. Sleep 8 hours from the top bar, or trigger a raid now.</p>
+            <HudButton
+              variant="ops"
+              size="md"
+              block
+              icon={<SirenIcon />}
               onClick={() => void simulate()}
               disabled={!state || shuttersDown || busy || replaying}
             >
               {shuttersDown ? 'Shuttered' : 'Simulate an incoming raid'}
-            </button>
-          </section>
-        </aside>
+            </HudButton>
+          </HudPanel>
+        </div>
       </div>
     </div>
+  );
+}
+
+/** Two dice (Randomize): procedural, ink outline, currentColor pips. */
+function DiceIcon(): ReactElement {
+  return (
+    <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden focusable={false}>
+      <rect
+        x="2.5"
+        y="7.5"
+        width="12"
+        height="12"
+        rx="3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        transform="rotate(-12 8.5 13.5)"
+      />
+      <rect
+        x="10"
+        y="3"
+        width="11"
+        height="11"
+        rx="2.6"
+        fill="currentColor"
+        opacity="0.25"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        transform="rotate(10 15.5 8.5)"
+      />
+      <circle cx="6.4" cy="11.6" r="1.3" fill="currentColor" />
+      <circle cx="10.4" cy="15.4" r="1.3" fill="currentColor" />
+      <circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Curved back arrow (Discard changes). */
+function UndoIcon(): ReactElement {
+  return (
+    <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden focusable={false}>
+      <path d="M7.5 4.5 3.5 8.5l4 4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 8.5h7.5a5 5 0 0 1 0 10H8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A beacon (Simulate an incoming raid): a lamp with two pulses. */
+function SirenIcon(): ReactElement {
+  return (
+    <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden focusable={false}>
+      <path d="M5.5 15.5v-5a4.5 4.5 0 0 1 9 0v5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />
+      <path d="M3.5 16.5h13" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M2 6.5 3.5 7.5M18 6.5l-1.5 1M10 1.8V3.6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
   );
 }

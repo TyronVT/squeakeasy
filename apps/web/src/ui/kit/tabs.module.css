@@ -1,0 +1,53 @@
+/* HudTabs: raised sockets; the selected one pops up and lights. */
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 0 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-top: 10px;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  --focus-ring: var(--text);
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 16px 8px;
+  border: 3px solid var(--shadow-ink);
+  border-bottom: 0;
+  border-radius: 4px 14px 0 0;
+  background: var(--surface-grad);
+  color: var(--text-soft);
+  font: 600 1rem/1 var(--font-heading), system-ui, sans-serif;
+  cursor: pointer;
+  transform: translateY(4px);
+  transition: transform var(--dur-2) var(--ease-spring), background-color var(--dur-2), color var(--dur-2);
+  -webkit-tap-highlight-color: transparent;
+}
+.tabs[data-tone='ink'] .tab { --focus-ring: var(--ui-ink); }
+.icon { display: grid; place-items: center; width: 26px; height: 26px; transition: transform var(--dur-3) var(--ease-spring); }
+.icon > svg { width: 100%; height: 100%; }
+.label { white-space: nowrap; }
+.badge { position: absolute; top: -10px; right: -8px; }
+@media (hover: hover) {
+  .tab:hover { transform: translateY(0); color: var(--text); }
+  .tab:hover .icon { transform: rotate(-10deg) scale(1.1); }
+}
+.tab:active { transform: translateY(6px); transition-duration: 70ms; }
+.tab[aria-selected='true'] {
+  min-height: 56px;
+  color: var(--ui-ink);
+  background: linear-gradient(180deg, #fff 0%, var(--ui-paper) 60%);
+  box-shadow: inset 0 4px 0 var(--glow);
+  transform: translateY(3px);
+  font: 400 1.18rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  z-index: 1;
+}
+.tab[aria-selected='true'] .icon { transform: scale(1.15); }
+.tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }

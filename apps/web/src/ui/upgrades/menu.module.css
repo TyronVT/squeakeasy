@@ -1,0 +1,300 @@
+/* Overlay-menu chrome shared by /upgrades and /log: link tabs, title ribbon, decorative backdrops. */
+
+/* ---------- tabs on the panel's top edge (pattern of the kit's HudTabs, but links) ---------- */
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 12px 6px 0;
+}
+.tab {
+  --focus-ring: var(--text);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 20px 9px 14px;
+  border: 3px solid var(--shadow-ink);
+  border-bottom: 0;
+  border-radius: 4px 16px 0 0;
+  background:
+    repeating-linear-gradient(-45deg, rgba(var(--text-rgb), 0.05) 0 3px, transparent 3px 9px),
+    var(--surface-grad);
+  color: var(--text-soft);
+  font: 600 1.05rem/1 var(--font-heading), system-ui, sans-serif;
+  text-decoration: none;
+  transform: translateY(5px);
+  transition: transform var(--dur-2) var(--ease-spring), color var(--dur-2), filter var(--dur-2);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+a.tab { cursor: pointer; }
+.tabIcon { display: grid; place-items: center; width: 30px; height: 30px; transition: transform var(--dur-3) var(--ease-spring); }
+.tabLabel { white-space: nowrap; }
+@media (hover: hover) {
+  a.tab:hover { transform: translateY(-1px); color: var(--text); filter: drop-shadow(0 -4px 10px rgba(255, 210, 122, 0.35)); }
+  a.tab:hover .tabIcon { transform: rotate(-12deg) scale(1.15); }
+}
+a.tab:active { transform: translateY(8px); transition-duration: 70ms; }
+a.tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.tab[data-on] {
+  min-height: 62px;
+  padding-inline: 18px 24px;
+  color: var(--ui-ink);
+  background:
+    linear-gradient(180deg, #fff 0%, var(--ui-paper) 70%);
+  box-shadow: inset 0 5px 0 var(--glow);
+  transform: translateY(3px);
+  font: 400 1.35rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  z-index: 1;
+}
+.tab[data-on] .tabIcon { transform: scale(1.2) rotate(-6deg); }
+/* A lantern tick under the current tab's label. */
+.tab[data-on]::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 24px;
+  bottom: 4px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--glow), transparent);
+}
+
+/* ---------- scroll shade under the fixed top bar ---------- */
+.shade {
+  --shade-rgb: 18, 10, 7;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  height: calc(var(--hud-top-h) + 18px);
+  background: linear-gradient(180deg, rgb(var(--shade-rgb)) 0%, rgba(var(--shade-rgb), 0.97) calc(100% - 26px), rgba(var(--shade-rgb), 0));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+.shade[data-on] { opacity: 1; }
+
+/* ---------- title ribbon ---------- */
+.ribbonHead { display: grid; justify-items: center; gap: 16px; margin: -6px 0 18px; text-align: center; }
+.ribbon {
+  position: relative;
+  margin: 0;
+  padding: 0 46px;
+  filter: drop-shadow(0 5px 0 var(--shadow-ink));
+  animation: ribbon-in var(--dur-4) var(--ease-spring) backwards 220ms;
+}
+/* Folded tails behind the band. */
+.ribbon::before,
+.ribbon::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  bottom: -10px;
+  width: 60px;
+  background: var(--ops-deep);
+  border: 3px solid var(--shadow-ink);
+  z-index: -1;
+}
+.ribbon::before { left: 4px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 24px 50%); border-right: 0; }
+.ribbon::after { right: 4px; clip-path: polygon(0 0, 100% 0, calc(100% - 24px) 50%, 100% 100%, 0 100%); border-left: 0; }
+.ribbonText {
+  position: relative;
+  display: block;
+  padding: 10px 40px 12px;
+  border: 3px solid var(--shadow-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 45%),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.06) 0 4px, transparent 4px 10px),
+    linear-gradient(180deg, #5a80dd, var(--ops-mid) 45%, var(--ops-deep));
+  color: var(--ui-paper);
+  font: 400 clamp(1.6rem, 3vw, 2.3rem)/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 3px 0 #0e1a3d;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%);
+}
+.ribbonLede { max-width: 84ch; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.45; }
+.ribbonLede p { margin: 0; }
+@keyframes ribbon-in { from { opacity: 0; transform: translateY(-18px) scale(0.6, 0.9); } }
+
+/* ---------- backdrops ---------- */
+.bd {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(110% 70% at 50% 108%, rgba(255, 140, 60, 0.28), transparent 60%),
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 210, 122, 0.14), transparent 55%),
+    linear-gradient(180deg, #23150e 0%, #3a2418 40%, #4a2e1f 70%, #2a190f 100%);
+}
+.bd[data-kind='ledger'] {
+  background:
+    radial-gradient(90% 60% at 80% 20%, rgba(67, 214, 197, 0.16), transparent 60%),
+    radial-gradient(80% 60% at 10% 90%, rgba(67, 214, 197, 0.1), transparent 60%),
+    linear-gradient(180deg, #0f1412 0%, #1d1a14 45%, #24170f 100%);
+}
+.vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(6, 3, 2, 0.5) 100%); }
+
+/* workshop: forge glow, turning cogs, embers */
+.forge {
+  position: absolute;
+  left: 50%;
+  bottom: -30vh;
+  width: 120vw;
+  height: 70vh;
+  margin-left: -60vw;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 180, 90, 0.85), rgba(255, 110, 40, 0.35) 55%, transparent);
+  animation: forge 3.2s ease-in-out infinite alternate;
+}
+@keyframes forge { from { opacity: 0.65; transform: scale(0.96); } to { opacity: 1; transform: scale(1.04); } }
+.cog { position: absolute; filter: drop-shadow(0 8px 0 rgba(var(--shadow-rgb), 0.45)) drop-shadow(0 0 26px rgba(255, 170, 80, 0.35)); }
+.cogA { width: 400px; height: 400px; left: -120px; top: 8%; animation: spin 38s linear infinite; }
+.cogB { width: 250px; height: 250px; left: 220px; top: calc(8% + 250px); animation: spin 24s linear infinite reverse; }
+.cogC { width: 520px; height: 520px; right: -180px; bottom: -120px; animation: spin 52s linear infinite reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.embers {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(100% + 300px);
+  background:
+    radial-gradient(rgba(255, 214, 140, 1) 2.2px, rgba(255, 150, 60, 0.4) 3.2px, transparent 5px) 0 0 / 150px 300px,
+    radial-gradient(rgba(255, 140, 60, 0.95) 1.8px, transparent 3.4px) 70px 120px / 210px 300px;
+  animation: rise 9s linear infinite;
+}
+.embers2 { opacity: 0.6; transform: scale(1.4); animation-duration: 14s; background-position: 40px 60px, 120px 200px; }
+@keyframes rise { from { transform: translateY(0); } to { transform: translateY(-300px); } }
+
+/* ledger: falling cipher bits + block conveyors */
+.cipherGlow {
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(40% 30% at 70% 30%, rgba(67, 214, 197, 0.32), transparent 70%), radial-gradient(35% 30% at 20% 75%, rgba(67, 214, 197, 0.2), transparent 70%);
+  animation: forge 4s ease-in-out infinite alternate;
+}
+.rain {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -400px;
+  height: calc(100% + 400px);
+  background:
+    repeating-linear-gradient(180deg, rgba(120, 240, 225, 0.9) 0 10px, transparent 10px 22px, rgba(67, 214, 197, 0.5) 22px 26px, transparent 26px 60px) 0 0 / 3px 400px no-repeat,
+    repeating-linear-gradient(180deg, rgba(67, 214, 197, 0.7) 0 6px, transparent 6px 30px) 0 0 / 3px 400px no-repeat;
+  background-position: 12% 0, 31% 140px;
+  background-repeat: repeat-y;
+  -webkit-mask: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+  mask: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+  animation: fall 7s linear infinite;
+}
+.rain2 { background-position: 58% 60px, 86% 220px; animation-duration: 11s; opacity: 0.8; }
+@keyframes fall { to { transform: translateY(400px); } }
+.conveyor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 16%;
+  height: 90px;
+  overflow: hidden;
+  opacity: 0.9;
+  transform: rotate(-6deg) scale(1.1);
+}
+.conveyor2 { top: auto; bottom: 14%; opacity: 0.7; transform: rotate(4deg) scale(1.2); }
+.blocks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% + 320px);
+  height: 100%;
+  background:
+    repeating-linear-gradient(90deg, rgba(67, 214, 197, 0.85) 0 4px, transparent 4px 160px) 18px 12px / 100% 14px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 112px, rgba(67, 214, 197, 0.6) 112px 160px) 0 41px / 100% 8px no-repeat,
+    repeating-linear-gradient(90deg, #314641 0 112px, transparent 112px 160px) 0 10px / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, #1e2c28 0 112px, transparent 112px 160px) 0 10px / 100% 70px no-repeat;
+  animation: slide 9s linear infinite;
+}
+.conveyor2 .blocks { animation-direction: reverse; animation-duration: 18s; }
+@keyframes slide { to { transform: translateX(-320px); } }
+
+:root[data-power='low'] .embers,
+:root[data-power='low'] .rain,
+:root[data-power='low'] .cog,
+:root[data-power='low'] .blocks { animation: none; }
+:root[data-power='low'] .embers2,
+:root[data-power='low'] .rain2 { display: none; }
+
+/* ---------- daylight burrow (light theme) ----------
+   The scenes are bespoke art, so their light versions live here rather than as global tokens:
+   a sunlit workshop (sand, forge glow, rust-orange sparks) and a pale mint ledger room whose
+   cipher bits turn deep teal so they still read on a light ground (teal = encryption, SPEC §7.2).
+   Cogs keep their soil palette in both themes. */
+:root[data-theme='light'] .shade { --shade-rgb: var(--bg-rgb); }
+:root[data-theme='light'] .bd {
+  background:
+    radial-gradient(110% 70% at 50% 108%, rgba(255, 140, 60, 0.34), transparent 60%),
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.9), transparent 55%),
+    linear-gradient(180deg, #fdf3df 0%, #f3dfb8 40%, #e9c995 70%, #dcb27c 100%);
+}
+:root[data-theme='light'] .bd[data-kind='ledger'] {
+  background:
+    radial-gradient(90% 60% at 80% 20%, rgba(67, 214, 197, 0.26), transparent 60%),
+    radial-gradient(80% 60% at 10% 90%, rgba(67, 214, 197, 0.18), transparent 60%),
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.85), transparent 55%),
+    linear-gradient(180deg, #eef7f1 0%, #f3efdd 45%, #ead9b8 100%);
+}
+:root[data-theme='light'] .vignette { background: radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(125, 80, 56, 0.28) 100%); }
+:root[data-theme='light'] .forge { background: radial-gradient(closest-side, rgba(255, 170, 80, 0.75), rgba(255, 120, 50, 0.28) 55%, transparent); }
+:root[data-theme='light'] .embers {
+  background:
+    radial-gradient(rgba(214, 96, 28, 0.95) 2.2px, rgba(255, 140, 60, 0.45) 3.2px, transparent 5px) 0 0 / 150px 300px,
+    radial-gradient(rgba(190, 80, 30, 0.85) 1.8px, transparent 3.4px) 70px 120px / 210px 300px;
+}
+:root[data-theme='light'] .embers2 { background-position: 40px 60px, 120px 200px; }
+:root[data-theme='light'] .cipherGlow {
+  background: radial-gradient(40% 30% at 70% 30%, rgba(67, 214, 197, 0.36), transparent 70%), radial-gradient(35% 30% at 20% 75%, rgba(67, 214, 197, 0.24), transparent 70%);
+}
+:root[data-theme='light'] .rain {
+  background:
+    repeating-linear-gradient(180deg, rgba(31, 157, 143, 0.85) 0 10px, transparent 10px 22px, rgba(31, 157, 143, 0.45) 22px 26px, transparent 26px 60px) 0 0 / 3px 400px no-repeat,
+    repeating-linear-gradient(180deg, rgba(13, 74, 67, 0.55) 0 6px, transparent 6px 30px) 0 0 / 3px 400px no-repeat;
+  background-position: 12% 0, 31% 140px;
+  background-repeat: repeat-y;
+}
+:root[data-theme='light'] .rain2 { background-position: 58% 60px, 86% 220px; }
+:root[data-theme='light'] .blocks {
+  background:
+    repeating-linear-gradient(90deg, rgba(31, 157, 143, 0.9) 0 4px, transparent 4px 160px) 18px 12px / 100% 14px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 112px, rgba(31, 157, 143, 0.55) 112px 160px) 0 41px / 100% 8px no-repeat,
+    repeating-linear-gradient(90deg, #7fb5a9 0 112px, transparent 112px 160px) 0 10px / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, #cfe8e0 0 112px, transparent 112px 160px) 0 10px / 100% 70px no-repeat;
+}
+
+@media (max-width: 759.98px) {
+  .tabs { padding-top: 10px; gap: 4px; }
+  .tab { min-height: 48px; padding: 6px 14px 8px 10px; font-size: 0.98rem; gap: 6px; }
+  .tab[data-on] { min-height: 56px; font-size: 1.12rem; padding-inline: 12px 16px; }
+  .tabIcon { width: 24px; height: 24px; }
+  .tabIcon svg { width: 24px; height: 24px; }
+  .ribbon { padding: 0 34px; }
+  .ribbon::before,
+  .ribbon::after { width: 44px; }
+  .ribbonText { padding: 9px 22px 10px; }
+  .ribbonLede { font-size: 0.94rem; }
+  .cogA { width: 260px; height: 260px; left: -100px; }
+  .cogB { display: none; }
+  .cogC { width: 320px; height: 320px; right: -140px; }
+}
+
+/* Laptop heights: the ribbon and its lede sit closer so the menu content starts higher. */
+@media (min-width: 760px) and (max-height: 960px) {
+  .ribbonHead { gap: 14px; margin: -12px 0 12px; }
+  .ribbonLede { max-width: none; font-size: 0.9rem; }
+  .ribbonText { padding-block: 6px 8px; font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
+}

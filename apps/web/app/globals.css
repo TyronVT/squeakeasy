@@ -1,5 +1,9 @@
 /* Squeakeasy shared styles. Colours mirror src/art/tokens.ts (SPEC §7.2):
-   gold = vault, coins, loot only · cipher teal = encryption visuals only · trap red = traps only. */
+   gold = vault, coins, loot only · cipher teal = encryption visuals only · trap red = traps only.
+   "Burrow Ops" HUD revision (docs/ui-revision.md): the app is a full-screen game, not a paper document.
+   Two themes (docs/ui-revision.md "Theming"): dark = lantern-lit ink chrome, light = daylight burrow.
+   Palette constants below are the same in both; theme-dependent colours live in the semantic tokens
+   further down (--bg, --text, --surface-*, --panel-*, ...). Components use those, never raw hex. */
 :root {
   --ui-paper: #fbf4e6;
   --ui-ink: #2b1a14;
@@ -12,6 +16,7 @@
   --soil1: #9a6644;
   --soil2: #7d5038;
   --soil3: #5f3b2b;
+  --bedrock: #3f2820;
   --lantern: #ffd27a;
   --mouse-fur: #e9dccb;
   --mouse-ear: #f3a5aa;
@@ -28,27 +33,267 @@
   --bad: #e0453c;
   --radius: 14px;
   --radius-lg: 20px;
-  /* Height of the phone bottom tab bar incl. the home-indicator inset (0 on desktop/tablet).
-     Pages with full-height stages subtract it: calc(100svh - var(--bottom-nav-h) - ...). */
+
+  /* ---- HUD tokens (docs/ui-revision.md "Visual language") ---- */
+  /* Legacy, DARK-ONLY (theme-invariant): kept so unconverted code keeps its look. New code uses
+     --bg / --panel-glass / --panel-glass-soft / --panel-line / --text-soft instead. */
+  --hud-ink: #1d120d;
+  --hud-glass: rgba(29, 18, 13, 0.78);
+  --hud-glass-soft: rgba(29, 18, 13, 0.55);
+  --hud-line: rgba(251, 244, 230, 0.18);
+  /* Soft paper text on dark HUD glass: 9.6:1 on --hud-ink. */
+  --hud-text-soft: #d9cbb6;
+  --play: #7fbf5f;
+  --play-deep: #3f7a2c;
+  --play-light: #c8efa8;
+  --ops: #3f6fd8;
+  --ops-deep: #23459a;
+  /* Lightest blue that still carries small paper text at 4.5:1. */
+  --ops-mid: #3a63c6;
+  /* Danger fill: deep enough for paper text at 4.9:1 (--bad itself is 3.8:1). */
+  --danger: #c4352b;
+  --glow: #ffd27a;
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 420ms;
+  --dur-4: 700ms;
+
+  /* Chamfer used by tiles, buttons and panels (Arknights cut corners). */
+  --cut: 14px;
+  /* Height of the HUD top bar (ScreenFrame measures the real one and overwrites this). */
+  --hud-top-h: 124px;
+  /* No bottom tab bar any more: kept at 0 so pages that subtract it still work. */
   --bottom-nav-h: 0px;
+}
+
+/* =====================================================================================
+   Semantic theme tokens (docs/ui-revision.md "Theming"). DARK is the default and is exactly the
+   original look; LIGHT ("daylight burrow") overrides every token below. <html data-theme> is set
+   before first paint by the inline script in app/layout.tsx.
+   "Surface" = the chrome family (ink in dark, sand in light): ink tiles/buttons, medals, tabs.
+   Paper surfaces (paper tiles, cards, menu bodies) are paper with ink text in BOTH themes.
+   ===================================================================================== */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  /* Page */
+  --bg: #1d120d;
+  --bg-rgb: 29, 18, 13;
+  --bg-grad:
+    radial-gradient(120% 70% at 50% -12%, rgba(255, 210, 122, 0.13), transparent 62%),
+    radial-gradient(90% 60% at 50% 115%, rgba(154, 102, 68, 0.22), transparent 70%),
+    repeating-linear-gradient(-45deg, rgba(251, 244, 230, 0.022) 0 2px, transparent 2px 15px),
+    radial-gradient(rgba(251, 244, 230, 0.05) 1px, transparent 1.6px) 0 0 / 26px 26px,
+    #1d120d;
+  /* Text on --bg, glass and surfaces */
+  --text: #fbf4e6;
+  --text-rgb: 251, 244, 230;
+  --text-soft: #d9cbb6;
+  /* Text on play / glow / paper fills (ink in both themes). */
+  --text-on-accent: #2b1a14;
+  /* Opposite of --text: for a chip filled with --text (paper-on-ink flips to ink-on-paper). */
+  --text-inverse: #2b1a14;
+  /* Text-safe versions of the reserved colours, for text on --bg / glass / surfaces (SPEC §7.2).
+     On paper surfaces use the palette ones (--vault-deep, --cipher-ink, ...) as before. */
+  --loot-text: #fff1b0;
+  --cipher-text: #dcf6f1;
+  --bad-text: #ffb4aa;
+  --good-text: #c8efa8;
+  /* Chrome surfaces: 1 deepest -> 3 raised; *-grad / -tile / -socket are ready-made fills. */
+  --surface-1: #1d120d;
+  --surface-2: #33221a;
+  --surface-3: #4b3227;
+  --surface-grad: linear-gradient(180deg, #4b3227 0%, #2f1e16 48%, #20130d 100%);
+  --surface-tile: linear-gradient(160deg, #3d2920 0%, #25160f 58%, #1a0f0a 100%);
+  --surface-socket: radial-gradient(circle at 35% 28%, #5a3e31 0%, #2c1c15 55%, #1a0f0a 100%);
+  --surface-medal: radial-gradient(circle at 35% 30%, #4b3227, #1d120d 70%);
+  --surface-edge: linear-gradient(180deg, #7a5c49, #3a261d 55%, #0b0604);
+  --surface-inset: inset 0 0 0 1px rgba(251, 244, 230, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.35);
+  --surface-hatch: rgba(251, 244, 230, 0.16);
+  --surface-sheen: rgba(255, 236, 190, 0.32);
+  --surface-stripes: rgba(255, 236, 190, 0.16);
+  /* Bottom inner shade of a surface fill. */
+  --surface-shade: rgba(0, 0, 0, 0.3);
+  /* The accent bar on surface tiles (lantern in dark, ink in light) and its tip. */
+  --surface-accent: #ffd27a;
+  --surface-accent-tip: #fbf4e6;
+  /* Hard emboss under display text: on chrome labels / on readout numbers. */
+  --surface-emboss: 0 3px 0 rgba(0, 0, 0, 0.35);
+  --text-emboss: 0 2px 0 #0b0604;
+  /* Frosted HUD glass */
+  --panel-glass: rgba(29, 18, 13, 0.78);
+  --panel-glass-soft: rgba(29, 18, 13, 0.55);
+  --panel-sheen: rgba(255, 236, 190, 0.07);
+  --panel-line: rgba(251, 244, 230, 0.18);
+  --panel-line-strong: rgba(251, 244, 230, 0.22);
+  /* Ghost button fill (see-through chrome). */
+  --ghost-fill: rgba(29, 18, 13, 0.35);
+  /* Thin light ring around medals / switches / avatars. */
+  --halo: rgba(251, 244, 230, 0.25);
+  /* Bezel around menu panels and sheets. */
+  --bezel:
+    repeating-linear-gradient(-45deg, rgba(255, 210, 122, 0.08) 0 4px, transparent 4px 12px),
+    linear-gradient(180deg, #3d2920, #1d120d);
+  /* Top bar fades over the stage (fixed), the phone version, and the solid fallback bar. */
+  --bar-fade: linear-gradient(180deg, rgba(11, 6, 4, 0.88) 0%, rgba(11, 6, 4, 0.6) 55%, rgba(11, 6, 4, 0) 100%);
+  --bar-fade-strong: linear-gradient(180deg, rgba(11, 6, 4, 0.96) 0%, rgba(11, 6, 4, 0.9) 82%, rgba(11, 6, 4, 0) 100%);
+  --bar-solid: linear-gradient(180deg, #120a07, rgba(18, 10, 7, 0.92));
+  /* Dim behind modals (full / light). */
+  --scrim:
+    radial-gradient(70% 60% at 50% 45%, rgba(29, 18, 13, 0.45), rgba(11, 6, 4, 0.82)),
+    repeating-linear-gradient(-45deg, rgba(251, 244, 230, 0.03) 0 2px, transparent 2px 12px);
+  --scrim-soft: rgba(11, 6, 4, 0.6);
+  /* Dimmed backdrop behind a menu screen's framed panel. */
+  --dim:
+    radial-gradient(70% 60% at 50% 45%, rgba(29, 18, 13, 0.35), rgba(11, 6, 4, 0.75)),
+    repeating-linear-gradient(-45deg, rgba(251, 244, 230, 0.025) 0 2px, transparent 2px 12px);
+  /* Hard drop shadow + darkest outline (storybook ink, both themes); soft ambient shadow colour as an
+     RGB triplet (keep each place's own alpha: rgba(var(--shadow-rgb), 0.5)) or the ready-made one. */
+  --shadow-ink: #0b0604;
+  --shadow-rgb: 0, 0, 0;
+  --shadow-soft: rgba(0, 0, 0, 0.45);
+  /* Alert banner (incoming raid): danger-tinted surface + hairline. */
+  --alert-surface:
+    repeating-linear-gradient(-45deg, rgba(196, 53, 43, 0.18) 0 6px, transparent 6px 14px),
+    linear-gradient(100deg, #3a1410, #1d120d 70%);
+  --alert-line: rgba(255, 180, 170, 0.4);
+  /* The page is dark, so the default ring is paper; paper surfaces set it back to ink. */
+  --focus-ring: var(--ui-paper);
+  /* Default screen backdrop (ScreenFrame): soil, lantern shafts, dust, vignette. */
+  --backdrop:
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 210, 122, 0.16), transparent 55%),
+    linear-gradient(180deg, #23150e 0%, #3a2418 34%, #4a2e1f 62%, #2a190f 100%);
+  --backdrop-strata:
+    radial-gradient(ellipse 60px 14px at 20% 30%, rgba(164, 138, 116, 0.18), transparent 70%) 0 0 / 340px 180px,
+    radial-gradient(ellipse 40px 10px at 70% 70%, rgba(95, 59, 43, 0.6), transparent 70%) 0 0 / 260px 140px,
+    radial-gradient(rgba(251, 244, 230, 0.05) 1.2px, transparent 1.8px) 0 0 / 30px 30px,
+    repeating-linear-gradient(176deg, transparent 0 150px, rgba(0, 0, 0, 0.16) 150px 156px, transparent 156px 230px, rgba(255, 210, 122, 0.035) 230px 234px);
+  /* Light shafts and dust motes (RGB triplets, used with per-layer alpha). */
+  --beam-rgb: 255, 210, 122;
+  --mote-rgb: 255, 236, 190;
+  --vignette: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(8, 4, 2, 0.7) 100%);
+  /* Route shutters. */
+  --shutter:
+    radial-gradient(80% 60% at 50% 50%, rgba(255, 210, 122, 0.12), transparent 70%),
+    linear-gradient(160deg, #2d1c14, #160d09 70%);
+}
+
+:root[data-theme='light'] {
   color-scheme: light;
+  --bg: #f6e7c8;
+  --bg-rgb: 246, 231, 200;
+  /* Daylight from above, a warm soil glow below, ink hatch and paper grain. */
+  --bg-grad:
+    radial-gradient(120% 70% at 50% -12%, rgba(255, 255, 255, 0.8), transparent 62%),
+    radial-gradient(90% 60% at 50% 115%, rgba(154, 102, 68, 0.3), transparent 70%),
+    repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.035) 0 2px, transparent 2px 15px),
+    radial-gradient(rgba(125, 80, 56, 0.12) 1px, transparent 1.6px) 0 0 / 26px 26px,
+    radial-gradient(rgba(125, 80, 56, 0.06) 0.8px, transparent 1.2px) 13px 9px / 9px 11px,
+    linear-gradient(180deg, #fbefd6 0%, #f6e7c8 45%, #efd6a8 100%);
+  --text: #2b1a14;
+  --text-rgb: 43, 26, 20;
+  /* 7.1:1 on --bg, 6:1 on --surface-1. */
+  --text-soft: #5e4637;
+  --text-on-accent: #2b1a14;
+  --text-inverse: #fbf4e6;
+  /* Dark amber gold, deep teal, brick red, leaf green: >= 4.6:1 on every light --bg / glass / surface
+     (worst case: the darkest stop of --surface-tile, #e5c793). */
+  --loot-text: #744c00;
+  --cipher-text: #0d4a43;
+  --bad-text: #9c2219;
+  --good-text: #285e18;
+  --surface-1: #ecd6ab;
+  --surface-2: #f6e6c6;
+  --surface-3: #fffaf0;
+  --surface-grad: linear-gradient(180deg, #fffaf0 0%, #f6e6c6 48%, #e9cf9f 100%);
+  --surface-tile: linear-gradient(160deg, #fdf0d6 0%, #f1dcb2 58%, #e5c793 100%);
+  --surface-socket: radial-gradient(circle at 35% 28%, #fffdf6 0%, #f3e0bb 55%, #e2c48f 100%);
+  --surface-medal: radial-gradient(circle at 35% 30%, #fffdf6, #efd9ae 72%);
+  --surface-edge: #2b1a14;
+  --surface-inset: inset 0 2px 0 rgba(255, 255, 255, 0.85), inset 0 -3px 0 rgba(125, 80, 56, 0.22);
+  --surface-hatch: rgba(43, 26, 20, 0.14);
+  --surface-sheen: rgba(255, 255, 255, 0.75);
+  --surface-stripes: rgba(43, 26, 20, 0.14);
+  --surface-shade: rgba(125, 80, 56, 0.2);
+  --surface-accent: #2b1a14;
+  --surface-accent-tip: #ffd27a;
+  --surface-emboss: 0 2px 0 rgba(255, 255, 255, 0.7);
+  --text-emboss: 0 2px 0 rgba(255, 255, 255, 0.8);
+  --panel-glass: rgba(251, 244, 230, 0.88);
+  --panel-glass-soft: rgba(251, 244, 230, 0.62);
+  --panel-sheen: rgba(255, 255, 255, 0.7);
+  --panel-line: rgba(43, 26, 20, 0.16);
+  --panel-line-strong: rgba(43, 26, 20, 0.24);
+  --ghost-fill: rgba(255, 250, 240, 0.9);
+  --halo: rgba(255, 255, 255, 0.75);
+  /* Caramel wood bezel with an ink hatch. */
+  --bezel:
+    repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.08) 0 4px, transparent 4px 12px),
+    linear-gradient(180deg, #f4dcab, #dcb47a);
+  /* Denser than dark's: soft ink text must hold 4.5:1 even where a dark stage sits behind the bar. */
+  --bar-fade: linear-gradient(180deg, rgba(246, 231, 200, 0.97) 0%, rgba(246, 231, 200, 0.9) 62%, rgba(246, 231, 200, 0) 100%);
+  --bar-fade-strong: linear-gradient(180deg, rgba(246, 231, 200, 0.98) 0%, rgba(246, 231, 200, 0.93) 82%, rgba(246, 231, 200, 0) 100%);
+  --bar-solid: linear-gradient(180deg, #fbf0db, rgba(246, 231, 200, 0.96));
+  --scrim:
+    radial-gradient(70% 60% at 50% 45%, rgba(246, 231, 200, 0.2), rgba(112, 64, 26, 0.56)),
+    repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.04) 0 2px, transparent 2px 12px);
+  --scrim-soft: rgba(74, 46, 31, 0.4);
+  /* Light only: keep the warm page colour under modal scrims (dark keeps each scrim's own desaturation). */
+  --scrim-saturate: 1.1;
+  --dim:
+    radial-gradient(70% 60% at 50% 45%, rgba(246, 231, 200, 0.25), rgba(120, 72, 30, 0.48)),
+    repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.035) 0 2px, transparent 2px 12px);
+  --shadow-ink: #2b1a14;
+  /* Warm brown ambient shadow: the same alphas read as a soft daylight shadow, not soot. */
+  --shadow-rgb: 110, 72, 44;
+  --shadow-soft: rgba(110, 72, 44, 0.3);
+  --alert-surface:
+    repeating-linear-gradient(-45deg, rgba(196, 53, 43, 0.12) 0 6px, transparent 6px 14px),
+    linear-gradient(100deg, #fbd8d0, #fbf4e6 70%);
+  --alert-line: rgba(168, 38, 29, 0.45);
+  --focus-ring: var(--ui-ink);
+  /* Daylight burrow: sky at the top fading into sunlit sand and soil. */
+  --backdrop:
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.85), transparent 55%),
+    linear-gradient(180deg, #fdf3df 0%, #f6e7c8 30%, #efd5a8 64%, #e0bb88 100%);
+  --backdrop-strata:
+    radial-gradient(ellipse 60px 14px at 20% 30%, rgba(154, 102, 68, 0.16), transparent 70%) 0 0 / 340px 180px,
+    radial-gradient(ellipse 40px 10px at 70% 70%, rgba(125, 80, 56, 0.2), transparent 70%) 0 0 / 260px 140px,
+    radial-gradient(rgba(125, 80, 56, 0.1) 1.2px, transparent 1.8px) 0 0 / 30px 30px,
+    repeating-linear-gradient(176deg, transparent 0 150px, rgba(125, 80, 56, 0.08) 150px 156px, transparent 156px 230px, rgba(255, 255, 255, 0.3) 230px 234px);
+  --beam-rgb: 255, 255, 255;
+  --mote-rgb: 255, 252, 240;
+  --vignette: radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(125, 80, 56, 0.3) 100%);
+  --shutter:
+    radial-gradient(80% 60% at 50% 50%, rgba(255, 255, 255, 0.55), transparent 70%),
+    linear-gradient(160deg, #f8e9cb, #e6c99a 70%);
 }
 
 * { box-sizing: border-box; }
 
 html, body { margin: 0; padding: 0; }
 
-/* Mobile-native basics: no grey tap flash, no landscape text inflation. */
-html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Mobile-native basics: no grey tap flash, no landscape text inflation, no pull-to-refresh bounce. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg);
+  overscroll-behavior-y: none;
+}
 
+/* Burrow chrome (lantern light from above in dark, daylight in light), a faint hatch and soil
+   specks, so any area a screen leaves uncovered reads as part of the game, not a blank document. */
 body {
   min-height: 100vh;
   min-height: 100dvh;
-  background:
-    radial-gradient(rgba(125, 80, 56, 0.07) 1px, transparent 1.5px) 0 0 / 22px 22px,
-    radial-gradient(rgba(125, 80, 56, 0.05) 1px, transparent 1.5px) 11px 11px / 22px 22px,
-    var(--ui-paper);
-  color: var(--ui-ink);
+  background: var(--bg-grad);
+  background-attachment: fixed;
+  color: var(--text);
   font-family: var(--font-body), system-ui, sans-serif;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -61,20 +306,24 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 h3 { font-size: 1.2rem; }
 p { margin: 0.4em 0; }
 
+/* Display face (Lilita One): tile labels, big numbers, splash titles. */
+.display { font-family: var(--font-display), var(--font-heading), system-ui, sans-serif; font-weight: 400; letter-spacing: 0.01em; }
+
 a { color: inherit; }
 button { font: inherit; color: inherit; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 code { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 0.88em; overflow-wrap: anywhere; }
 
-/* Focus ring in ink: cipher teal is reserved for encryption visuals (SPEC §7.2). */
-:focus-visible { outline: 3px solid var(--ui-ink); outline-offset: 3px; }
+/* Focus ring: ink on paper, paper on the dark chrome (--focus-ring is set per surface).
+   Cipher teal is reserved for encryption visuals (SPEC §7.2). */
+:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 
 /* "Skip to content": the first tab stop on every page, ink on paper, shown only while focused. */
 .skip-link {
-  position: absolute; z-index: 100; top: 8px; left: 8px;
+  position: fixed; z-index: 1000; top: 8px; left: 8px;
   padding: 10px 18px; min-height: 44px; display: inline-flex; align-items: center;
-  background: var(--ui-paper); color: var(--ui-ink); border: 3px solid var(--outline); border-radius: var(--radius);
-  box-shadow: 0 3px 0 var(--outline); font: 600 1.05rem var(--font-heading), system-ui, sans-serif; text-decoration: none;
-  transform: translateY(calc(-100% - 16px));
+  background: var(--ui-paper); color: var(--ui-ink); border: 3px solid var(--outline); border-radius: 6px 14px 6px 14px;
+  box-shadow: 0 4px 0 var(--outline), 0 0 0 4px var(--glow); font: 600 1.05rem var(--font-heading), system-ui, sans-serif; text-decoration: none;
+  transform: translateY(calc(-100% - 24px));
 }
 .skip-link:focus { transform: none; }
 .skip-link:focus-visible { outline: 3px solid var(--ui-ink); outline-offset: 3px; }
@@ -86,57 +335,133 @@ main:focus { outline: none; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-.wordmark { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ui-ink); text-decoration: none; }
+.wordmark { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: inherit; text-decoration: none; }
 
 main { padding: 16px; max-width: 1280px; margin: 0 auto; }
 
-/* ---------- Phones (< 760 px): the HUD's bottom tab bar (src/ui/hud) sits over the page foot ---------- */
 @media (max-width: 759.98px) {
-  :root { --bottom-nav-h: calc(60px + env(safe-area-inset-bottom, 0px)); }
-  body { padding-bottom: var(--bottom-nav-h); }
   /* iOS zooms into inputs under 16 px. */
   input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: max(16px, 1em); }
 }
-.page { padding: clamp(18px, 3vw, 36px) 16px 72px; }
+
+/* =====================================================================================
+   Legacy page classes, restyled into the HUD language so screens not yet moved onto the kit
+   (src/ui/kit) still look like part of the game: a legacy `.page` becomes a framed paper menu
+   panel floating on the dark chrome.
+   ===================================================================================== */
+.page {
+  --focus-ring: var(--ui-ink);
+  /* Paper in both themes: native controls (radios, checkboxes, scrollbars) render light on it. */
+  color-scheme: light;
+  position: relative;
+  margin: 18px auto 40px;
+  width: min(1280px, calc(100% - 24px));
+  padding: clamp(22px, 3vw, 40px) clamp(14px, 2.4vw, 32px) 56px;
+  color: var(--ui-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent 140px),
+    radial-gradient(rgba(125, 80, 56, 0.07) 1px, transparent 1.5px) 0 0 / 22px 22px,
+    var(--ui-paper);
+  border: 3px solid var(--outline);
+  border-radius: 4px 26px 4px 26px;
+  box-shadow: 0 7px 0 var(--shadow-ink), 0 0 0 7px rgba(var(--text-rgb), 0.06), 0 24px 60px var(--shadow-soft);
+  animation: page-in var(--dur-3) var(--ease-out) backwards;
+}
+/* A lantern-and-hatch header rule across the top of the panel. */
+.page::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 12px;
+  border-radius: 2px 22px 0 0;
+  background:
+    repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.85) 0 6px, transparent 6px 12px),
+    var(--glow);
+  border-bottom: 3px solid var(--outline);
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+}
+@media (max-width: 759.98px) {
+  .page { width: calc(100% - 16px); margin: 10px auto 28px; border-radius: 4px 18px 4px 18px; }
+}
 
 /* ---------- Page heading ---------- */
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; margin-bottom: 18px; }
-.page-head h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); margin: 0; }
-.lede { max-width: 64ch; font-size: 1.05rem; color: var(--ink-soft); }
-.muted { color: var(--ink-soft); font-size: 0.95rem; }
+.page-head h1 {
+  font: 400 clamp(2rem, 4.4vw, 3rem) / 1 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  margin: 0 0 4px;
+}
+.lede { max-width: 64ch; font-size: 1.05rem; color: var(--fg-soft, var(--text-soft)); }
+.muted { color: var(--fg-soft, var(--text-soft)); font-size: 0.95rem; }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons (legacy `.btn`: matches HudButton's ink/paper variants; "ink" is the themed
+   chrome surface, so it turns sand with ink text in light) ---------- */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px;
-  border: 3px solid var(--outline); border-radius: var(--radius); background: var(--ui-ink);
-  font: 600 1rem var(--font-heading), system-ui, sans-serif; color: var(--ui-paper); text-decoration: none;
-  box-shadow: 0 3px 0 var(--outline); cursor: pointer; touch-action: manipulation;
+  --focus-ring: var(--ui-ink);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 22px;
+  border: 3px solid var(--outline); border-radius: 4px 14px 4px 14px;
+  background: var(--surface-grad);
+  font: 600 1.02rem var(--font-heading), system-ui, sans-serif; color: var(--text); text-decoration: none;
+  box-shadow: 0 4px 0 var(--shadow-ink); cursor: pointer; touch-action: manipulation;
   -webkit-tap-highlight-color: transparent; user-select: none;
+  transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), filter var(--dur-2);
 }
-.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--outline); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; transform: none; }
+/* Sheen that sweeps across on hover. */
+.btn::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -20% auto -20% 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-180%) skewX(-20deg);
+  pointer-events: none;
+}
+.btn:active:not(:disabled) { transform: translateY(3px) scale(0.98, 0.96); box-shadow: 0 1px 0 var(--shadow-ink); transition-duration: 70ms; }
+.btn:disabled {
+  cursor: not-allowed; box-shadow: none; transform: none; filter: grayscale(0.85); opacity: 0.6;
+  background-image: repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.12) 0 6px, transparent 6px 12px);
+}
 /* Primary is ink: gold is reserved for the vault, coins and loot (SPEC §7.2). Secondary: paper. */
-.btn.quiet { background: var(--card); color: var(--ui-ink); }
-.btn.small { min-height: 44px; padding: 0 12px; font-size: 0.95rem; border-width: 2.5px; border-radius: 12px; }
+.btn.quiet { background: linear-gradient(180deg, #fff 0%, var(--card) 60%); color: var(--ui-ink); }
+.btn.quiet::after { background: linear-gradient(90deg, transparent, rgba(255, 210, 122, 0.55), transparent); }
+.btn.small { min-height: 44px; padding: 0 14px; font-size: 0.95rem; border-width: 2.5px; border-radius: 3px 11px 3px 11px; }
 @media (hover: hover) {
-  .btn:hover:not(:disabled) { background: #3d2820; }
-  .btn.quiet:hover:not(:disabled) { background: #fff1d6; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 0 var(--shadow-ink), 0 0 0 3px var(--glow); }
+  .btn:hover:not(:disabled)::after { transform: translateX(330%) skewX(-20deg); transition: transform 650ms var(--ease-out); }
+  .btn:active:not(:disabled) { transform: translateY(3px) scale(0.98, 0.96); box-shadow: 0 1px 0 var(--shadow-ink), 0 0 0 3px var(--glow); }
 }
+.btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 4px 0 var(--shadow-ink), 0 0 0 3px var(--glow); }
+/* On the page chrome the ring follows the theme (paper in dark, ink in light). */
+.on-dark .btn, .btn.on-dark { --focus-ring: var(--text); }
 
 /* ---------- Cards and badges ---------- */
 .card {
-  background: var(--card);
+  --focus-ring: var(--ui-ink);
+  color-scheme: light;
+  --fg-soft: var(--ink-soft);
+  position: relative;
+  color: var(--ui-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.65), transparent 60px),
+    var(--card);
   border: 3px solid var(--outline);
-  border-radius: var(--radius-lg);
+  border-radius: 4px 18px 4px 18px;
   padding: 16px 18px;
-  box-shadow: 0 4px 0 var(--outline);
+  box-shadow: 0 5px 0 var(--outline);
 }
 .badge {
   display: inline-flex; align-items: center; gap: 5px; padding: 1px 10px;
-  border: 2px solid var(--outline); border-radius: 999px; background: var(--sky);
-  font-size: 0.8rem; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap;
+  border: 2px solid var(--outline); border-radius: 3px 10px 3px 10px; background: var(--sky); color: var(--ui-ink);
+  font: 600 0.8rem/1.5 var(--font-heading), system-ui, sans-serif; letter-spacing: 0.03em; white-space: nowrap;
+  box-shadow: 0 2px 0 var(--outline);
 }
-.badge.enc { background: var(--cipher-wash); border-color: var(--cipher-deep); color: var(--cipher-ink); }
+.badge.enc { background: var(--cipher-wash); border-color: var(--cipher-deep); color: var(--cipher-ink); box-shadow: 0 2px 0 var(--cipher-deep); }
 .badge.pub { background: var(--card); }
 .badge.two { background: var(--mouse-fur); border-style: dashed; }
 
@@ -146,9 +471,10 @@ main { padding: 16px; max-width: 1280px; margin: 0 auto; }
   width: 100%;
   height: min(70vh, 640px);
   border: 3px solid var(--outline);
-  border-radius: var(--radius);
+  border-radius: 4px 18px 4px 18px;
   overflow: hidden;
   background: var(--soil1);
+  box-shadow: 0 5px 0 var(--shadow-ink), 0 0 0 5px rgba(var(--text-rgb), 0.06);
 }
 .stage canvas { display: block; }
 .stage-loading { display: grid; place-items: center; height: 100%; color: var(--ui-paper); font-weight: 700; }
@@ -160,9 +486,18 @@ main { padding: 16px; max-width: 1280px; margin: 0 auto; }
 :root[data-motion='reduce'] *, :root[data-motion='reduce'] *::before, :root[data-motion='reduce'] *::after {
   animation: none !important; transition: none !important;
 }
+/* Theme switch (src/ui/kit/theme.ts): the new theme grows out of the clicked control as a circle
+   (the clip-path animation is driven from JS); the old snapshot just stays put underneath. */
+:root[data-theme-switch]::view-transition-old(root),
+:root[data-theme-switch]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root[data-theme-switch]::view-transition-new(root) { z-index: 2; }
+:root[data-theme-switch]::view-transition-old(root) { z-index: 1; }
 
-/* ---------- /dev/gallery ---------- */
-.gallery-main { max-width: none; }
+/* Low power (SPEC §11): no backdrop blur anywhere. */
+:root[data-power='low'] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* ---------- /dev/gallery (dev only: a plain paper workbench) ---------- */
+.gallery-main { --focus-ring: var(--ui-ink); max-width: none; background: var(--ui-paper); color: var(--ui-ink); min-height: 100dvh; }
 .gallery-toolbar {
   position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
   padding: 8px 12px; margin: -16px -16px 16px; background: var(--ui-paper); border-bottom: 2px solid var(--outline);

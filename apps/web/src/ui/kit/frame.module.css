@@ -1,0 +1,136 @@
+/* ScreenFrame: full-viewport screen = fixed backdrop + HUD layer (immersive) or framed menu panel. */
+.frame { position: relative; min-height: 100vh; min-height: 100dvh; overflow-x: clip; }
+.main {
+  position: relative;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+
+/* Immersive HUD layer: lets the pointer through to the stage except on its own children. */
+.layer {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(var(--hud-top-h) + 8px) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.layer > * { pointer-events: auto; }
+
+/* ---------- default backdrop: soil (dark) or sunlit sand (light), light shafts, drifting dust ---------- */
+.chrome {
+  position: absolute;
+  inset: 0;
+  background: var(--backdrop);
+}
+.strata {
+  position: absolute;
+  inset: 0;
+  background: var(--backdrop-strata);
+}
+.beams {
+  position: absolute;
+  inset: -20% -10%;
+  background:
+    linear-gradient(104deg, transparent 22%, rgba(var(--beam-rgb), 0.09) 30%, transparent 40%),
+    linear-gradient(80deg, transparent 52%, rgba(var(--beam-rgb), 0.07) 60%, transparent 68%),
+    linear-gradient(96deg, transparent 72%, rgba(var(--mote-rgb), 0.05) 77%, transparent 83%);
+  transform-origin: 50% 0;
+  animation: sway 14s ease-in-out infinite alternate;
+}
+@keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg) translateX(2%); } }
+.dust,
+.dust2 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(100% + 240px);
+  background: radial-gradient(rgba(var(--mote-rgb), 0.5) 1.2px, transparent 2px) 0 0 / 180px 240px;
+  opacity: 0.5;
+  animation: drift 26s linear infinite;
+}
+.dust2 {
+  background: radial-gradient(rgba(var(--beam-rgb), 0.45) 1.8px, transparent 2.6px) 60px 40px / 260px 240px;
+  opacity: 0.35;
+  animation-duration: 40s;
+}
+@keyframes drift { to { transform: translateY(-240px); } }
+.vignette { position: absolute; inset: 0; background: var(--vignette); }
+:root[data-power='low'] .dust,
+:root[data-power='low'] .dust2,
+:root[data-power='low'] .beams { display: none; }
+
+/* ---------- menu variant ---------- */
+.dim {
+  position: absolute;
+  inset: 0;
+  background: var(--dim);
+  backdrop-filter: blur(7px) saturate(var(--scrim-saturate, 0.85));
+  -webkit-backdrop-filter: blur(7px) saturate(var(--scrim-saturate, 0.85));
+}
+.menuWrap {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  padding: calc(var(--hud-top-h) + 30px) max(14px, env(safe-area-inset-right)) max(36px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+.menuPanel {
+  width: min(1180px, 100%);
+  animation: menu-in var(--dur-4) var(--ease-spring) backwards 60ms;
+}
+@keyframes menu-in { from { opacity: 0; transform: translateY(46px) scale(0.92); } }
+.menuTabs { position: relative; z-index: 1; margin: 0 26px -3px; }
+.menuFrame {
+  position: relative;
+  padding: 10px;
+  border-radius: 6px 28px 6px 28px;
+  background: var(--bezel);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 10px 0 var(--shadow-ink), 0 34px 80px rgba(var(--shadow-rgb), 0.6);
+}
+/* Corner rivets. */
+.menuFrame::before,
+.menuFrame::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 0 1.5px var(--shadow-ink);
+}
+.menuFrame::before { left: 14px; }
+.menuFrame::after { right: 40px; }
+.menuClose { position: absolute; top: -20px; right: -16px; z-index: 3; }
+.menuBody {
+  --focus-ring: var(--ui-ink);
+  color-scheme: light;
+  --fg-soft: var(--ink-soft);
+  position: relative;
+  min-height: 240px;
+  padding: clamp(18px, 2.6vw, 32px);
+  border: 3px solid var(--shadow-ink);
+  border-radius: 3px 20px 3px 20px;
+  color: var(--ui-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 100px),
+    radial-gradient(rgba(125, 80, 56, 0.07) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    var(--ui-paper);
+}
+@media (min-width: 760px) and (max-height: 960px) {
+  .menuWrap { padding-top: calc(var(--hud-top-h) + 14px); }
+  .menuBody { padding-top: 22px; }
+}
+@media (max-width: 759.98px) {
+  .menuWrap { padding: calc(var(--hud-top-h) + 22px) 6px 24px; }
+  .menuFrame { padding: 6px; border-radius: 4px 20px 4px 20px; }
+  .menuClose { right: -4px; top: -18px; }
+  .menuBody { padding: 16px 12px 20px; }
+  .menuTabs { margin: 0 10px -3px; }
+}

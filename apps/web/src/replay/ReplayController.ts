@@ -39,6 +39,12 @@ export class ReplayController {
   /** Hit-stop in progress: the timeline is held but the replay still counts as playing. */
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
   private opts: ControllerOptions;
+  /**
+   * Set by destroy(). GSAP still renders a killed timeline when it is seeked, and the stage
+   * destroys the mice the timeline targets, so every control is a no-op afterwards. A page can
+   * still hold this controller for a render after a rebuild (resize) replaced it.
+   */
+  private destroyed = false;
 
   constructor(
     readonly timeline: gsap.core.Timeline,
@@ -90,7 +96,7 @@ export class ReplayController {
   }
 
   play(): void {
-    if (this.holdTimer !== null) return;
+    if (this.destroyed || this.holdTimer !== null) return;
     if (this.done) {
       this.restart();
       return;
@@ -100,6 +106,7 @@ export class ReplayController {
   }
 
   pause(): void {
+    if (this.destroyed) return;
     this.endHold(false);
     this.timeline.pause();
     this.emit('change');
@@ -116,7 +123,7 @@ export class ReplayController {
    * the pause is added in real time. Ignored while seeking or paused.
    */
   hitStop(seconds: number): void {
-    if (this.seeking || seconds <= 0 || this.holdTimer !== null) return;
+    if (this.destroyed || this.seeking || seconds <= 0 || this.holdTimer !== null) return;
     if (this.timeline.paused() || this.timeline.progress() >= 1) return;
     this.timeline.pause();
     this.opts.onFreeze?.(true);
@@ -125,7 +132,7 @@ export class ReplayController {
 
   /** A sound cue from the timeline. Dropped while seeking or paused (cues at a hit-stop still play). */
   cue(name: SfxName, cue: SoundCue = {}): void {
-    if (this.seeking) return;
+    if (this.destroyed || this.seeking) return;
     if (this.timeline.paused() && this.holdTimer === null) return;
     this.opts.audio?.(name, cue);
   }
@@ -150,6 +157,7 @@ export class ReplayController {
   }
 
   setSpeed(speed: ReplaySpeed): void {
+    if (this.destroyed) return;
     this._speed = speed;
     this.timeline.timeScale(speed);
     this.emit('change');
@@ -160,6 +168,7 @@ export class ReplayController {
    * so the final beat still plays out. From inside the gate, skip goes to the outro.
    */
   skip(): void {
+    if (this.destroyed) return;
     const { labels } = this.plan;
     const t = this.timeline.time();
     const target =
@@ -174,6 +183,7 @@ export class ReplayController {
 
   /** Seek to `time` (s at 1x), firing state events but no cues (resize rebuilds use this). */
   seek(time: number): void {
+    if (this.destroyed) return;
     this.seekQuiet(() => {
       this.timeline.seek(time, false);
     });
@@ -181,6 +191,7 @@ export class ReplayController {
   }
 
   restart(): void {
+    if (this.destroyed) return;
     // restart() suppresses events on the way back, so no beat or cue fires in reverse.
     this.seekQuiet(() => {
       this.timeline.restart();
@@ -197,12 +208,20 @@ export class ReplayController {
 
   /** Called by the compiled timeline at each beat start. */
   emitBeat(index: number): void {
+    if (this.destroyed) return;
     const beat = this.plan.beats[index];
     if (!beat) return;
     for (const fn of this.listeners.beat) fn(beat, index);
   }
 
+  /** True once destroy() ran; the page should drop this controller. */
+  get isDestroyed(): boolean {
+    return this.destroyed;
+  }
+
   destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
     this.endHold(false);
     this.timeline.kill();
     for (const set of Object.values(this.listeners)) set.clear();

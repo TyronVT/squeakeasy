@@ -113,8 +113,15 @@ test('home: hero, loop ring with the phase highlighted, keyboard links', async (
   const problems = collectConsole(page);
   await open(page);
   await expect(page).toHaveTitle('Squeakeasy');
-  await expect(page.getByRole('heading', { name: 'One raid is one transaction' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Why only FHE' })).toBeVisible();
+  // The explainer lives in the "How it works" menu sheet (docs/ui-revision.md: menus are overlays).
+  await page.getByTestId('home-how').click();
+  const how = page.getByRole('dialog', { name: 'How it works' });
+  await how.getByRole('tab', { name: 'One raid = one tx' }).click();
+  await expect(how.getByRole('heading', { name: 'One raid is one transaction' })).toBeVisible();
+  await how.getByRole('tab', { name: 'Why FHE' }).click();
+  await expect(how.getByRole('heading', { name: 'Why only FHE' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(how).toBeHidden();
   const rig = page.getByRole('link', { name: /^Rig burrow.*step 1 of 6, you are here/ });
   await expect(rig).toHaveAttribute('aria-current', 'step');
   await expect(page.getByRole('link', { name: 'Start: rig your burrow' })).toHaveAttribute('href', '/burrow');
@@ -138,7 +145,8 @@ test('chain log lists calls with teal handle chips', async ({ page }) => {
   await expect(page.getByTestId('builder')).toContainText('Building');
   await page.getByRole('button', { name: 'Sleep 8h' }).click();
   await expect(page.getByTestId('raid-notice')).toBeVisible();
-  await page.getByRole('link', { name: 'Chain log' }).click();
+  // The top bar's quick nav ("Main"); the menu tabs carry a second "Chain log" link.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Chain log' }).click();
   await expect(page).toHaveURL(/\/log$/);
   await expect(page).toHaveTitle('Squeakeasy · Chain log');
   const table = page.getByTestId('chain-log');

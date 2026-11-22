@@ -38,8 +38,12 @@ test('burrow renders the soil background client-side', async ({ page }) => {
   expect([...problems]).toEqual([]);
 
   // Sample pixels from a screenshot (the WebGL back buffer is cleared after present):
-  // sky near the top, dark bedrock near the bottom.
-  const png = (await canvas.screenshot()).toString('base64');
+  // sky near the top, dark bedrock near the bottom. The HUD layers a vignette and panels over the
+  // stage (docs/ui-revision.md), so hide everything but the canvas for the sample.
+  const onlyCanvas =
+    'body * { visibility: hidden !important; } *::before, *::after { display: none !important; } ' +
+    '[data-testid="pixi-stage"], [data-testid="pixi-stage"] * { visibility: visible !important; }';
+  const png = (await canvas.screenshot({ style: onlyCanvas })).toString('base64');
   const [top, bottom] = await page.evaluate(async (b64: string) => {
     const img = new Image();
     img.src = `data:image/png;base64,${b64}`;

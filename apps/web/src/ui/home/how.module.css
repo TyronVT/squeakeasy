@@ -1,0 +1,53 @@
+/* "How it works" sheet body (paper, ink text). Cards deal in with a short stagger. */
+.pane { display: grid; gap: 14px; animation: pane-in var(--dur-3) var(--ease-out) backwards; }
+@keyframes pane-in { from { opacity: 0; transform: translateX(18px); } }
+
+.h {
+  margin: 0;
+  font: 400 clamp(1.4rem, 3vw, 1.9rem) / 1.05 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+.lede { margin: 0; max-width: 70ch; color: var(--ink-soft); font-weight: 600; }
+
+.card { animation: card-in var(--dur-4) var(--ease-spring) backwards; animation-delay: calc(var(--i, 0) * 60ms + 80ms); }
+@keyframes card-in { 0% { opacity: 0; transform: translateY(18px) rotate(-1.5deg) scale(0.96); } 40% { opacity: 1; } }
+
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.cardTitle { margin: 8px 0 2px; font: 400 1.5rem/1.1 var(--font-display), var(--font-heading), system-ui, sans-serif; }
+
+.seq {
+  list-style: none;
+  padding: 16px 0 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 22px 14px;
+}
+.seqCard { position: relative; display: grid; gap: 8px; align-content: start; justify-items: start; padding-top: 24px; }
+.seqCard b { font: 600 1.05rem/1.25 var(--font-heading), system-ui, sans-serif; }
+.seqNum {
+  position: absolute;
+  top: -16px;
+  left: 14px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--outline);
+  border-radius: 50%;
+  background: var(--ui-ink);
+  color: var(--ui-paper);
+  font: 400 1.05rem var(--font-display), var(--font-heading), sans-serif;
+  box-shadow: 0 3px 0 var(--outline);
+}
+
+.fhe { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px; }
+.fheTitle { font: 600 1.1rem var(--font-heading), system-ui, sans-serif; }
+
+/* Workarounds (kit MenuSheet): the nowrap tab row's min-content width pushes the sheet past a phone
+   screen, and its `max-height: 100%` resolves against an auto row (no cap), so tall content pushed
+   the footer off screen. Let the sheet shrink and cap it to the viewport: the body then scrolls. */
+:global([role='dialog'][data-testid='how-it-works']):has(.pane) {
+  min-width: 0;
+  max-height: calc(100dvh - 32px);
+}

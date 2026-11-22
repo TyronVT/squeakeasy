@@ -1,160 +1,689 @@
-/* Home (SPEC §6): hero, loop ring, checklist, rhythm, one-raid strip, why FHE. */
+/* Home HUD over the splash (docs/ui-revision.md "Home"). The splash keeps its right 45 % and the
+   top/bottom bands calm (src/scene/splash/layout.ts CALM); the HUD lives there. Entrances: tiles fly
+   in from the right (60 ms stagger), the plate from the left, resources from the top, the wordmark
+   drops letter by letter. Idle: tile glints, the RAID halo breathes. Everything animates transform /
+   opacity only; the global reduced-motion switch (globals.css) stills all of it. */
 
-/* ---------- hero ---------- */
-.hero {
-  display: flex;
-  align-items: center;
-  gap: 18px 28px;
-  padding: 8px 0 28px;
-}
-.heroMark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 132px;
-  height: 132px;
-  border: 3px solid var(--outline);
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 120%, var(--soil1) 0 42%, var(--grass) 42% 48%, var(--sky) 48%);
-  box-shadow: 0 4px 0 var(--outline);
-}
-.heroMark svg { transform: translateY(6px); }
-.hero h1 { font-size: clamp(2.4rem, 7vw, 3.8rem); margin: 0; letter-spacing: -0.01em; }
-.tagline { margin: 2px 0 6px; font: 500 clamp(1.15rem, 2.6vw, 1.45rem) var(--font-heading), system-ui, sans-serif; }
-.heroSub { max-width: 62ch; color: var(--ink-soft); margin: 0; }
-
-/* ---------- loop map ---------- */
-.loopwrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-  gap: 24px 32px;
-  align-items: center;
-}
-.ring { position: relative; aspect-ratio: 720 / 420; }
-.ringSvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-
-.arc { fill: none; stroke: var(--soil2); stroke-width: 3; stroke-dasharray: 2 7; stroke-linecap: round; }
-.mk { fill: var(--soil2); }
-.away { fill: none; stroke: var(--soil2); stroke-width: 3; stroke-dasharray: 2 7; stroke-linecap: round; }
-
-.core rect { fill: var(--soil1); stroke: var(--outline); stroke-width: 3; }
-.coreTitle { text-anchor: middle; fill: var(--ui-paper); font: 600 19px var(--font-heading), system-ui, sans-serif; }
-.coreLine { text-anchor: middle; fill: #fbead3; font: 600 14px var(--font-body), system-ui, sans-serif; }
-
-.node { cursor: pointer; outline: none; }
-.node .pill { fill: var(--card); stroke: var(--outline); stroke-width: 3; transition: transform 0.15s; }
-.node .pillShadow { fill: var(--outline); }
-.node .focus { fill: none; stroke: var(--outline); stroke-width: 3; stroke-dasharray: 6 5; opacity: 0; }
-.node:focus-visible .focus { opacity: 1; }
-.nodeTitle { text-anchor: middle; fill: var(--ui-ink); font: 600 17px var(--font-heading), system-ui, sans-serif; pointer-events: none; }
-.nodeSub { text-anchor: middle; fill: var(--ink-soft); font: 600 12.5px var(--font-body), system-ui, sans-serif; pointer-events: none; }
-@media (hover: hover) {
-  .node:hover .pill { fill: #fff1d6; }
-}
-.node[data-on] .pill { fill: var(--grass); stroke-width: 4; }
-.node[data-on] .nodeSub { fill: var(--ui-ink); }
-.here { fill: var(--outline); animation: here 1.4s ease-in-out infinite; }
-@keyframes here { 50% { transform: translateY(-4px); } }
-
-.ringlist { display: none; margin: 8px 0 0; padding-left: 0; list-style: none; counter-reset: step; }
-.ringlist li {
-  counter-increment: step;
-  display: block;
-  padding: 0 0 0 40px;
+/* =================================== FRAME =================================== */
+.home {
+  --focus-ring: var(--text);
+  --cw: clamp(470px, 41vw, 650px);
+  /* Home-only theme knobs (docs/ui-revision.md "Theming"). Dark values are the pre-theming look; the
+     light block below swaps them for the daylight burrow. Everything else uses the global tokens. */
+  --home-bg: #120a07;
+  --grade-rgb: 14, 8, 5;
+  --grade-k: 1;
+  --grade-top: linear-gradient(180deg, rgba(14, 8, 5, 0.6) 0%, transparent 150px);
+  --grade-edge: rgba(8, 4, 2, 0.55);
+  --decor-line: rgba(255, 210, 122, 0.45);
+  --tag-fill: linear-gradient(100deg, rgba(14, 8, 5, 0.92), rgba(29, 18, 13, 0.8));
+  --mission-hatch: rgba(255, 210, 122, 0.06);
+  --mission-fill: linear-gradient(160deg, rgba(48, 32, 24, 0.94), rgba(22, 13, 9, 0.94));
+  --title-emboss: 0 3px 0 rgba(0, 0, 0, 0.45);
+  --track: rgba(0, 0, 0, 0.45);
+  --news-gold: var(--vault-gold);
+  --next-fill: transparent;
+  --next-ink: var(--glow);
+  --next-line: var(--glow);
   position: relative;
-  min-height: 44px;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--home-bg);
 }
-.ringlist li::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  top: 7px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 2.5px solid var(--outline);
-  border-radius: 50%;
-  background: var(--card);
-  font: 600 0.95rem var(--font-heading), sans-serif;
+/* Daylight burrow: paper washes instead of soot, ink linework, light paper panels. */
+:global(:root[data-theme='light']) .home {
+  --home-bg: var(--bg);
+  --grade-rgb: 251, 244, 230;
+  --grade-k: 0.9;
+  --grade-top: linear-gradient(180deg, rgba(251, 244, 230, 0.92) 0%, rgba(251, 244, 230, 0.78) 150px, transparent 220px);
+  --grade-edge: rgba(125, 80, 56, 0.32);
+  --decor-line: rgba(43, 26, 20, 0.55);
+  --tag-fill: linear-gradient(100deg, rgba(255, 250, 240, 0.97), rgba(251, 240, 216, 0.93));
+  --mission-hatch: rgba(43, 26, 20, 0.045);
+  --mission-fill: linear-gradient(160deg, rgba(255, 250, 240, 0.95), rgba(243, 226, 192, 0.95));
+  --title-emboss: var(--surface-emboss);
+  --track: rgba(43, 26, 20, 0.14);
+  --news-gold: var(--loot-text);
+  --next-fill: var(--glow);
+  --next-ink: var(--ui-ink);
+  --next-line: var(--shadow-ink);
 }
-.ringlist li[data-on]::before { background: var(--grass); }
-/* 44 px tall tap targets (SPEC §11), text still on the number's line. */
-.ringlist li a { font-weight: 800; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: 0 -6px; }
-.ringlist .coreItem { padding: 9px 0 0 40px; color: var(--ink-soft); }
-.ringlist .coreItem::before { content: ''; background: var(--soil1); }
-.youAreHere { font-weight: 800; }
+.stage { position: absolute; inset: 0; z-index: 0; }
 
-/* ---------- checklist card ---------- */
-.play { display: grid; gap: 6px; justify-items: start; }
-.play h3 { margin: 0; font-size: 1.4rem; }
-.check { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 2px; width: 100%; }
-.check li { display: flex; gap: 10px; align-items: center; min-height: 36px; font-weight: 700; }
-.ck {
+/* Colour grade over the art: darker right share behind the tiles, a floor shade for the wordmark,
+   a soft top shade for the bars, and a vignette. Static gradients, no blur. */
+.grade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(270deg, rgba(var(--grade-rgb), calc(0.72 * var(--grade-k))) 0%, rgba(var(--grade-rgb), calc(0.42 * var(--grade-k))) calc(var(--cw) * 0.85), transparent calc(var(--cw) + 140px)),
+    linear-gradient(0deg, rgba(var(--grade-rgb), calc(0.85 * var(--grade-k))) 0%, rgba(var(--grade-rgb), calc(0.35 * var(--grade-k))) 140px, transparent 260px),
+    var(--grade-top),
+    radial-gradient(ellipse 120% 100% at 32% 55%, transparent 55%, var(--grade-edge) 100%);
+}
+/* HUD decor: corner brackets and a ticked rail down the tile column's left edge (Arknights linework). */
+.decor { position: absolute; inset: 0; pointer-events: none; }
+.cornerTL,
+.cornerBR {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  border: 0 solid var(--decor-line);
+  animation: decor-in var(--dur-4) var(--ease-out) backwards 500ms;
+}
+.cornerTL { top: 8px; left: 8px; border-top-width: 3px; border-left-width: 3px; }
+.cornerBR { right: 8px; bottom: 8px; border-bottom-width: 3px; border-right-width: 3px; }
+.rail {
+  position: absolute;
+  top: 92px;
+  bottom: 24px;
+  right: calc(var(--cw) + 46px);
+  width: 14px;
+  background:
+    linear-gradient(rgba(var(--text-rgb), 0.22), rgba(var(--text-rgb), 0.22)) 0 0 / 2px 100% no-repeat,
+    repeating-linear-gradient(180deg, rgba(var(--text-rgb), 0.28) 0 2px, transparent 2px 24px) 0 0 / 10px 100% no-repeat;
+  mask-image: linear-gradient(180deg, transparent, #000 15%, #000 85%, transparent);
+  transform-origin: top;
+  animation: rail-in 900ms var(--ease-out) backwards 300ms;
+}
+@keyframes decor-in { from { opacity: 0; transform: scale(1.6); } }
+@keyframes rail-in { from { transform: scaleY(0); } }
+
+/* =================================== HUD GRID =================================== */
+.hud {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--cw);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'side    res'
+    'sys     cluster'
+    'greet   cluster'
+    '.       cluster'
+    'brand   cluster'
+    'news    cluster';
+  gap: 12px 34px;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.hud > * { pointer-events: auto; min-width: 0; }
+
+.sys { grid-area: sys; justify-self: start; align-self: start; }
+/* Resources share row 1 with the player plate but span both columns, pinned right. */
+.res {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  justify-self: end;
+  align-self: start;
+  animation: res-in var(--dur-4) var(--ease-spring) backwards 150ms;
+}
+@keyframes res-in { from { opacity: 0; transform: translateY(-36px); } }
+.side { grid-area: side; justify-self: start; align-self: start; }
+.greetArea { grid-area: greet; align-self: start; }
+.brand { grid-area: brand; align-self: end; justify-self: start; }
+.newsArea { grid-area: news; align-self: end; max-width: 720px; }
+.cluster {
+  grid-area: cluster;
+  grid-row: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  min-height: 0;
+  /* Arknights: the tile wall leans back into the screen. */
+  transform: perspective(1600px) rotateY(-8deg);
+  transform-origin: 100% 50%;
+}
+
+/* =================================== WORDMARK =================================== */
+.wordmark { margin: 0; line-height: 0.9; }
+.word {
+  display: inline-flex;
+  font: 400 clamp(3rem, 5.6vw, 5.4rem) / 0.9 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  color: var(--ui-paper);
+  -webkit-text-stroke: 9px var(--shadow-ink);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 7px 0 var(--shadow-ink)) drop-shadow(0 18px 24px rgba(var(--shadow-rgb), 0.55));
+}
+.letter {
+  display: inline-block;
+  transform: rotate(calc((var(--l) - 4.5) * -0.6deg));
+  animation:
+    letter-drop 700ms var(--ease-spring) backwards,
+    letter-bob 6s ease-in-out infinite;
+  animation-delay: calc(var(--l) * 45ms + 250ms), calc(var(--l) * 110ms + 2.5s);
+}
+/* "easy" in lantern light (not gold: gold is for vault numbers only, SPEC §7.2). */
+.letter:nth-child(n + 7) { color: var(--glow); }
+@keyframes letter-drop {
+  0% { opacity: 0; transform: translateY(-70px) rotate(-14deg) scale(1.3); }
+  45% { opacity: 1; }
+}
+@keyframes letter-bob {
+  0%, 12%, 100% { transform: rotate(calc((var(--l) - 4.5) * -0.6deg)) translateY(0); }
+  6% { transform: rotate(calc((var(--l) - 4.5) * -0.6deg)) translateY(-8px); }
+}
+.tagline {
+  position: relative;
+  display: inline-block;
+  margin: 12px 0 0 6px;
+  padding: 6px 22px 7px 18px;
+  font: 600 clamp(0.95rem, 1.25vw, 1.15rem) / 1.25 var(--font-heading), system-ui, sans-serif;
+  color: var(--text);
+  isolation: isolate;
+  animation: tag-in var(--dur-4) var(--ease-out) backwards 750ms;
+}
+.tagline::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, var(--glow) 0 6px, transparent 6px),
+    var(--tag-fill);
+  border: 2px solid rgba(var(--text-rgb), 0.2);
+  box-shadow: 0 0 0 2.5px var(--shadow-ink), 0 4px 0 2.5px var(--shadow-ink);
+  transform: skewX(-14deg);
+  border-radius: 3px;
+}
+@keyframes tag-in { from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-20px); } to { clip-path: inset(0 0 0 0); } }
+
+/* =================================== GREETING =================================== */
+.greet {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  max-width: 400px;
+  animation: greet-in var(--dur-4) var(--ease-spring) backwards 650ms;
+}
+@keyframes greet-in { from { opacity: 0; transform: translateX(-30px) scale(0.92); } }
+.greetFace {
   flex: none;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 2.5px dashed rgba(43, 26, 20, 0.45);
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: var(--ui-paper);
+  background: var(--surface-medal);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 4px 0 3px var(--shadow-ink), inset 0 0 0 2px rgba(255, 210, 122, 0.5);
+  animation: chief-nod 4.8s ease-in-out infinite 1.5s;
 }
-.check li[data-done] { color: var(--ink-soft); }
-.check li[data-done] > span:last-child { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: rgba(43, 26, 20, 0.4); }
-.check li[data-done] .ck { border: 2.5px solid var(--outline); background: var(--good); animation: tick 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
-@keyframes tick { from { transform: scale(0.4); } }
-.progress { margin: 2px 0 8px; font-weight: 800; color: var(--ink-soft); font-size: 0.92rem; }
-
-/* ---------- rhythm, one raid, why FHE ---------- */
-.grid3 {
+@keyframes chief-nod { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(-9deg) translateY(-2px); } 95% { transform: rotate(6deg); } }
+.bubble {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 16px;
-  margin: 36px 0 12px;
+  gap: 2px;
+  padding: 8px 14px 10px;
+  color: var(--ui-ink);
+  background: var(--ui-paper);
+  border-radius: 4px 16px 16px 16px;
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 5px 0 3px var(--shadow-ink);
 }
-.cardTitle { margin: 8px 0 2px; font-size: 1.35rem; }
-.section { margin-top: 40px; }
+.bubble::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  top: 12px;
+  width: 14px;
+  height: 14px;
+  background: var(--ui-paper);
+  clip-path: polygon(100% 0, 0 30%, 100% 100%);
+  filter: drop-shadow(-3px 0 0 var(--shadow-ink));
+}
+.bubbleWho {
+  font: 400 0.78rem/1.1 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.bubbleText {
+  font: 700 0.95rem/1.35 var(--font-body), system-ui, sans-serif;
+  animation: type-on 1.6s steps(42) backwards 900ms;
+}
+@keyframes type-on { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
-.seq {
+/* =================================== NEWS CRAWL =================================== */
+.news {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  animation: news-in var(--dur-4) var(--ease-out) backwards 900ms;
+}
+@keyframes news-in { from { opacity: 0; transform: translateY(24px); } }
+.newsTag {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: -10px;
+  padding: 0 20px 0 12px;
+  color: var(--ui-ink);
+  background: var(--glow);
+  font: 400 0.95rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+}
+.newsDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ui-ink);
+  animation: blink 1.2s steps(2, jump-none) infinite;
+}
+@keyframes blink { 50% { opacity: 0.2; } }
+.marquee { flex: 1 1 auto; min-width: 0; }
+.newsGold { color: var(--news-gold); }
+
+/* =================================== TILES =================================== */
+.tiles {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'raid   raid'
+    'burrow up'
+    'log    how';
+  gap: 14px 14px;
+}
+.slot { position: relative; display: flex; min-width: 0; --row: 0; translate: calc(var(--row) * -18px) 0; }
+.raidSlot { grid-area: raid; --row: 0; max-height: clamp(160px, 33vh, 300px); align-self: end; }
+.burrowSlot { grid-area: burrow; --row: 1; }
+.upSlot { grid-area: up; --row: 1; }
+.logSlot { grid-area: log; --row: 2; }
+.howSlot { grid-area: how; --row: 2; }
+.slot > .tile { flex: 1 1 auto; }
+
+/* Fly in from the right (the kit's tile-in comes from the left). Opacity lands early so contrast
+   checks never catch a half-faded label. */
+.tiles .tile {
+  animation-name: home-tile-in;
+  animation-duration: 640ms;
+  animation-timing-function: var(--ease-out);
+  animation-delay: calc(var(--i, 0) * 60ms + 120ms);
+}
+@keyframes home-tile-in {
+  0% { opacity: 0; transform: perspective(900px) translateX(120px) rotateY(-24deg) scale(0.96); }
+  35% { opacity: 1; }
+}
+/* RAID: a lantern halo that breathes behind the slab. */
+.raidSlot::before {
+  content: '';
+  position: absolute;
+  inset: -22px -18px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(200, 239, 168, 0.36), rgba(127, 191, 95, 0.14) 60%, transparent);
+  pointer-events: none;
+  animation: halo 2.6s ease-in-out infinite;
+}
+@keyframes halo { 0%, 100% { opacity: 0.45; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
+.raidSlot[data-empty]::before { display: none; }
+
+/* Upgrades' builder progress line inside the tile sub. */
+.buildSub { display: grid; gap: 5px; }
+.buildBar {
+  display: block;
+  width: min(100%, 220px);
+  height: 7px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+}
+.buildBar > span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(-45deg, var(--glow) 0 6px, #ffe3a6 6px 12px);
+  transform-origin: left;
+  transition: transform var(--dur-4) var(--ease-out);
+}
+
+/* Idle glint: a light band sweeps each tile in turn (the kit's play tile has its own). */
+.glint {
+  position: absolute;
+  inset: 3px;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  transition: opacity var(--dur-1);
+}
+.glint::before {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 26%;
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 220, 0.3) 45%, rgba(255, 255, 255, 0.5) 50%, rgba(255, 246, 220, 0.3) 55%, transparent);
+  transform: translateX(-160%) skewX(-20deg);
+  animation: glint 7.5s var(--ease-out) infinite;
+  animation-delay: calc(var(--i, 0) * 1.1s + 2.2s);
+}
+@keyframes glint {
+  0% { transform: translateX(-160%) skewX(-20deg); }
+  14%, 100% { transform: translateX(480%) skewX(-20deg); }
+}
+@media (hover: hover) {
+  .slot:hover .glint { opacity: 0; }
+}
+
+/* Tile sub lines (wrapped so the phone layout can trim them). */
+.subLine { display: block; }
+
+/* =================================== MISSIONS =================================== */
+.missions {
+  --focus-ring: var(--text);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  container-type: inline-size;
+  translate: calc(3 * -18px) 0;
+  animation: home-panel-in 640ms var(--ease-out) backwards 460ms;
+}
+.missions::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(-45deg, var(--mission-hatch) 0 3px, transparent 3px 11px),
+    var(--mission-fill);
+  border: 2px solid rgba(var(--text-rgb), 0.2);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 6px 0 3px var(--shadow-ink), 0 18px 40px rgba(var(--shadow-rgb), 0.45);
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+}
+/* Accent tab on the top edge. */
+.missionsNotch {
+  position: absolute;
+  top: -4px;
+  left: 26px;
+  width: 92px;
+  height: 7px;
+  background: var(--glow);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%);
+}
+@keyframes home-panel-in {
+  0% { opacity: 0; transform: perspective(900px) translateX(120px) rotateY(-24deg); }
+  35% { opacity: 1; }
+}
+.missionsHead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.missionsTitle {
+  margin: 0;
+  font: 400 1.55rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow: var(--title-emboss);
+}
+.missionsCount { font: 400 1.05rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; color: var(--text-soft); }
+.missionsCount b { font-weight: 400; font-size: 1.35rem; color: var(--text); }
+.missionsBar {
+  flex: 1 1 60px;
+  min-width: 50px;
+  height: 10px;
+  overflow: hidden;
+  background: var(--track);
+  border: 2px solid rgba(var(--text-rgb), 0.25);
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+.missionsBar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(180deg, var(--play-light), var(--play) 60%, var(--play-deep));
+  transform-origin: left;
+  transition: transform var(--dur-4) var(--ease-spring);
+}
+.missionCta { margin-left: auto; }
+
+.check {
   list-style: none;
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  gap: 4px 14px;
 }
-.seqCard { position: relative; display: grid; gap: 8px; align-content: start; justify-items: start; padding-top: 22px; }
-.seqCard b { font: 600 1.05rem/1.25 var(--font-heading), system-ui, sans-serif; }
-.seqNum {
-  position: absolute;
-  top: -14px;
-  left: 14px;
+.check li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 26px;
+  font: 700 0.86rem/1.2 var(--font-body), system-ui, sans-serif;
+  color: var(--text);
+}
+.ck {
+  flex: none;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 2.5px solid var(--outline);
+  width: 22px;
+  height: 22px;
+  border: 2px dashed rgba(var(--text-rgb), 0.45);
   border-radius: 50%;
-  background: var(--ui-paper);
-  font: 600 0.95rem var(--font-heading), sans-serif;
+  font: 400 0.72rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  color: var(--text-soft);
+}
+.ckText { min-width: 0; }
+.check li[data-next] .ck { border-style: solid; border-color: var(--next-line); background: var(--next-fill); color: var(--next-ink); animation: next-pulse 1.6s ease-in-out infinite; }
+@keyframes next-pulse { 50% { box-shadow: 0 0 0 4px rgba(255, 210, 122, 0.25); } }
+.check li[data-done] { color: var(--text-soft); }
+.check li[data-done] .ckText { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: rgba(var(--text-rgb), 0.45); }
+.check li[data-done] .ck {
+  border: 2px solid var(--shadow-ink);
+  background: var(--play);
+  color: var(--ui-ink);
+  animation: tick 420ms var(--ease-spring);
+}
+.check li[data-done] .ck svg { width: 14px; height: 14px; }
+@keyframes tick { 0% { transform: scale(0.3) rotate(-40deg); } 60% { transform: scale(1.25); } }
+.progress { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+.stepper { margin-top: 8px; }
+
+/* The raid notice (layout HUD) pins bottom-left over the news crawl: it *is* the news, so the crawl
+   steps aside and the wordmark lifts clear. */
+:global(body:has([data-testid='raid-notice'])) .newsArea { display: none; }
+:global(body:has([data-testid='raid-notice'])) .brand { padding-bottom: 96px; }
+
+/* =================================== NARROWER DESKTOP =================================== */
+/* Below 1280 the resource subtitles go to screen readers so the two top clusters never meet. */
+@media (max-width: 1279.98px) {
+  .res [data-part='sub'] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 1180px) {
+  .home { --cw: clamp(440px, 46vw, 560px); }
+  .greet { max-width: 330px; }
+}
+/* Not tall enough for the full cluster: trim the tile heights before anything collides. */
+@media (min-width: 760px) and (max-height: 860px) {
+  .tiles .tile[data-size='xl'] { --t-h: 158px; --t-label: 2.8rem; --t-count: 4.2rem; --t-pad: 14px 26px 18px; }
+  .tiles .tile[data-size='md'] { --t-h: 94px; --t-label: 1.7rem; --t-pad: 10px 18px 14px; }
+  .tiles .tile[data-size='sm'] { --t-h: 64px; }
+  .greet { display: none; }
+}
+@media (min-width: 760px) and (max-height: 720px) {
+  .tiles .tile[data-size='xl'] { --t-h: 124px; --t-label: 2.3rem; --t-count: 3.3rem; --t-icon: 48px; --t-pad: 10px 22px 14px; }
+  .tiles .tile[data-size='md'] { --t-h: 78px; --t-label: 1.45rem; --t-pad: 8px 16px 10px; }
+  .tiles .tile[data-size='sm'] { --t-h: 58px; --t-label: 1.2rem; }
+  .tiles { gap: 10px; }
+  .cluster { gap: 10px; }
+  .check { gap: 0 12px; }
+  .check li { min-height: 22px; font-size: 0.8rem; }
+  .word { font-size: clamp(2.6rem, 5vw, 4.4rem); }
 }
 
-.fhe {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  gap: 14px;
-  margin-top: 14px;
+/* Tablets: resources get their own row under the system cluster. */
+@media (min-width: 760px) and (max-width: 1099.98px) {
+  .hud {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'sys     sys'
+      'res     res'
+      'side    cluster'
+      '.       cluster'
+      'brand   cluster'
+      'news    cluster';
+  }
+  .side { justify-self: start; }
+  .sys { grid-area: sys; }
+  .res { grid-area: res; justify-self: start; }
+  .cluster { grid-row: 3 / -1; transform: none; }
+  .slot { translate: none; }
+  .missions { translate: none; }
+  .rail { display: none; }
+  .grade {
+    background:
+      linear-gradient(270deg, rgba(var(--grade-rgb), calc(0.75 * var(--grade-k))) 0%, rgba(var(--grade-rgb), calc(0.4 * var(--grade-k))) 50%, transparent 75%),
+      linear-gradient(0deg, rgba(var(--grade-rgb), calc(0.85 * var(--grade-k))) 0%, transparent 240px),
+      linear-gradient(180deg, rgba(var(--grade-rgb), calc(0.7 * var(--grade-k))) 0%, transparent 200px);
+  }
+  .word { font-size: clamp(2.4rem, 6vw, 3.6rem); }
+  .greet { display: none; }
 }
-.fheTitle { font: 600 1.1rem var(--font-heading), system-ui, sans-serif; }
 
-@media (max-width: 900px) {
-  .loopwrap { grid-template-columns: minmax(0, 1fr); }
+/* Landscape phones (wide but short): one compact column on the right, the art on the left. */
+@media (min-width: 760px) and (max-height: 520px) {
+  .hud {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'sys     sys'
+      'res     res'
+      'brand   cluster'
+      'news    cluster';
+    gap: 6px 16px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .sys { grid-area: sys; }
+  .res { grid-area: res; justify-self: end; }
+  .side { display: none; }
+  .cluster { grid-area: cluster; grid-row: 3 / -1; transform: none; gap: 8px; }
+  .slot { translate: none; }
+  .missions { translate: none; }
+  .tiles {
+    flex: none;
+    gap: 8px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      'raid burrow up'
+      'raid log    how';
+  }
+  .raidSlot { max-height: none; align-self: stretch; }
+  .tiles .tile[data-size] { --t-h: 50px; --t-label: 1.1rem; --t-pad: 4px 12px; --t-icon: 26px; --t-count: 1.8rem; --cut: 10px; }
+  .tiles .tile[data-size='xl'] { --t-h: 72px; --t-label: 1.8rem; --t-count: 2.4rem; --t-icon: 36px; }
+  .subLine { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .buildBar { display: none; }
+  .word { font-size: 2.4rem; -webkit-text-stroke-width: 6px; }
+  .tagline { display: none; }
+  .missions { padding: 6px 10px; gap: 0; }
+  .missionsTitle { font-size: 1.1rem; }
+  .check,
+  .missions .stepper { display: none; }
+  .rail,
+  .cornerTL,
+  .cornerBR { display: none; }
 }
-@media (max-width: 560px) {
-  .hero { flex-direction: column; align-items: flex-start; gap: 14px; }
-  .heroMark { width: 96px; height: 96px; }
-  .heroMark svg { width: 68px; height: 68px; }
-  .ring { display: none; }
-  .ringlist { display: block; }
+
+/* =================================== PHONES (< 760 px) =================================== */
+@media (max-width: 759.98px) {
+  .hud {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'side    sys'
+      'res     res'
+      'brand   brand'
+      '.       .'
+      'news    news'
+      'cluster cluster';
+    gap: 8px 8px;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .sys { grid-area: sys; justify-self: end; align-self: center; }
+  .res { grid-area: res; justify-self: stretch; }
+  .res > * { width: 100%; }
+  .side { align-self: center; }
+  .greet { display: none; }
+  .brand { justify-self: center; text-align: center; align-self: start; }
+  .word { font-size: clamp(2.3rem, 12vw, 3.2rem); -webkit-text-stroke-width: 7px; filter: drop-shadow(0 5px 0 var(--shadow-ink)); }
+  .tagline { margin: 8px 0 0; padding: 4px 14px 5px; font-size: 0.86rem; }
+  .newsArea { max-width: none; }
+  .newsTag { font-size: 0.75rem; padding: 0 16px 0 8px; gap: 6px; }
+  .rail { display: none; }
+  .cornerTL,
+  .cornerBR { display: none; }
+  .grade {
+    background:
+      linear-gradient(0deg, rgba(var(--grade-rgb), calc(0.94 * var(--grade-k))) 0%, rgba(var(--grade-rgb), calc(0.8 * var(--grade-k))) 34%, rgba(var(--grade-rgb), calc(0.2 * var(--grade-k))) 52%, transparent 60%),
+      linear-gradient(180deg, rgba(var(--grade-rgb), calc(0.75 * var(--grade-k))) 0%, transparent 30%);
+  }
+
+  .cluster { grid-area: cluster; transform: none; gap: 8px; justify-content: flex-start; }
+  .missions { order: -1; translate: none; padding: 6px 10px 8px; gap: 4px; }
+  .missionsNotch { display: none; }
+  .slot { translate: none; }
+  .tiles {
+    flex: none;
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      'burrow up'
+      'log    how'
+      'raid   raid';
+    gap: 8px;
+  }
+  .tiles .tile[data-size] { --t-h: 60px; --t-label: 1.2rem; --t-pad: 6px 12px 8px; --t-icon: 26px; --cut: 10px; }
+  .tiles .tile[data-size='xl'] { --t-h: 86px; --t-label: 2.4rem; --t-count: 2.6rem; --t-icon: 40px; --t-pad: 8px 18px 10px; --cut: 16px; }
+  .subLine { font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .buildBar { width: 100%; height: 5px; }
+  .tiles .tile { animation-name: home-tile-up; }
+  @keyframes home-tile-up {
+    0% { opacity: 0; transform: translateY(60px) scale(0.92); }
+    35% { opacity: 1; }
+  }
+  .raidSlot::before { inset: -14px -6px; }
+
+  /* Missions collapse to a header + five pips (the labels stay for screen readers). */
+  .missionsTitle { font-size: 1.15rem; }
+  .missionsCount { font-size: 0.9rem; }
+  .missionsCount b { font-size: 1.05rem; }
+  .missionsHead { flex-wrap: nowrap; gap: 8px; }
+  .missionCta { max-width: 56%; }
+  .check { display: flex; gap: 6px; }
+  .check li { min-height: 0; }
+  .ckText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .missionsBar { display: none; }
+  .missions .stepper { display: none; }
+
+  /* A raid notice pins to the bottom on phones: lift the dock clear of it. */
+  :global(body:has([data-testid='raid-notice'])) .hud { padding-bottom: 132px; }
+  :global(body:has([data-testid='raid-notice'])) .brand { padding-bottom: 0; }
+}
+@media (max-width: 380px) {
+  .tiles .tile[data-size]:not([data-size='xl']) { --t-label: 1.08rem; --t-pad: 6px 10px 8px; }
+}
+@media (max-width: 759.98px) and (max-height: 760px) {
+  .word { font-size: clamp(2rem, 10vw, 2.6rem); }
+  .tagline { font-size: 0.8rem; }
+  .tiles .tile[data-size] { --t-h: 54px; }
+  .tiles .tile[data-size='xl'] { --t-h: 76px; }
 }

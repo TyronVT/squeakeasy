@@ -77,13 +77,13 @@ export function LogTabIcon({ size }: { size?: number }) {
   );
 }
 
-/** "More": three dots. */
+/** "More": three dots in currentColor (paper on the ink HUD button). */
 export function MoreIcon({ size = 22 }: { size?: number }) {
   return (
     <Svg size={size}>
-      <circle cx="7" cy="16" r="2.6" fill={INK} stroke="none" />
-      <circle cx="16" cy="16" r="2.6" fill={INK} stroke="none" />
-      <circle cx="25" cy="16" r="2.6" fill={INK} stroke="none" />
+      <circle cx="7" cy="16" r="3" fill="currentColor" stroke="none" />
+      <circle cx="16" cy="16" r="3" fill="currentColor" stroke="none" />
+      <circle cx="25" cy="16" r="3" fill="currentColor" stroke="none" />
     </Svg>
   );
 }

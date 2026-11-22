@@ -122,8 +122,8 @@ test.describe('keyboard only, desktop 1280 x 800', () => {
     expect(await page.evaluate(() => !!document.activeElement?.closest('main'))).toBe(true);
     await expectRing(page, 'first stop in main');
 
-    // ---- Back up into the HUD and open My burrow.
-    await tabTo(page, 'My burrow', byName(/^My burrow/), { back: true });
+    // ---- Open My burrow: on Home every control is a tile inside <main> (RAID first, then My burrow).
+    await tabTo(page, 'My burrow', byName(/^My burrow/));
     await page.screenshot({ path: shot('M7-a11y-focus-nav'), clip: { x: 0, y: 0, width: 1280, height: 160 } });
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/burrow$/);
@@ -229,7 +229,8 @@ test.describe('keyboard only, desktop 1280 x 800', () => {
     await expect(page.getByRole('heading', { name: 'Pick a target' })).toBeFocused();
 
     // ---- Upgrades: start one; focus lands on the builder card.
-    await tabTo(page, 'Upgrades in the nav', byName(/^Upgrades$/), { back: true });
+    // The h1 sits in the top bar's title plate, before the quick nav: Tab forward to it.
+    await tabTo(page, 'Upgrades in the nav', byName(/^Upgrades$/));
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/upgrades$/);
     await tabTo(page, 'an Upgrade button', byName(/^Upgrade$/));

@@ -1,0 +1,102 @@
+/* ResourcePill: icon medallion over a slanted glass pill (Axie / Arknights top bar). */
+.pill {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 16px 4px 8px;
+  color: var(--text);
+}
+/* The slanted plate behind the content. */
+.pill::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0 4px 18px;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, var(--panel-sheen), transparent 60%),
+    var(--panel-glass);
+  border: 2px solid var(--panel-line-strong);
+  box-shadow: 0 0 0 2.5px var(--shadow-ink), 0 4px 0 2.5px var(--shadow-ink);
+  transform: skewX(-14deg);
+  border-radius: 3px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.medal {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--surface-medal);
+  border: 2.5px solid var(--shadow-ink);
+  box-shadow: 0 0 0 2px var(--halo), 0 3px 0 var(--shadow-ink);
+}
+.medal > svg { width: 30px; height: 30px; }
+.body { display: grid; min-width: 0; line-height: 1.1; }
+.line { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.value {
+  display: inline-block;
+  font: 400 1.32rem/1.05 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: var(--text-emboss);
+  transform-origin: 30% 60%;
+}
+/* Gold amounts only (SPEC §7.2): --loot-text is vault light on dark glass (14:1), dark amber on light. */
+.pill[data-tone='gold'] .value { color: var(--loot-text); }
+.pill[data-tone='cipher'] .value { color: var(--cipher-text); }
+.value code { font-size: 0.72rem; text-shadow: none; letter-spacing: 0; }
+.max {
+  font: 600 0.82rem/1 var(--font-heading), system-ui, sans-serif;
+  color: var(--text-soft);
+}
+.sub {
+  font: 600 0.72rem/1.15 var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plus { margin-right: -10px; }
+
+.delta {
+  /* Drops out under the pill (the bar hugs the top edge of the screen, so floating up clipped it). */
+  position: absolute;
+  left: 46px;
+  top: calc(100% - 10px);
+  z-index: 3;
+  padding: 1px 8px 0;
+  font: 400 1.2rem/1.15 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--bad-text);
+  background: rgba(var(--bg-rgb), 0.92);
+  border: 2px solid currentColor;
+  border-radius: 3px 10px 3px 10px;
+  box-shadow: 0 3px 0 var(--shadow-ink), 0 0 14px rgba(var(--shadow-rgb), 0.5);
+  text-shadow: var(--text-emboss);
+  pointer-events: none;
+  animation: delta-drop 1.5s var(--ease-out) forwards;
+}
+.delta[data-up] { color: var(--good-text); }
+.pill[data-tone='gold'] .delta[data-up] { color: var(--loot-text); }
+@keyframes delta-drop {
+  0% { opacity: 0; transform: translateY(-16px) scale(0.5) rotate(-6deg); }
+  16% { opacity: 1; transform: translateY(0) scale(1.18) rotate(2deg); }
+  30% { transform: translateY(2px) scale(1) rotate(0deg); }
+  75% { opacity: 1; transform: translateY(10px); }
+  100% { opacity: 0; transform: translateY(22px); }
+}
+/* The pill itself flashes when its number changes. */
+.pill[data-flash]::before { animation: pill-flash 700ms var(--ease-out); }
+@keyframes pill-flash {
+  0% { box-shadow: 0 0 0 2.5px var(--shadow-ink), 0 4px 0 2.5px var(--shadow-ink), 0 0 0 0 var(--glow); }
+  25% { box-shadow: 0 0 0 2.5px var(--glow), 0 4px 0 2.5px var(--shadow-ink), 0 0 22px 4px rgba(255, 210, 122, 0.55); }
+}

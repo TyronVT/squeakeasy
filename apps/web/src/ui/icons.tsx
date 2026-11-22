@@ -156,6 +156,77 @@ export function EmoteDotsIcon(p: IconProps) {
   );
 }
 
+// ---- HUD glyphs (docs/ui-revision.md): paper "stickers" with the ink outline, so they read on
+// paper, ink and coloured buttons alike. Not in ICONS (the gallery lists the art icons only).
+
+/** Back: a chunky arrow pointing left. */
+export function ArrowBackIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M14.5 5.5 3.5 16l11 10.5v-6.2h8.2c3.3 0 5.8-2.5 5.8-5.8v-1c0-.6-.4-1-1-1H14.5Z" fill={css('uiPaper')} />
+    </Svg>
+  );
+}
+
+/** Plus, for "+" buttons on resource pills. */
+export function PlusIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12.5 4.5h7v8h8v7h-8v8h-7v-8h-8v-7h8Z" fill={css('uiPaper')} />
+    </Svg>
+  );
+}
+
+/** Close: a chunky cross. */
+export function CrossIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="m9 4.5 7 7 7-7 4.5 4.5-7 7 7 7-4.5 4.5-7-7-7 7L4.5 23l7-7-7-7Z" fill={css('uiPaper')} />
+    </Svg>
+  );
+}
+
+/** Play: a rounded triangle. */
+export function PlayIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M9 5.2c0-1.6 1.7-2.5 3-1.7l15.3 10.8c1.2.8 1.2 2.6 0 3.4L12 28.5c-1.3.9-3-.1-3-1.7Z" fill={css('uiPaper')} />
+      <path d="M12.5 9.5v6" stroke={css('eyeWhite')} strokeWidth="2" opacity="0.9" />
+    </Svg>
+  );
+}
+
+/** Sleep: a crescent moon with a little star. */
+export function MoonIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M19.5 4.5A11.5 11.5 0 1 0 27.5 22 9.5 9.5 0 0 1 19.5 4.5Z" fill={css('mouseFur')} />
+      <path d="m25 5.5.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9Z" fill={css('lantern')} strokeWidth="1.4" />
+    </Svg>
+  );
+}
+
+/** Time skip: a clock face with a forward chevron. */
+export function FastForwardIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4 7.5v17l11-8.5Z" fill={css('uiPaper')} />
+      <path d="M15.5 7.5v17l11-8.5Z" fill={css('uiPaper')} />
+    </Svg>
+  );
+}
+
+/** Info: a speech bubble "i", for help / how it works. */
+export function InfoIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="16" cy="16" r="12.5" fill={css('uiPaper')} />
+      <path d="M16 14.5v8" strokeWidth="3.4" />
+      <circle cx="16" cy="9.6" r="2" fill={INK} stroke="none" />
+    </Svg>
+  );
+}
+
 /** DOM UI icons (SPEC §7.4), name → component. */
 export const ICONS: Record<string, (p: IconProps) => ReactElement> = {
   heart: HeartIcon,

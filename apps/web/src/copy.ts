@@ -67,3 +67,35 @@ export const UPGRADES_LEDE =
   'One builder, real timers. The cost comes out of your encrypted balance: the contract publicly decrypts a single “paid” bit, never the balance itself.';
 
 export const LOG_LEDE = 'What a block explorer would show for each call, next to what stays encrypted.';
+
+/* ---------- Home HUD (docs/ui-revision.md: Arknights-style home over the splash) ---------- */
+
+/** The mascot's greeting in the speech bubble next to the player plate; picked by game state. */
+export const HOME_GREETING = {
+  loading: 'Lanterns on. Waking the crew…',
+  fresh: 'Welcome home, boss! The crew dug all night. Rig the burrow before anyone peeks.',
+  raided: (attacker: string) => `Boss! ${attacker} snuck in while you slept. The report is on your desk.`,
+  building: 'Welcome back, boss. The builder is hammering away, mind the dust.',
+  noEnergy: 'Crew is pooped, boss. Energy refills on its own: bank some gold meanwhile.',
+  allDone: 'Every mission done, boss. Now go raid like you mean it.',
+  idle: 'Welcome back, boss. Pickaxes sharp, traps hidden, nobody can see in.',
+} as const;
+
+/** Burrow news ticker: flavour lines between the live ones (never the TAGLINE: it is on screen once). */
+export const HOME_NEWS_FLAVOUR: readonly string[] = [
+  'Every layout is encrypted: not raiders, not the chain, not us.',
+  'Bandit camps re-roll every day with FHE.rand',
+  'One raid is one transaction: route in, loot out',
+];
+
+/** "How it works" overlay menu tabs. */
+export const HOW_TABS = [
+  { id: 'loop', label: 'Loop' },
+  { id: 'rhythm', label: 'Rhythm' },
+  { id: 'tx', label: 'One raid = one tx' },
+  { id: 'fhe', label: 'Why FHE' },
+] as const;
+export type HowTab = (typeof HOW_TABS)[number]['id'];
+
+export const HOME_INTRO =
+  'Hide traps in your burrow, tuck your gold behind the back door, and send your crew to raid rivals while they sleep. Every layout is encrypted, so nobody peeks. Not raiders, not the chain, not us.';

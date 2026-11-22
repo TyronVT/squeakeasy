@@ -1,0 +1,103 @@
+/* MenuSheet: Clash-style framed modal over a dimmed, blurred scrim. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  backdrop-filter: blur(6px) saturate(var(--scrim-saturate, 0.8));
+  -webkit-backdrop-filter: blur(6px) saturate(var(--scrim-saturate, 0.8));
+  animation: scrim-in var(--dur-2) ease-out backwards;
+}
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(980px, 100%);
+  max-height: 100%;
+  outline: none;
+  animation: sheet-in var(--dur-3) var(--ease-spring) backwards;
+}
+.sheet[data-size='md'] { width: min(640px, 100%); }
+.sheet:focus-visible .frame { box-shadow: 0 0 0 3px var(--shadow-ink), 0 0 0 7px var(--glow), 0 10px 0 var(--shadow-ink), 0 30px 80px rgba(var(--shadow-rgb), 0.6); }
+.root[data-state='closing'] .scrim { animation: scrim-out var(--dur-2) ease-in forwards; }
+.root[data-state='closing'] .sheet { animation: sheet-out var(--dur-2) var(--ease-in) forwards; }
+@keyframes scrim-in { from { opacity: 0; } }
+@keyframes scrim-out { to { opacity: 0; } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(40px) scale(0.86) rotate(-1.5deg); } }
+@keyframes sheet-out { to { opacity: 0; transform: translateY(16px) scale(0.94); } }
+
+.tabs { position: relative; z-index: 1; margin: 0 22px -3px; }
+
+/* Bezel: themed frame with a hatch band (ink in dark, caramel in light), paper interior. */
+.frame {
+  --focus-ring: var(--ui-ink);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px;
+  border-radius: 6px 26px 6px 26px;
+  background: var(--bezel);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 10px 0 var(--shadow-ink), 0 30px 80px rgba(var(--shadow-rgb), 0.6);
+}
+.ribbon {
+  position: relative;
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  margin: -30px 0 8px;
+  padding: 8px 44px 10px;
+  color: var(--ui-ink);
+  background: linear-gradient(180deg, #fff6dc, var(--glow));
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+  filter: drop-shadow(0 4px 0 var(--shadow-ink));
+  max-width: calc(100% - 120px);
+}
+.kicker { font: 600 0.75rem/1.1 var(--font-heading), system-ui, sans-serif; letter-spacing: 0.12em; }
+.title {
+  margin: 0;
+  font: 400 clamp(1.4rem, 3vw, 2rem) / 1.05 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+.close { position: absolute; top: -18px; right: -14px; z-index: 2; }
+.body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color-scheme: light;
+  padding: 18px 20px 22px;
+  border: 3px solid var(--shadow-ink);
+  border-radius: 3px 18px 3px 18px;
+  color: var(--ui-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 90px),
+    radial-gradient(rgba(125, 80, 56, 0.07) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    var(--ui-paper);
+}
+.panel:focus-visible { outline: 3px solid var(--ui-ink); outline-offset: 4px; }
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 6px 4px;
+  --focus-ring: var(--text);
+}
+@media (max-width: 759.98px) {
+  .root { place-items: end center; padding-inline: 8px; }
+  .ribbon { padding: 6px 30px 8px; max-width: calc(100% - 80px); }
+  .body { padding: 14px 14px 18px; }
+  .close { right: -6px; }
+  /* The tab row stops short of the red X instead of sliding under it. */
+  .tabs { margin: 0 50px -3px 4px; }
+}
+/* With tabs on the top edge the ribbon sits inside the frame instead of poking out over them. */
+.tabs + .frame .ribbon { margin-top: 2px; }
