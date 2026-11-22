@@ -3,3 +3,8 @@ packages:
   - "apps/*"
 allowBuilds:
   esbuild: true
+minimumReleaseAgeExclude:
+  - viem@2.58.4
+overrides:
+  # One @fhevm/sdk for the web SDK and the Hardhat plugin, so local cleartext proofs verify (M8).
+  '@fhevm/sdk': 0.13.9

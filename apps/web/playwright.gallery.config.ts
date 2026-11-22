@@ -6,7 +6,7 @@ const PORT = 3101;
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: /(gallery|replay|seal)\.spec\.ts/,
+  testMatch: /(gallery|replay|seal|m8-gate)\.spec\.ts/,
   reporter: 'list',
   timeout: 90_000,
   // Dark is the reference look (the theme setting defaults to 'auto'; Playwright's device is light).

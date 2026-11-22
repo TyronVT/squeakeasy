@@ -11,7 +11,7 @@ export const launchOptions = { args: process.platform === 'darwin' ? ['--use-ang
 export default defineConfig({
   testDir: './e2e',
   // gallery + replay specs need `next dev` (their pages 404 in production): see playwright.gallery.config.ts.
-  testIgnore: /(gallery|replay|seal)\.spec\.ts/,
+  testIgnore: /(gallery|replay|seal|m8-gate|m8-chain)\.spec\.ts/,
   fullyParallel: false,
   reporter: 'list',
   // The theme setting defaults to 'auto' and Playwright's emulated device is light by default.

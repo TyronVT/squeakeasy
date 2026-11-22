@@ -1,0 +1,224 @@
+/* Chain gate (M8): full-screen dialog over the blurred game. Same family as MenuSheet: bezel frame,
+   lantern ribbon, paper interior. Sits under toasts (800) so wallet errors still show. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 700;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(40px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--vignette), var(--scrim);
+  backdrop-filter: blur(8px) saturate(var(--scrim-saturate, 0.8));
+  -webkit-backdrop-filter: blur(8px) saturate(var(--scrim-saturate, 0.8));
+  animation: scrim-in var(--dur-3) ease-out backwards;
+}
+/* Low power has no blur (globals.css): make the dim denser so the game behind doesn't compete. */
+:root[data-power='low'] .scrim { background: var(--vignette), var(--scrim), rgba(var(--bg-rgb), 0.55); }
+
+.dialog {
+  position: relative;
+  width: min(520px, 100%);
+  outline: none;
+  animation: gate-in var(--dur-4) var(--ease-spring) backwards;
+}
+.dialog:focus-visible .frame {
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 0 0 7px var(--glow), 0 10px 0 var(--shadow-ink), 0 30px 80px rgba(var(--shadow-rgb), 0.6);
+}
+@keyframes scrim-in { from { opacity: 0; } }
+@keyframes gate-in { from { opacity: 0; transform: translateY(46px) scale(0.86) rotate(-1.5deg); } }
+
+.frame {
+  --focus-ring: var(--ui-ink);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 10px 8px;
+  border-radius: 6px 26px 6px 26px;
+  background: var(--bezel);
+  box-shadow: 0 0 0 3px var(--shadow-ink), 0 10px 0 var(--shadow-ink), 0 30px 80px rgba(var(--shadow-rgb), 0.6);
+}
+.ribbon {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  margin: -34px 0 -14px;
+  padding: 8px 40px 10px;
+  max-width: calc(100% - 24px);
+  color: var(--ui-ink);
+  background: linear-gradient(180deg, #fff6dc, var(--glow));
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+  filter: drop-shadow(0 4px 0 var(--shadow-ink));
+}
+.kicker { font: 600 0.75rem/1.1 var(--font-heading), system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.title {
+  margin: 0;
+  font: 400 clamp(1.35rem, 4.2vw, 1.9rem) / 1.08 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.body {
+  color-scheme: light;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 30px 22px 22px;
+  border: 3px solid var(--shadow-ink);
+  border-radius: 3px 18px 3px 18px;
+  color: var(--ui-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 90px),
+    radial-gradient(rgba(125, 80, 56, 0.07) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    var(--ui-paper);
+  animation: step-in var(--dur-3) var(--ease-out) backwards;
+}
+@keyframes step-in { from { opacity: 0; transform: translateY(10px); } }
+
+.art { display: grid; place-items: center; min-height: 112px; }
+/* A dark tunnel mouth with a lantern rim for the mascot to peek out of. */
+.mouth {
+  display: grid;
+  place-items: end center;
+  width: 128px;
+  height: 104px;
+  padding-bottom: 4px;
+  border: 3px solid var(--shadow-ink);
+  border-bottom-width: 0;
+  border-radius: 64px 64px 10px 10px;
+  background:
+    radial-gradient(60% 50% at 50% 100%, rgba(255, 210, 122, 0.35), transparent 70%),
+    radial-gradient(rgba(251, 244, 230, 0.06) 1px, transparent 1.6px) 0 0 / 14px 14px,
+    linear-gradient(180deg, #3a2418, #1d120d);
+  box-shadow: inset 0 0 0 3px rgba(255, 210, 122, 0.25), 0 5px 0 var(--shadow-ink);
+}
+.mouth svg { animation: peek 2.8s var(--ease-out) infinite; transform-origin: 50% 100%; }
+@keyframes peek {
+  0%, 62%, 100% { transform: translateY(0); }
+  70% { transform: translateY(6px) scaleY(0.96); }
+  80% { transform: translateY(-3px); }
+}
+
+.lede {
+  margin: 0;
+  font: 500 1.02rem/1.45 var(--font-body), system-ui, sans-serif;
+  text-align: center;
+  text-wrap: pretty;
+}
+.hint {
+  margin: -2px 4px 2px;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+.error {
+  margin: 0;
+  padding: 8px 12px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  color: #7a1a12;
+  background: repeating-linear-gradient(-45deg, rgba(196, 53, 43, 0.1) 0 6px, transparent 6px 12px), #fde3dc;
+  border: 2px solid var(--danger);
+  border-radius: 3px 12px 3px 12px;
+  overflow-wrap: anywhere;
+}
+.actions { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+
+.form { display: flex; flex-direction: column; gap: 8px; }
+.wallet {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 4px 6px 4px 12px;
+  font: 600 0.85rem/1.2 var(--font-heading), system-ui, sans-serif;
+  border: 2px solid var(--shadow-ink);
+  border-radius: 999px;
+  background: #fff8e8;
+  box-shadow: 0 3px 0 var(--shadow-ink);
+}
+.walletLabel { color: var(--ink-soft); }
+.wallet code {
+  padding: 2px 8px;
+  font: 700 0.9rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--ui-paper);
+  background: var(--ui-ink);
+  border-radius: 999px;
+}
+.label { font: 600 1rem/1.2 var(--font-heading), system-ui, sans-serif; }
+.inputRow { position: relative; }
+.input {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 64px 10px 14px;
+  font: 600 1.1rem/1.2 var(--font-heading), system-ui, sans-serif;
+  color: var(--ui-ink);
+  background: #fffdf6;
+  border: 3px solid var(--shadow-ink);
+  border-radius: 4px 14px 4px 14px;
+  box-shadow: inset 0 3px 0 rgba(43, 26, 20, 0.12);
+  transition: box-shadow var(--dur-2) var(--ease-out);
+}
+.input::placeholder { color: #8a7262; }
+.input:focus { outline: 3px solid var(--ui-ink); outline-offset: 3px; box-shadow: inset 0 3px 0 rgba(43, 26, 20, 0.12), 0 0 0 6px rgba(255, 210, 122, 0.55); }
+.input[aria-invalid='true'] { border-color: var(--danger); }
+.input[readonly] { background: #f3ead7; }
+.count {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 600 0.8rem/1 var(--font-heading), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+.count[data-over] { color: #9c2219; }
+
+/* Which chain the game is on: a small plate on the bezel under the paper. */
+.chain {
+  --focus-ring: var(--text);
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 4px 12px;
+  font: 600 0.82rem/1.3 var(--font-heading), system-ui, sans-serif;
+  color: var(--ui-paper);
+}
+.chainLabel { color: #d9cbb6; }
+.chainId { color: #d9cbb6; font-weight: 500; }
+.chainDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--play);
+  box-shadow: 0 0 0 2px var(--shadow-ink), 0 0 10px rgba(127, 191, 95, 0.8);
+}
+/* The bezel is caramel in light: ink text on it. */
+:root[data-theme='light'] .chain { color: var(--ui-ink); }
+:root[data-theme='light'] .chainLabel,
+:root[data-theme='light'] .chainId { color: #4a3127; }
+
+@media (max-width: 759.98px) {
+  .root { place-items: end center; padding-inline: 8px; padding-top: max(44px, env(safe-area-inset-top)); }
+  .body { padding: 28px 14px 16px; }
+  .ribbon { padding: 6px 28px 8px; }
+  .art { min-height: 96px; }
+  .mouth { width: 108px; height: 88px; }
+  .mouth svg { width: 70px; height: 70px; }
+  .lede { font-size: 0.96rem; }
+}

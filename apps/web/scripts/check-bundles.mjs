@@ -19,6 +19,9 @@ const LAZY = [
   ['pixi.js', 'PixiJS'],
   ['gsap', 'GreenSock'],
   ['howler', '_howls'],
+  // M8: the chain client loads only in chain mode, and lazily even then.
+  ['viem', 'viem.sh'],
+  ['@zama-fhe/sdk', 'ZamaSDK'],
 ];
 
 const pages = JSON.parse(readFileSync(manifestPath, 'utf8')).pages;
@@ -43,9 +46,9 @@ for (const route of routes) {
 }
 
 console.log('First-load JS per route (gzip, root layout + page chunks):');
-for (const [r, kb, libs] of rows) console.log(`  ${r.padEnd(12)} ${kb.padStart(6)} kB   eager pixi/gsap/howler: ${libs}`);
+for (const [r, kb, libs] of rows) console.log(`  ${r.padEnd(12)} ${kb.padStart(6)} kB   eager pixi/gsap/howler/viem/sdk: ${libs}`);
 if (failed) {
-  console.error('check-bundles: a page loads Pixi, GSAP or howler eagerly (SPEC §11). Import it through next/dynamic.');
+  console.error('check-bundles: a page loads Pixi, GSAP, howler, viem or the Zama SDK eagerly (SPEC §11). Import it through next/dynamic.');
   process.exit(1);
 }
 console.log('check-bundles: ok');

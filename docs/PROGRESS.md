@@ -1,8 +1,8 @@
 # Squeakeasy — Progress
 
-## Status at a glance (2026-11-21)
+## Status at a glance (2026-11-22)
 
-**M0–M7 are done. The game is fully playable in mock mode on desktop and on phones. Next is M8 (chain integration), which is waiting on inputs from the contract dev.**
+**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. Next: deploy to Sepolia (needs your funded wallets), then the Dec 10 freeze and the demo.**
 
 | # | Milestone | Status |
 |---|---|---|
@@ -13,8 +13,9 @@
 | M4 | Juice + FHE visuals + audio | ✅ done |
 | M5 | Game screens on MockGameClient | ✅ done |
 | M6 | Mobile portrait | ✅ done |
-| M7 | A11y + perf pass | ✅ done, awaiting review |
-| M8 | Chain integration (FhevmGameClient on Sepolia) | ⏳ next, blocked on inputs (below) |
+| M7 | A11y + perf pass | ✅ done |
+| — | UI revision ("Burrow Ops" HUD, light mode) | ✅ done (PR #1) |
+| M8 | Chain integration (contract + FhevmGameClient) | ✅ done on a local FHEVM chain, awaiting review; the Sepolia deploy is waiting on wallets |
 | — | Feature freeze, Dec 10 | |
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
@@ -35,21 +36,19 @@
 
 ## Next steps
 
-### 1. M8: chain integration (needs inputs first)
-**Needed from the contract dev or you before coding:**
-1. **Contract surface:** the contract names (the spec guesses `SqueakeasyGame` / `SqueakeasyLeague`), the ABI, a Sepolia address or a local deploy script, and the events and handles each call returns (§12).
-2. **The privacy rule (must-have):** the raider decrypts the **HP trajectory** (`hpAfter[]`) and loot, **not** per-fork trap booleans. `concept.md`'s sketch allows per-fork `ebool` outcomes, which §12 forbids, so the contract needs to change to match.
-3. **Zama client SDK:** the current package names for the relayer / React SDK (the old relayer SDK is deprecated) and the FHEVM version the contract targets.
-4. **Two test wallets with Sepolia ETH** (raiding a second wallet's burrow is in the M8 acceptance).
-
-**Plan once those arrive:**
-1. Wallet connect (wagmi/viem) and the SDK.
-2. Add `FhevmGameClient` behind the existing `GameClient` interface, selected by `NEXT_PUBLIC_CHAIN_MODE=fhevm`.
-3. Map `RaidStage` to the real phases: encrypting → submitted → computing → decrypting.
-4. Fill the chain log from real handles.
-5. The replay always starts from a fully decrypted `RaidOutcome`.
-
-**Can start now, without the contract:** research the SDK and build the wallet + encryption plumbing.
+### 1. Deploy to Sepolia (M8's last step, needs you)
+Everything is ready: see `docs/CHAIN.md`.
+1. **Fund two Sepolia wallets.** One deploys and plays; the second raids the first, which is the M8 acceptance test.
+2. **Deploy:**
+   ```
+   SEPOLIA_RPC_URL=… SEPOLIA_PRIVATE_KEY=… pnpm --filter @squeakeasy/contracts deploy:sepolia
+   ```
+   This writes `packages/contracts/deployments/11155111.json`.
+3. **Run the web app** with:
+   - `NEXT_PUBLIC_CHAIN_MODE=fhevm`, `NEXT_PUBLIC_CHAIN_ID=11155111`;
+   - `NEXT_PUBLIC_GAME_ADDRESS` and `NEXT_PUBLIC_GAME_DEPLOY_BLOCK` from that file;
+   - optionally `ZAMA_RELAYER_API_KEY`, server-side.
+4. **Play the loop with both wallets:** seal, bank, raid a camp, then wallet B raids wallet A, and A watches the defense replay. Record it for the demo.
 
 ### 2. Decisions waiting on you
 1. **Defender replay doors (M5):** show the defender's real vault on its lane only, or keep a closed door on all four lanes as now?
@@ -68,6 +67,82 @@
 - A demo video: open on the seal animation (`/dev/seal`, or Encrypt & seal on `/burrow`), then a real raid and replay, then a raided-while-asleep report.
 
 ---
+
+## M8 Chain integration — done on a local FHEVM chain (2026-11-22), awaiting review
+
+Branch `feat/m8-chain`. There was no contract in the repo and no contract dev, so (your call) I wrote it. Raiders decrypt only the HP trajectory (SPEC §12). Everything is tested locally first; deploying to Sepolia is left for you to run with your own wallets, so no keys ever touch this session.
+
+### Done
+- **`packages/contracts` (Hardhat 3 + `@fhevm/hardhat-plugin-v3` 0.13.1, `@fhevm/solidity` 0.13.4):** `SqueakeasyGame.sol` is one contract for the whole game.
+  - **Burrow:**
+    - `register` (pantry 600, vault 400, 4 random auto-fill layouts the owner can read).
+    - `rig` (a layout packed into a `euint16`, a fresh handle on every re-rig; the 50 re-rig fee is clamped with `FHE.min`, because the transaction can't revert on a secret).
+    - `bank` (an encrypted amount clamped to the balance and the pantry cap).
+  - **Raids:** `raid` and `raidCamp` are one constant-cost transaction each.
+    - The route is `xor`ed with the defending layout, then a fixed 6-fork loop runs with saturating HP and 1/8 of the pantry per fork survived. The vault pays half, and only through the back-door lane.
+    - Stars are computed with `select`s.
+    - The raider and defender can decrypt `hpAfter[6]`, the loot, `vaulted` and the route.
+    - **No per-fork trap booleans exist at all.**
+    - The defending layout is stored per raid for the defender only, never the raider.
+    - Stars are `makePubliclyDecryptable`. `settle(raidId, cleartexts, kmsProof)` checks the proof with `FHE.checkSignatures` and moves trophies once.
+    - Raids also handle the shutters (shield), deck rotation, energy (lazy regen), and spill: the pantry fills up to its cap and the rest goes to the vault.
+  - **Bandit camps:** `refreshCamps` draws three per day with `FHE.randEuint16`/`randEuint32`. Each can be raided once per day per player.
+  - **Upgrades take two transactions:** `startUpgrade` debits the encrypted balance under `select`, and `confirmUpgrade` submits the publicly decrypted "paid" bit with its KMS proof. Production, energy and builds settle lazily, with no keeper transactions.
+  - **Constructor `secondsPerMinute`** sets the game clock: 60 on a live chain, 6 locally for demos, 1 in tests.
+- **Contract tests** (10), run on the plugin's cleartext FHEVM stack:
+  - Rules parity with `packages/rules` `resolveRaid` on 16 random raids, with exact balance accounting.
+  - The privacy model through the ACL: a third party can read nothing, the raider can't read the defender's layouts or balances, only the stars are public, and the HP is not.
+  - Forged settle proofs are rejected.
+  - Shutters, energy, camps, upgrades (paid and unpaid) and the fourth slot.
+  - **One raid costs 4.88M HCU with a 2.2M depth**, under the 20M/5M caps.
+- **`FhevmGameClient` (`apps/web/src/client/chain/`):** the same `GameClient` interface on chain (viem + `@zama-fhe/sdk` 3.8.0).
+  - It encrypts inputs, sends transactions with simulate-first so reverts come back as player-facing messages, user-decrypts what the ACL allows, and maps everything onto the mock's types, so the UI is unchanged.
+  - Raids follow the real `RaidStage` phases (encrypting → submitted → computing → decrypting), then settle the stars.
+  - The defense report decrypts as the defender, and intel comes from your own past raids.
+  - The chain log is built from contract events with real handles.
+  - The clock counts from the deployment (Day 1 · 08:00).
+  - **Local chain only:** `+1h` and `Sleep 8h` via `evm_increaseTime`, and dev rivals (Hardhat test accounts) that really raid you on chain.
+  - It loads lazily (`lazy.ts`), so mock mode ships no viem or SDK. `check:bundles` now guards viem and `@zama-fhe/sdk` too.
+- **Chain gate, by an agent:** a full-screen dialog for connect (browser wallet, or the local dev wallet) → wrong network → "Name your burrow" → error. Also:
+  - a HUD wallet chip, and Disconnect in Settings;
+  - time controls and "Simulate incoming raid" shown by client capability, so not on Sepolia;
+  - the dev bench `/dev/chain-gate`.
+- **Sepolia relayer proxy** `app/api/relayer/[chainId]/[[...path]]`:
+  - It forwards to `https://relayer.testnet.zama.org` and adds `x-api-key` from server-side `ZAMA_RELAYER_API_KEY` when set (the testnet relayer also answers without one).
+  - It allow-lists headers, and refuses cross-site requests and unknown chains.
+  - On Sepolia the SDK encrypts single-threaded unless the page is cross-origin isolated.
+- **Docs:** `docs/CHAIN.md` (local and Sepolia runbook) and `apps/web/.env.example`. `.gitignore` now covers `.env*` (except the example).
+
+### Gotchas found (worth knowing)
+- **`@zama-fhe/sdk` 3.8.0 pulls `@fhevm/sdk` 0.13.2, while the Hardhat 3 plugin uses 0.13.9.** `pnpm-workspace.yaml` now overrides it to one version.
+- **The SDK's `hardhat` chain preset targets the old mock stack's EIP-712 domain** (gateway `10901`). The Hardhat 3 plugin's cleartext stack signs for gateway `100733346448153`, so every input proof failed its signer check. `chain/config.ts` overrides the domain (`CLEARTEXT_GATEWAY`).
+- **User decryption needs the contract on the ACL too** (`allowThis`), not only the user.
+- **viem caches the block number for ~4 s,** which made the event sync miss a fresh transaction. Fixed with `cacheTime: 0`.
+- **Parallel refreshes fetched the same log range twice.** The sync is now serialised and deduped.
+
+### Tests
+- **Contracts:** 10 tests (`pnpm --filter @squeakeasy/contracts test`).
+- **Vitest:** 27 rules tests and 323 web tests (including the relayer proxy mapping).
+  - `FhevmGameClient.it.test.ts` runs the whole loop through the real client on a local node (`CHAIN_IT=1`, about 1 s). It is skipped by default.
+- **`e2e/m8-chain.spec.ts` (`playwright.chain.config.ts`)** runs in a real browser on the local chain: deploy fresh, connect the dev wallet, register, seal, bank, raid a camp, replay, upgrade (2 tx + KMS proof), Sleep 8h → raided by a dev rival on chain, report, checklist 5/5, log with `register`/`rig`/`bank`/`raidCamp`/`startUpgrade`/`confirmUpgrade`/`settle`, and a reload reconnects. Passes in 21 s with no console errors.
+- **`e2e/m8-gate.spec.ts`:** 18 tests for each gate state on desktop and phone, axe-clean, focus trap, and mock mode not gated.
+- **Mock suites still pass:**
+  - production: 49 tests, including the frame budgets;
+  - dev: 21 tests, plus the 18 gate tests.
+- **Bundles:** `pnpm build` passes. `check:bundles` reports no eager Pixi, GSAP, howler, viem or SDK. First load (gzip) runs from 148.5 kB (`/burrow`) to 160.5 kB (`/raid`).
+
+### Screenshots
+- `docs/shots/M8-chain-connect.png`, `M8-chain-replay.png`, `M8-chain-log.png`
+- `M8-gate-*.png`
+
+### How it was built
+I checked the current Zama packages on the registry (the old relayer SDK is deprecated in favour of `@zama-fhe/sdk`) and read their types. Then I wrote the contract and its tests, the client, and the local-chain e2e. One subagent built the gate UI, the relayer proxy and the docs in parallel.
+
+### Open questions (M8)
+1. **Sepolia isn't deployed yet.** It needs your funded wallets (see Next steps 1). The code path differs from local only in the relayer (`web()` through our proxy) and the absence of time travel.
+2. **Real game time on chain.** On a live chain time only moves on its own. `secondsPerMinute = 60` makes a day 24 real hours; for a live demo, deploy with `SECONDS_PER_MINUTE=6` (10× faster).
+3. **Trophy band.** It isn't enforced on chain (the UI lists everyone); it's easy to add if you want it.
+4. **Two-transaction flows.** A raid now also sends `settle` (trophies), and an upgrade sends `startUpgrade` then `confirmUpgrade`. That's 2 wallet prompts each in a browser wallet.
 
 ## UI revision (feat/hud-ui-revision) — done (2026-11-21), awaiting review
 

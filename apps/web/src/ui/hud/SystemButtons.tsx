@@ -1,12 +1,14 @@
 'use client';
-// System cluster (SPEC §6 HUD): clock + shutters plate, +1h / Sleep 8h (mock only), the chain
+// System cluster (SPEC §6 HUD): clock + shutters plate, +1h / Sleep 8h (when the client can skip
+// time: the mock and the local chain, not Sepolia), the wallet chip (chain mode), the chain
 // observer switch and Settings. One DOM tree for every width: on desktop/tablet the "More" sheet is
 // `display: contents` and its pieces sit in a row; on phones (< 760 px) only the More button shows
 // and the pieces live in the "Your burrow" dialog it opens.
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { chainMode, clockLabel, durationLabel } from '@/client';
+import { clockLabel, durationLabel } from '@/client';
 import { useGame } from '@/store/useGame';
+import { useClientCap } from '@/ui/chain/useClientCap';
 import { FastForwardIcon, MoonIcon, PadlockIcon, CrossIcon } from '@/ui/icons';
 import { ClockIcon, ShuttersIcon, goldNum, refocusAfter } from '@/ui/common';
 import { Badge } from '@/ui/kit/Badge';
@@ -17,6 +19,7 @@ import { pressFeedback } from '@/ui/kit/feedback';
 import { Settings } from './Settings';
 import { MoreIcon } from './tabIcons';
 import { useHudState, usePhone } from './useHudState';
+import { WalletChip } from './WalletChip';
 import styles from './hud.module.css';
 
 export interface SystemButtonsProps {
@@ -59,7 +62,9 @@ function TimeSkip(): ReactElement | null {
   const s = useHudState();
   const busy = useGame((g) => g.busy);
   const [pending, setPending] = useState<'hour' | 'sleep' | null>(null);
-  if (chainMode() !== 'mock') return null;
+  const canAdvance = useClientCap('advanceTime');
+  const canSleep = useClientCap('sleep');
+  if (!canAdvance && !canSleep) return null;
   const run = (kind: 'hour' | 'sleep', el: HTMLElement, work: () => Promise<unknown>) => {
     setPending(kind);
     const p = work();
@@ -67,27 +72,31 @@ function TimeSkip(): ReactElement | null {
     refocusAfter(el, p);
   };
   return (
-    <div className={styles.time} role="group" aria-label="Skip time (mock)">
-      <HudButton
-        size="sm"
-        variant="ink"
-        icon={<FastForwardIcon />}
-        loading={pending === 'hour'}
-        disabled={!s || (busy && pending !== 'hour')}
-        onClick={(e) => run('hour', e.currentTarget, () => useGame.getState().advance(60))}
-      >
-        +1h
-      </HudButton>
-      <HudButton
-        size="sm"
-        variant="ink"
-        icon={<MoonIcon />}
-        loading={pending === 'sleep'}
-        disabled={!s || (busy && pending !== 'sleep')}
-        onClick={(e) => run('sleep', e.currentTarget, () => useGame.getState().sleep())}
-      >
-        Sleep 8h
-      </HudButton>
+    <div className={styles.time} role="group" aria-label="Skip time">
+      {canAdvance ? (
+        <HudButton
+          size="sm"
+          variant="ink"
+          icon={<FastForwardIcon />}
+          loading={pending === 'hour'}
+          disabled={!s || (busy && pending !== 'hour')}
+          onClick={(e) => run('hour', e.currentTarget, () => useGame.getState().advance(60))}
+        >
+          +1h
+        </HudButton>
+      ) : null}
+      {canSleep ? (
+        <HudButton
+          size="sm"
+          variant="ink"
+          icon={<MoonIcon />}
+          loading={pending === 'sleep'}
+          disabled={!s || (busy && pending !== 'sleep')}
+          onClick={(e) => run('sleep', e.currentTarget, () => useGame.getState().sleep())}
+        >
+          Sleep 8h
+        </HudButton>
+      ) : null}
     </div>
   );
 }
@@ -199,6 +208,7 @@ export function SystemButtons({ nav, layout = 'row', className }: SystemButtonsP
         {nav ? <div className={styles.navSlot}>{nav}</div> : null}
         <div className={styles.sysRow}>
           <ClockPlate />
+          <WalletChip />
           <TimeSkip />
           {/* /dev pages have their own observer toggles (e2e/seal.spec.ts). */}
           {devPage ? null : <ObserverSwitch />}

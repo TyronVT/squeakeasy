@@ -8,6 +8,9 @@ import {
   getClient,
   MockGameClient,
   type ChainLogEntry,
+  type ChainSession,
+  type GameClient,
+  type WalletKind,
   type DefenseReport,
   type LoopPhase,
   type MockLatency,
@@ -95,6 +98,8 @@ export interface GameStore {
   toast: Toast | null;
   /** A transaction is in flight (buttons disable). */
   busy: boolean;
+  /** Chain mode only: the wallet session (null on the mock). The game data loads once it is "ready". */
+  chain: ChainSession | null;
   /**
    * The HUD's gold and trophies as they were before a raid, held until its replay ends, so the
    * HUD doesn't give away the ending (the chain settles before the replay plays).
@@ -102,6 +107,10 @@ export interface GameStore {
   hudHold: Pick<PlayerState, 'store' | 'vault' | 'trophies' | 'league' | 'handles'> | null;
 
   init(): Promise<void>;
+  /** Chain mode: connect a wallet, then (first visit) register. */
+  connectWallet(kind: WalletKind): Promise<void>;
+  registerPlayer(name: string): Promise<void>;
+  disconnectWallet(): Promise<void>;
   refresh(): Promise<void>;
   say(text: string, tone?: Toast['tone']): void;
   setObserver(on: boolean): void;
@@ -132,6 +141,13 @@ export interface GameStore {
 }
 
 let toastSeq = 0;
+
+/** A player-facing message from any thrown value (wallet rejections, reverts, network errors). */
+export function errorText(err: unknown): string {
+  const m = err instanceof Error ? err.message : String(err);
+  if (/user rejected|denied/i.test(m)) return 'You cancelled that in your wallet.';
+  return m.length > 160 ? `${m.slice(0, 157)}…` : m;
+}
 let initPromise: Promise<void> | null = null;
 
 export const useGame = create<GameStore>((set, get) => {
@@ -169,6 +185,7 @@ export const useGame = create<GameStore>((set, get) => {
     theme: 'auto',
     toast: null,
     busy: false,
+    chain: null,
     hudHold: null,
 
     init() {
@@ -183,9 +200,26 @@ export const useGame = create<GameStore>((set, get) => {
           wobble: settings.wobble,
           theme: settings.theme,
         });
-        const c = getClient();
-        if (c instanceof MockGameClient) c.latency = settings.latency;
-        await get().refresh();
+        const c: GameClient = getClient();
+        const mock = c instanceof MockGameClient ? c : null;
+        if (mock) mock.latency = settings.latency;
+        if (c.session && c.onSessionChange) {
+          // Chain mode: the game data needs a connected, registered wallet first.
+          set({ chain: c.session() });
+          c.onSessionChange((session: ChainSession) => {
+            set({ chain: session });
+            if (session.status === 'ready') void get().refresh().catch((err: unknown) => get().say(errorText(err), 'bad'));
+          });
+          if (c.session().status !== 'ready') {
+            set({ ready: true });
+            return;
+          }
+        }
+        try {
+          await get().refresh();
+        } catch (err) {
+          get().say(errorText(err), 'bad');
+        }
         set({ ready: true });
       })();
       return initPromise;
@@ -193,8 +227,37 @@ export const useGame = create<GameStore>((set, get) => {
 
     async refresh() {
       const c = getClient();
+      if (c.session && c.session().status !== 'ready') return;
       const [state, targets, log] = await Promise.all([c.getState(), c.listTargets(), c.getLog()]);
       set({ state, targets, log });
+    },
+
+    async connectWallet(kind) {
+      const c = getClient();
+      if (!c.connect) return;
+      set({ busy: true });
+      try {
+        const s = await c.connect(kind);
+        set({ chain: s });
+        if (s.status === 'ready') await get().refresh();
+      } catch (err) {
+        get().say(errorText(err), 'bad');
+      } finally {
+        set({ busy: false });
+      }
+    },
+
+    async registerPlayer(name) {
+      const c = getClient();
+      if (!c.registerPlayer) return;
+      const r = await tx(() => c.registerPlayer!(name), 'Your burrow is dug. Welcome!');
+      if (r.ok && c.session) set({ chain: c.session() });
+    },
+
+    async disconnectWallet() {
+      const c = getClient();
+      await c.disconnect?.();
+      if (c.session) set({ chain: c.session(), state: null, targets: [], log: [] });
     },
 
     say(text, tone = 'info') {
