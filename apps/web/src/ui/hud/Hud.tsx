@@ -38,7 +38,7 @@ function RaidNotice(): ReactElement | null {
   // cards' Raid buttons) sits exactly where the banner pins. The "!" on My burrow in the quick nav
   // and the toast already told the player; the banner comes back on the next screen.
   const onRaid = pathname === '/raid' || pathname.startsWith('/raid/');
-  if (!report || onBurrow || onRaid) return null;
+  if (!report || onBurrow || onRaid || pathname.startsWith('/tutorial')) return null;
   const key = `${report.attacker}@${s?.now ?? 0}`;
   if (dismissed === key) return null;
   return (
@@ -73,7 +73,7 @@ function RaidNotice(): ReactElement | null {
 // Screens that always draw their own chrome (ScreenFrame or Home's ResourceBar). The fallback bar
 // never shows on them, even for the frame between hydration and their registration effect, so the
 // HUD test ids never exist twice.
-const CHROME_ROUTES = new Set(['/', '/burrow', '/raid', '/upgrades', '/log', '/dev/kit']);
+const CHROME_ROUTES = new Set(['/', '/burrow', '/raid', '/upgrades', '/log', '/tutorial', '/dev/kit']);
 
 export function Hud(): ReactElement {
   const pathname = usePathname() ?? '/';

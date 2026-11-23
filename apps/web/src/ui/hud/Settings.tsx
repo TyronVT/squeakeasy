@@ -2,7 +2,7 @@
 // HUD settings disclosure: wallet (chain mode), theme, mock raid speed, reduced motion, sound, reset
 // (with a confirm step; only when the client can reset).
 // Restyled as a HUD panel (docs/ui-revision.md); names and behaviour unchanged.
-import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { chainMode } from '@/client';
 import { useGame } from '@/store/useGame';
 import { SoundControls } from '@/ui/audio/SoundControls';
@@ -57,6 +57,7 @@ export function Settings(): ReactElement {
   const panelId = useId();
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const latency = useGame((s) => s.latency);
   const reduced = useGame((s) => s.reducedMotionSetting);
   const reducedOS = useGame((s) => s.reducedMotionOS);
@@ -95,6 +96,32 @@ export function Settings(): ReactElement {
     };
   }, [open]);
 
+  // The dropdown hangs under the gear, which sits at different heights per screen (top bar, Home's
+  // side cluster): cap it to the space actually left below it so every row can scroll into view.
+  // Phones show it inline in the More sheet (position: static), which scrolls on its own.
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!open || !el) return;
+    const fit = () => {
+      el.style.maxHeight = '';
+      if (getComputedStyle(el).position !== 'absolute') return;
+      const room = window.innerHeight - 16;
+      const cap = Math.max(200, Math.floor(room - el.getBoundingClientRect().top));
+      el.style.maxHeight = `${cap}px`;
+      // max-height excludes padding/border (and the drop-in animation offsets it): trim the rest.
+      const over = el.getBoundingClientRect().bottom - room;
+      if (over > 0) el.style.maxHeight = `${Math.max(200, cap - Math.ceil(over))}px`;
+    };
+    fit();
+    // The drop-in animation scales the panel while it runs: fit again once it has landed.
+    el.addEventListener('animationend', fit);
+    window.addEventListener('resize', fit);
+    return () => {
+      el.removeEventListener('animationend', fit);
+      window.removeEventListener('resize', fit);
+    };
+  }, [open]);
+
   return (
     <div className={styles.settings} ref={wrap}>
       <HudButton
@@ -109,10 +136,16 @@ export function Settings(): ReactElement {
       >
         <span className={styles.gearLabel}>Settings</span>
       </HudButton>
-      <div id={panelId} className={styles.panel} hidden={!open} role="group" aria-label="Settings">
+      <div ref={panel} id={panelId} className={styles.panel} hidden={!open} role="group" aria-label="Settings">
         <p className={styles.panelTitle} aria-hidden>
           Settings
         </p>
+        <div className={styles.field}>
+          <span className={styles.fieldTitle}>Tutorial</span>
+          <HudButton size="sm" variant="paper" href="/tutorial" testId="settings-tutorial" onClick={() => setOpen(false)}>
+            Replay Heist school
+          </HudButton>
+        </div>
         {chain?.status === 'ready' && chain.address ? (
           <div className={`${styles.field} ${styles.walletField}`} role="group" aria-labelledby={`${panelId}-wallet`}>
             <span id={`${panelId}-wallet`} className={styles.fieldTitle}>
@@ -252,6 +285,8 @@ export function Settings(): ReactElement {
           </div>
         ) : null}
       </div>
+      {/* The dossier's folder tab (shown only while the panel is open, see hud.module.css). */}
+      <span className={styles.panelTab} aria-hidden />
     </div>
   );
 }

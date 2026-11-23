@@ -43,6 +43,8 @@ export function ChainGate({ force = false, actions = storeActions }: ChainGatePr
   const chain = useGame((s) => s.chain);
   const busy = useGame((s) => s.busy);
   if (!force && pathname.startsWith('/dev/')) return null;
+  // The tutorial is a wallet-free sandbox: the gate waits until it's done (or skipped).
+  if (!force && pathname.startsWith('/tutorial')) return null;
   // Chain mode before the first session read (incl. the server render): hold the door shut, no flash
   // of an empty game. The mock has no session and is never gated.
   const loading = !force && chainMode() === 'fhevm' && !ready;

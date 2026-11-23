@@ -39,6 +39,8 @@
 }
 .ribbon::before { left: 4px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 24px 50%); border-right: 0; }
 .ribbon::after { right: 4px; clip-path: polygon(0 0, 100% 0, calc(100% - 24px) 50%, 100% 100%, 0 100%); border-left: 0; }
+/* The band: square-cut cloth with a stitched seam along both edges (the folded tails behind it
+   carry the ribbon's notches). Fine horizontal ribs give it a grosgrain weave. */
 .ribbonText {
   position: relative;
   display: block;
@@ -46,25 +48,34 @@
   border: 3px solid var(--shadow-ink);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 45%),
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.06) 0 4px, transparent 4px 10px),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 3px),
     linear-gradient(180deg, #5a80dd, var(--ops-mid) 45%, var(--ops-deep));
   color: var(--ui-paper);
   font: 400 clamp(1.6rem, 3vw, 2.3rem)/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   text-shadow: 0 3px 0 #0e1a3d;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%);
+}
+.ribbonText::before {
+  content: '';
+  position: absolute;
+  inset: 4px 6px;
+  border-block: 2px dashed rgba(251, 244, 230, 0.55);
+  pointer-events: none;
 }
 .ribbonLede { max-width: 84ch; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.45; }
 .ribbonLede p { margin: 0; }
 @keyframes ribbon-in { from { opacity: 0; transform: translateY(-18px) scale(0.6, 0.9); } }
 
 /* ---------- backdrops ---------- */
+/* The workshop wall is pegboard: a grid of drilled holes (dark pits with a lit lower lip). */
 .bd {
+  --peg: radial-gradient(circle at 50% 50%, rgba(8, 4, 2, 0.55) 0 3px, rgba(255, 210, 150, 0.08) 3.5px 4.5px, transparent 5px) 0 0 / 34px 34px;
   position: absolute;
   inset: 0;
   overflow: hidden;
   background:
+    var(--peg),
     radial-gradient(110% 70% at 50% 108%, rgba(255, 140, 60, 0.28), transparent 60%),
     radial-gradient(120% 80% at 50% -10%, rgba(255, 210, 122, 0.14), transparent 55%),
     linear-gradient(180deg, #23150e 0%, #3a2418 40%, #4a2e1f 70%, #2a190f 100%);
@@ -174,7 +185,9 @@
    Cogs keep their soil palette in both themes. */
 :root[data-theme='light'] .shade { --shade-rgb: var(--bg-rgb); }
 :root[data-theme='light'] .bd {
+  --peg: radial-gradient(circle at 50% 50%, rgba(110, 72, 44, 0.32) 0 3px, rgba(255, 255, 255, 0.5) 3.5px 4.5px, transparent 5px) 0 0 / 34px 34px;
   background:
+    var(--peg),
     radial-gradient(110% 70% at 50% 108%, rgba(255, 140, 60, 0.34), transparent 60%),
     radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.9), transparent 55%),
     linear-gradient(180deg, #fdf3df 0%, #f3dfb8 40%, #e9c995 70%, #dcb27c 100%);

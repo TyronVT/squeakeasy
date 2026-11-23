@@ -57,14 +57,45 @@ badges, a giant PLAY button, tabbed overlay menus).
   - `--ops: #3f6fd8` / `--ops-deep: #23459a` (secondary feature tiles, bandit blue, paper text),
   - `--glow: #ffd27a` (lantern light: hover glows, highlights, selection; NOT for gold values),
   - `--focus-ring` (ink on light, paper on dark: components set it locally).
-- **Shapes**: Arknights slant. Tiles use `clip-path` parallelograms / cut corners (8-14 px cuts) or a `skewX(-8deg)`
-  container with counter-skewed content. Thick ink outline (3 px) + hard drop shadow (`0 5px 0 var(--outline)`).
-  Diagonal hatch stripes and corner brackets as decoration. Big index numbers / labels in the display font.
+- **Shapes**: see "Shapes and materials" below. Thick ink outline (3 px) + hard drop shadow (`0 5px 0 var(--outline)`)
+  stay the house style. Big index numbers / labels in the display font.
 - **Type**: display font **Lilita One** (`--font-display`, chunky game caps) for tile labels, big numbers, splash
   titles; Fredoka stays for headings/UI labels; Nunito for body. Big tile labels are 1.6-3.2 rem, uppercase allowed.
 - **Motion tokens**: `--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1)`, `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`,
   `--ease-in: cubic-bezier(0.7, 0, 0.84, 0)`, `--dur-1: 120ms`, `--dur-2: 220ms`, `--dur-3: 420ms`, `--dur-4: 700ms`.
   Enter slower than exit. Hover 150-220 ms. Press 80-120 ms. Animate transform/opacity/filter only.
+
+## Shapes and materials
+
+The first pass leaned on one shape: the slanted Arknights parallelogram (skewed plates, trapezoid notches, slanted
+tabs) plus diagonal hatch on everything. It read as generic and repetitive. Every surface is now an **object from the
+burrow**, so its shape says what it is.
+
+Rules:
+
+1. **No parallelograms.** No `skewX`/`skewY` on containers, no slanted/trapezoid `clip-path` polygons, no counter-skewed
+   content. Exempt: sheen glints (a light streak, not a shape) and squash-and-stretch on characters.
+2. **Hazard hatch (`--tex-hazard`, any -45° stripes) is reserved** for danger, traps, locked/disabled and loading.
+3. **No "leaf" corners** (`border-radius: 3px N 3px N`). Pick a shape below.
+4. **One material per surface**, from the `--tex-*` tokens in `globals.css` (grain, ruled, blueprint, wood, weave, dots).
+   Textures stay faint: text on top keeps 4.5:1.
+5. Rotation is fine for physical props (stamps, tape, pinned notes, hanging signs): within ±4°.
+6. Entrances match the object: signs swing from their nails, stamps slam, cards drop, blueprints draw on line by line,
+   tickets tear in. Never skew in.
+
+| Object | Shape | Material | Used for |
+|---|---|---|---|
+| Blueprint sheet | Square corners, 3 px ink frame + inner 1 px cipher rule, registration crosshairs past the corners, dimension ticks. Straight lines only. | `--tex-blueprint` | Raid stepper band, routes, plans, sealing / cipher panels |
+| Ticket stub | Rect r=6, half-circle notches at a dashed perforation | grain | Resource pills, costs, energy, prices |
+| Hanging sign | Plank r=4, two nail heads, strings up to the top edge | `--tex-wood` | Page title plate, section headers |
+| Capsule | Full stadium radius | dots | Clock, wallet chip, chips, toggles |
+| Index card / dossier | r=6, folder tab on the top edge, tape strip as the accent | `--tex-ruled` (paper) / dots (glass) | `HudPanel`, info panels, report cards |
+| Folder tab | r=10 10 0 0, sits on a baseline rule, active tab joins the panel below | grain | Layout slots, tabs, mission steps |
+| Keycap | Rounded rect r=10-12 (`clip-path: inset(0 round 12px)`), hard bottom lip | grain | `HudButton`, square `IconButton` |
+| Crate | Chamfer on all four corners, plank seams | wood / weave | Home feature tiles (`HudTile`) |
+| Rubber stamp | Double border, rotated -3°, grain-masked ink | grain | READY / SEALED / verdict badges |
+| Pinned note | Straight edges, tape or pin on top, slight tilt, torn (zigzag) bottom edge optional | grain | Toasts, raid notice, coach marks, speech bubbles |
+| Pips | Rounded battery cells or round bullets | — | Meters, level pips, energy |
 
 ## Shared kit: `apps/web/src/ui/kit/` (built in phase 1 by the kit agent; everyone else imports it)
 

@@ -1,9 +1,12 @@
-/* HudPanel: slanted cut-corner panel. No clip-path here (children may overflow: tooltips, menus).
-   'glass' is themed (dark frosted ink / light frosted paper); 'paper' is paper in both themes. */
+/* HudPanel: an index card / dossier (docs/ui-revision.md "Shapes and materials"): even r=6 corners,
+   a folder tab in the accent colour on the top edge, a strip of tape holding it to the board.
+   No clip-path here (children may overflow: tooltips, menus).
+   'glass' is themed (dark frosted ink / light frosted paper, halftone dots); 'paper' is a ruled
+   index card in both themes. */
 .panel {
   position: relative;
   min-width: 0;
-  border-radius: 3px 22px 3px 22px;
+  border-radius: 6px;
   padding: 16px 18px 18px;
 }
 .panel[data-tone='glass'] {
@@ -12,6 +15,7 @@
   color: var(--text);
   background:
     linear-gradient(180deg, var(--panel-sheen), transparent 70px),
+    var(--tex-dots),
     var(--panel-glass);
   border: 2px solid rgba(var(--text-rgb), 0.2);
   box-shadow: 0 0 0 3px var(--shadow-ink), 0 8px 0 var(--shadow-ink), 0 22px 44px rgba(var(--shadow-rgb), 0.42);
@@ -25,7 +29,7 @@
   color: var(--ui-ink);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 80px),
-    radial-gradient(rgba(125, 80, 56, 0.06) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    var(--tex-ruled),
     var(--ui-paper);
   border: 3px solid var(--outline);
   box-shadow: 0 6px 0 var(--shadow-ink), 0 18px 36px rgba(var(--shadow-rgb), 0.3);
@@ -35,26 +39,42 @@
 .panel[data-accent='ops'] { --p-accent: #5a80dd; }
 .panel[data-accent='cipher'] { --p-accent: var(--cipher); }
 
-/* Accent: a thick slanted tab on the top-left edge plus a hatch strip on the top-right. */
+/* Folder tab: an accent-coloured tab standing on the top edge. Its fill covers the panel's ink rim
+   where they meet, so tab and card read as one folder. */
 .notch {
   position: absolute;
-  top: -3px;
-  left: 18px;
-  width: 96px;
-  height: 7px;
-  background: var(--p-accent);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%);
+  top: -12px;
+  left: 16px;
+  width: 92px;
+  height: 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45), transparent 70%),
+    var(--p-accent);
+  border: 3px solid var(--shadow-ink);
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
   pointer-events: none;
 }
+.panel[data-tone='glass'] .notch { top: -13px; height: 15px; }
+/* Tape: a translucent strip (tinted by the accent) across the top-right corner, ends torn in a zigzag. */
 .panel::after {
   content: '';
   position: absolute;
-  top: 8px;
+  top: -9px;
   right: 22px;
-  width: 54px;
-  height: 8px;
-  background: repeating-linear-gradient(-45deg, var(--p-accent) 0 3px, transparent 3px 7px);
-  opacity: 0.55;
+  width: 66px;
+  height: 20px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 5px),
+    color-mix(in srgb, var(--p-accent) 30%, rgba(255, 246, 222, 0.62));
+  box-shadow: 0 1px 2px rgba(var(--shadow-rgb), 0.25);
+  transform: rotate(3.5deg);
+  -webkit-mask:
+    conic-gradient(from 45deg at 0 50%, #000 0 90deg, #0000 0) 0 0 / 51% 6px repeat-y,
+    conic-gradient(from 225deg at 100% 50%, #000 0 90deg, #0000 0) 100% 0 / 51% 6px repeat-y;
+  mask:
+    conic-gradient(from 45deg at 0 50%, #000 0 90deg, #0000 0) 0 0 / 51% 6px repeat-y,
+    conic-gradient(from 225deg at 100% 50%, #000 0 90deg, #0000 0) 100% 0 / 51% 6px repeat-y;
   pointer-events: none;
 }
 
@@ -83,6 +103,7 @@
   animation: panel-in var(--dur-3) var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
+/* Card drop: lifted a little off the table (bigger, tipped), then set down. */
 @keyframes panel-in {
-  from { opacity: 0; transform: translateY(18px) skewX(-3deg); }
+  from { opacity: 0; transform: translateY(-12px) scale(1.03) rotate(-1deg); }
 }

@@ -1,4 +1,5 @@
-/* /log: a terminal-style HUD feed inside the ledger menu (paper menu body around the screen).
+/* /log: the ledger book inside the ledger menu (paper menu body around it). A bound ledger page
+   (stitched spine on the left, double margin rule, ruled lines) that still reads the chain live.
    Rows are table rows restyled as feed entries; stacked with labels on narrow screens.
    The screen is a dark CRT in the dark theme and a printed paper terminal in the light theme
    (docs/ui-revision.md "Theming"): text uses --text / --text-soft, the bespoke screen fills are
@@ -37,12 +38,22 @@
   --term-scan: rgba(255, 255, 255, 0.025);
   --term-off: #5f3b2b;
   --term-chip: rgba(251, 244, 230, 0.04);
+  /* Ruled lines + stitching for the dark page (--tex-ruled is ink-on-paper, too faint here). */
+  --term-ruled: repeating-linear-gradient(180deg, transparent 0 25px, rgba(251, 244, 230, 0.05) 25px 26px) 0 14px;
+  --term-stitch: rgba(251, 244, 230, 0.3);
+  --term-margin: rgba(255, 210, 122, 0.16);
   --focus-ring: var(--text);
   position: relative;
   isolation: isolate;
   border: 3px solid var(--shadow-ink);
-  border-radius: 4px 22px 4px 22px;
-  background: var(--term-fill);
+  border-left-width: 8px;
+  /* Bound on the left like a book page, free corners on the right. */
+  border-radius: 3px 10px 10px 3px;
+  background:
+    repeating-linear-gradient(180deg, var(--term-stitch) 0 7px, transparent 7px 13px) 7px 0 / 2px 100% no-repeat,
+    linear-gradient(90deg, transparent 20px, var(--term-margin) 20px 21.5px, transparent 21.5px 24px, var(--term-margin) 24px 25.5px, transparent 25.5px),
+    var(--term-ruled),
+    var(--term-fill);
   box-shadow: 0 7px 0 var(--shadow-ink), inset 0 0 0 1px rgba(var(--text-rgb), 0.08), var(--term-glow);
   color: var(--text);
   overflow: hidden;
@@ -58,8 +69,10 @@
 :root[data-theme='light'] .terminal {
   --term-fill:
     radial-gradient(90% 60% at 50% 0%, rgba(67, 214, 197, 0.18), transparent 70%),
-    repeating-linear-gradient(180deg, transparent 0 27px, rgba(43, 26, 20, 0.035) 27px 28px),
     linear-gradient(180deg, #fffcf4, #f8ecd2);
+  --term-ruled: var(--tex-ruled);
+  --term-stitch: rgba(43, 26, 20, 0.35);
+  --term-margin: rgba(43, 26, 20, 0.14);
   --term-glow: inset 0 0 40px rgba(125, 80, 56, 0.1);
   --term-bar: linear-gradient(180deg, #f4dfb6, #e7c999);
   --term-row: rgba(255, 255, 255, 0.7);
@@ -127,7 +140,8 @@
   min-height: 44px;
   padding: 0 8px 0 16px;
   border: 2px solid var(--panel-line-strong);
-  border-radius: 3px 12px 3px 12px;
+  /* Filters are toggles: capsules. */
+  border-radius: 999px;
   background: var(--term-chip);
   color: var(--text-soft);
   font: 600 0.95rem/1 var(--font-heading), system-ui, sans-serif;
@@ -177,8 +191,10 @@
   border-top: 1px solid var(--term-row-top);
   border-bottom: 1px solid var(--term-row-bottom);
 }
-.table td:first-child { border-left: 5px solid var(--lane, #6b5243); border-radius: 3px 0 0 3px; }
-.table td:last-child { border-radius: 0 10px 3px 0; }
+/* Ledger entries: straight-edged lines with a coloured lane tick at the margin; the row's bottom rule
+   is a dashed ink line like a hand-ruled ledger. */
+.table td:first-child { border-left: 5px solid var(--lane, #6b5243); }
+.table td { border-bottom-style: dashed; }
 .table tbody tr { --lane: #8a6a55; animation: entry-in var(--dur-4) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 55ms + 320ms); }
 .table tbody tr[data-kind='raid'] { --lane: var(--play); }
 .table tbody tr[data-kind='defend'] { --lane: var(--bad); }
@@ -215,7 +231,8 @@
   .filter { padding-left: 12px; font-size: 0.9rem; }
   .feed { padding: 4px 8px 12px; }
   .table thead { display: none; }
-  .table tr { display: grid; margin-bottom: 8px; padding: 8px 10px 8px 12px; border-left: 5px solid var(--lane); border-radius: 3px 12px 3px 12px; background: var(--term-row-alt); }
+  /* Phones: each call is a receipt slip, square corners and a dashed tear line along the bottom. */
+  .table tr { display: grid; margin-bottom: 8px; padding: 8px 10px 10px 12px; border-left: 5px solid var(--lane); border-bottom: 2px dashed var(--term-row-bottom); border-radius: 2px; background: var(--term-row-alt); }
   .table tbody tr:first-child { animation: entry-in var(--dur-4) var(--ease-out) backwards, land-row 1.6s var(--ease-out) backwards; animation-delay: 320ms; }
   @keyframes land-row { 0% { background: rgba(255, 210, 122, 0.35); } }
   .table td,

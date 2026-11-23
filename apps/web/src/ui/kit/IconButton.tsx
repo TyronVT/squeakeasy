@@ -11,7 +11,7 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLElement>,
   label: string;
   icon: ReactNode;
   variant?: 'paper' | 'ink' | 'play' | 'ops' | 'danger';
-  shape?: 'round' | 'hex';
+  shape?: 'round' | 'hex' | 'square';
   size?: 'sm' | 'md' | 'lg';
   href?: string;
   /** Corner badge (use `<Badge>`). */

@@ -35,7 +35,8 @@
 
 .tabs { position: relative; z-index: 1; margin: 0 22px -3px; }
 
-/* Bezel: themed frame with a hatch band (ink in dark, caramel in light), paper interior. */
+/* Notice board: a themed plank frame (dark pine / light pine) with a screw in each corner and a
+   paper notice inside. */
 .frame {
   --focus-ring: var(--ui-ink);
   position: relative;
@@ -43,7 +44,7 @@
   flex-direction: column;
   min-height: 0;
   padding: 10px;
-  border-radius: 6px 26px 6px 26px;
+  border-radius: 12px;
   background: var(--bezel);
   box-shadow: 0 0 0 3px var(--shadow-ink), 0 10px 0 var(--shadow-ink), 0 30px 80px rgba(var(--shadow-rgb), 0.6);
 }
@@ -55,9 +56,17 @@
   margin: -30px 0 8px;
   padding: 8px 44px 10px;
   color: var(--ui-ink);
-  background: linear-gradient(180deg, #fff6dc, var(--glow));
-  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
-  filter: drop-shadow(0 4px 0 var(--shadow-ink));
+  /* Title plate: a lantern-lit pine sign nailed to the frame (r=4, a nail head at each end). */
+  --nail: radial-gradient(circle at 40% 38%, #fff6dc 0 0.9px, #8a6a4f 1.6px 2.8px, var(--shadow-ink) 3.2px 4.2px, transparent 4.7px);
+  background:
+    var(--nail) 10px 50% / 10px 10px no-repeat,
+    var(--nail) calc(100% - 10px) 50% / 10px 10px no-repeat,
+    var(--tex-wood),
+    linear-gradient(180deg, #fff6dc, var(--glow));
+  border: 3px solid var(--shadow-ink);
+  border-radius: 4px;
+  box-shadow: 0 4px 0 var(--shadow-ink), inset 0 2px 0 rgba(255, 255, 255, 0.55);
+  transform: rotate(-1deg);
   max-width: calc(100% - 120px);
 }
 .kicker { font: 600 0.75rem/1.1 var(--font-heading), system-ui, sans-serif; letter-spacing: 0.12em; }
@@ -67,6 +76,24 @@
   letter-spacing: 0.02em;
   text-align: center;
 }
+.frame::before {
+  /* Slotted screw heads, one per corner of the 10px frame. */
+  --screw: radial-gradient(circle at 42% 38%, #fff6dc 0 0.8px, #b9a78c 1.6px 2.7px, var(--shadow-ink) 3.1px 3.9px, transparent 4.3px);
+  --slot: linear-gradient(var(--shadow-ink), var(--shadow-ink));
+  content: '';
+  position: absolute;
+  inset: 2px;
+  pointer-events: none;
+  background:
+    var(--slot) 2.5px 4.4px / 5px 1.2px no-repeat,
+    var(--slot) calc(100% - 2.5px) 4.4px / 5px 1.2px no-repeat,
+    var(--slot) 2.5px calc(100% - 4.4px) / 5px 1.2px no-repeat,
+    var(--slot) calc(100% - 2.5px) calc(100% - 4.4px) / 5px 1.2px no-repeat,
+    var(--screw) 0 0 / 10px 10px no-repeat,
+    var(--screw) 100% 0 / 10px 10px no-repeat,
+    var(--screw) 0 100% / 10px 10px no-repeat,
+    var(--screw) 100% 100% / 10px 10px no-repeat;
+}
 .close { position: absolute; top: -18px; right: -14px; z-index: 2; }
 .body {
   min-height: 0;
@@ -75,11 +102,11 @@
   color-scheme: light;
   padding: 18px 20px 22px;
   border: 3px solid var(--shadow-ink);
-  border-radius: 3px 18px 3px 18px;
+  border-radius: 4px;
   color: var(--ui-ink);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 90px),
-    radial-gradient(rgba(125, 80, 56, 0.07) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    var(--tex-grain),
     var(--ui-paper);
 }
 .panel:focus-visible { outline: 3px solid var(--ui-ink); outline-offset: 4px; }

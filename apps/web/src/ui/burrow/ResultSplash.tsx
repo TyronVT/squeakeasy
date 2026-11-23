@@ -40,7 +40,7 @@ export function ResultSplash({ plan }: ResultSplashProps): ReactElement {
       <span className={styles.splashRays} aria-hidden />
       <div className={styles.splashInner}>
         <span className={styles.splashWord} aria-hidden data-word={WORD[v]}>
-          {WORD[v]}
+          <span className={styles.splashInk}>{WORD[v]}</span>
         </span>
         <ResultCard plan={plan} className={styles.splashCard} />
       </div>

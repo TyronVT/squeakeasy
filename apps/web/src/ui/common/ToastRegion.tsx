@@ -9,8 +9,8 @@ const SHOW_MS = 2600;
 
 /**
  * Toasts from `useGame.toast`, in a polite live region; each one hides after ~2.6 s.
- * Game toasts (docs/ui-revision.md): a slanted HUD plate that slams in from the right under the top
- * bar, with a round icon medallion and a fuse bar burning down for the time it stays.
+ * Game toasts (docs/ui-revision.md "Shapes and materials"): a tear-off receipt that prints in under
+ * the top bar, with a round icon medallion and a dashed perforation burning down for the time it stays.
  */
 export function ToastRegion(): ReactElement {
   const toast = useGame((s) => s.toast);

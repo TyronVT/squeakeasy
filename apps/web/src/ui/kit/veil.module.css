@@ -1,4 +1,4 @@
-/* RouteVeil: top progress bar + diagonal shutters. pointer-events: none throughout. */
+/* RouteVeil: top progress bar + plank doors that slam shut (straight vertical seam). pointer-events: none throughout. */
 .veil { position: fixed; inset: 0; z-index: 1500; pointer-events: none; }
 
 /* ---------- progress bar ---------- */
@@ -37,28 +37,41 @@
 .shutter { position: absolute; inset: 0; visibility: hidden; }
 .veil[data-phase='shut'] .shutter,
 .veil[data-phase='open'] .shutter { visibility: visible; }
+/* Two plank doors slam shut from the sides and meet in the middle (straight vertical seam). */
 .left,
 .right {
+  --strap: color-mix(in srgb, var(--shadow-ink) 55%, transparent);
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  width: 50.5%;
   overflow: hidden;
   background: var(--shutter);
   transition: transform 360ms var(--ease-in);
 }
-.left { clip-path: polygon(0 0, 60% 0, 40% 100%, 0 100%); transform: translateX(-102%); }
-.right { clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%); transform: translateX(102%); }
+.left { left: 0; transform: translateX(-102%); box-shadow: inset -5px 0 0 var(--shadow-ink); }
+.right { right: 0; transform: translateX(102%); box-shadow: inset 5px 0 0 var(--shadow-ink); }
+/* Upright planks, two iron straps with rivets, a ring pull by the seam. */
 .hatch {
   position: absolute;
   inset: 0;
   background:
-    repeating-linear-gradient(-45deg, rgba(var(--text-rgb), 0.04) 0 3px, transparent 3px 18px),
-    radial-gradient(rgba(var(--text-rgb), 0.06) 1px, transparent 1.6px) 0 0 / 26px 26px;
+    radial-gradient(circle, color-mix(in srgb, var(--glow) 60%, transparent) 0 2.5px, var(--strap) 3px 4.5px, transparent 5px) 0 calc(22% + 7px) / 46px 14px repeat-x,
+    radial-gradient(circle, color-mix(in srgb, var(--glow) 60%, transparent) 0 2.5px, var(--strap) 3px 4.5px, transparent 5px) 0 calc(78% - 7px) / 46px 14px repeat-x,
+    linear-gradient(var(--strap), var(--strap)) 0 22% / 100% 22px no-repeat,
+    linear-gradient(var(--strap), var(--strap)) 0 78% / 100% 22px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 86px, color-mix(in srgb, var(--shadow-ink) 45%, transparent) 86px 90px, rgba(255, 236, 190, 0.06) 90px 92px, transparent 92px 180px),
+    var(--tex-grain);
 }
+.right .hatch { transform: scaleX(-1); }
 .seam {
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 4px);
+  width: 8px;
   background: var(--glow);
-  clip-path: polygon(calc(60% - 4px) 0, calc(60% + 4px) 0, calc(40% + 4px) 100%, calc(40% - 4px) 100%);
+  box-shadow: 0 0 24px rgba(255, 210, 122, 0.6);
   transform-origin: top;
   transform: scaleY(0);
   opacity: 0;
@@ -82,14 +95,18 @@
 .veil[data-phase='open'] .right { transition: transform 520ms var(--ease-out) 60ms; }
 .veil[data-phase='open'] .seam { opacity: 0; transform: scaleY(1); transition: opacity 200ms; }
 .veil[data-phase='open'] .center { opacity: 0; transform: scale(0.9); transition: opacity 120ms, transform 160ms; }
-/* The digging mouse sits on a lit plate over the seam. */
+/* The digging mouse sits on a lantern-lit sign nailed over the seam. */
 .center > * {
-  padding: 18px 34px 16px;
+  --nail: radial-gradient(circle at 40% 38%, #fff6dc 0 1px, #b9a78c 1.8px 3px, var(--shadow-ink) 3.5px 4.5px, transparent 5px);
+  padding: 20px 34px 16px;
   background:
-    repeating-linear-gradient(-45deg, rgba(255, 210, 122, 0.08) 0 4px, transparent 4px 12px),
+    var(--nail) 10px 8px / 10px 10px no-repeat,
+    var(--nail) calc(100% - 10px) 8px / 10px 10px no-repeat,
+    radial-gradient(circle at 50% 40%, rgba(255, 210, 122, 0.12), transparent 70%),
+    var(--tex-wood),
     radial-gradient(circle at 50% 40%, var(--surface-2), var(--surface-1) 75%);
   border: 2px solid rgba(255, 210, 122, 0.55);
-  border-radius: 4px 24px 4px 24px;
+  border-radius: 6px;
   box-shadow: 0 0 0 3px var(--shadow-ink), 0 8px 0 3px var(--shadow-ink), 0 0 60px rgba(255, 210, 122, 0.25);
 }
 
@@ -109,12 +126,12 @@
     #fff6dc 74%,
     rgba(255, 210, 122, 0.35) 80%,
     rgba(255, 210, 122, 0) 100%);
-  transform: translateX(-130%) skewX(-18deg);
+  transform: translateX(-130%);
 }
 .veil[data-phase='done'] .sweep { visibility: visible; }
 .veil[data-phase='done'] .sweep i { animation: sweep 540ms var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)) forwards; }
 @keyframes sweep {
-  from { transform: translateX(-130%) skewX(-18deg); }
-  to { transform: translateX(260%) skewX(-18deg); }
+  from { transform: translateX(-130%); }
+  to { transform: translateX(260%); }
 }
 :root[data-power='low'] .sweep { display: none; }

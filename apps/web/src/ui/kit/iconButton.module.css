@@ -1,4 +1,5 @@
-/* IconButton: Bloons/Clash round (or hex) socket button. 'ink' is the themed chrome socket. */
+/* IconButton: Bloons/Clash round (or hex) socket button, or a square keycap (`shape="square"`,
+   docs/ui-revision.md "Shapes and materials"). 'ink' is the themed chrome socket. */
 .ib {
   --lift: 0px;
   --s: 1;
@@ -26,6 +27,7 @@
   transition: transform var(--dur-2) var(--ease-spring), filter var(--dur-2);
 }
 .ib[data-shape='hex'] { --shape: polygon(25% 4%, 75% 4%, 99% 50%, 75% 96%, 25% 96%, 1% 50%); }
+.ib[data-shape='square'] { --shape: inset(0 round 12px); }
 .ib[data-size='sm'] { --ib-size: 44px; --ib-icon: 24px; }
 .ib[data-size='md'] { --ib-size: 52px; --ib-icon: 28px; }
 .ib[data-size='lg'] { --ib-size: 68px; --ib-icon: 38px; --sh: 6px; }
@@ -55,6 +57,21 @@
   overflow: hidden;
   background: var(--ib-bg);
   box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.18);
+}
+/* Square keycap: rounded rect walls, grain, a dished top face. */
+.ib[data-shape='square'] .glow { clip-path: inset(0 round 16px); }
+.ib[data-shape='square'] .fill {
+  clip-path: inset(0 round 9.5px);
+  background: var(--tex-grain), var(--ib-bg);
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+}
+.ib[data-shape='square'] .fill::before {
+  content: '';
+  position: absolute;
+  inset: 3px 4px 7px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 .icon {
   position: relative;
@@ -88,9 +105,9 @@
   background: var(--ui-ink);
   color: var(--ui-paper);
   border: 2px solid var(--glow);
+  border-radius: 999px;
   font: 600 0.8rem/1.2 var(--font-heading), system-ui, sans-serif;
   white-space: nowrap;
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   opacity: 0;
   transform: translate(-50%, -4px);
   transition: opacity var(--dur-1), transform var(--dur-2) var(--ease-out);
@@ -117,6 +134,7 @@
 .ib:not(:disabled):not([aria-disabled='true']):active .glow { opacity: 1; }
 .ib:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 4px; border-radius: 50%; }
 .ib[data-shape='hex']:focus-visible { border-radius: 8px; }
+.ib[data-shape='square']:focus-visible { border-radius: 14px; }
 .ib:focus-visible .glow { opacity: 1; }
 .ib:disabled { cursor: not-allowed; filter: grayscale(0.9) brightness(0.85); opacity: 0.7; }
 .ib[data-loading] { cursor: progress; }

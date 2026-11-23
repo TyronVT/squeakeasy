@@ -40,7 +40,7 @@ interface Delta {
 let deltaSeq = 0;
 
 /**
- * Top-bar resource readout: an icon medallion over a slanted glass pill. Numeric changes count up,
+ * Top-bar resource readout: a ticket stub (medal on the tear-off stub, value on the ticket). Numeric changes count up,
  * pop the number and float a "+120" / "−80" delta off the pill.
  */
 export function ResourcePill({
@@ -85,35 +85,40 @@ export function ResourcePill({
 
   return (
     <div className={className ? `${styles.pill} ${className}` : styles.pill} data-tone={tone} data-flash={deltas.length ? '' : undefined}>
-      <span className={styles.medal} data-part="medal" aria-hidden>
-        {icon}
-      </span>
-      <span className={styles.body}>
-        <span className={styles.line}>
-          <span className="sr-only">{label}: </span>
-          <span ref={valueEl} className={styles.value} data-part="value" data-testid={testId}>
-            {numeric ? format(shown) : value}
-          </span>
-          {max != null ? <span className={styles.max}>/ {max}</span> : null}
+      {/* Ticket stub: the medal sits on the tear-off stub, the value on the ticket proper. */}
+      <span className={styles.stub} data-part="stub" aria-hidden>
+        <span className={styles.medal} data-part="medal">
+          {icon}
         </span>
-        {sub ? (
-          <span className={styles.sub} data-part="sub">
-            {sub}
+      </span>
+      <span className={styles.main} data-part="main">
+        <span className={styles.body}>
+          <span className={styles.line}>
+            <span className="sr-only">{label}: </span>
+            <span ref={valueEl} className={styles.value} data-part="value" data-testid={testId}>
+              {numeric ? format(shown) : value}
+            </span>
+            {max != null ? <span className={styles.max}>/ {max}</span> : null}
           </span>
+          {sub ? (
+            <span className={styles.sub} data-part="sub">
+              {sub}
+            </span>
+          ) : null}
+        </span>
+        {onPlus || plusHref ? (
+          <IconButton
+            className={styles.plus}
+            label={plusLabel ?? `Get more ${label.toLowerCase()}`}
+            icon={<PlusIcon />}
+            variant="play"
+            size="sm"
+            tooltip={false}
+            href={plusHref}
+            onClick={onPlus}
+          />
         ) : null}
       </span>
-      {onPlus || plusHref ? (
-        <IconButton
-          className={styles.plus}
-          label={plusLabel ?? `Get more ${label.toLowerCase()}`}
-          icon={<PlusIcon />}
-          variant="play"
-          size="sm"
-          tooltip={false}
-          href={plusHref}
-          onClick={onPlus}
-        />
-      ) : null}
       {deltas.map((d) => (
         <span
           key={d.id}

@@ -1,6 +1,6 @@
 'use client';
-// "Pick a target" as a stage-select screen (docs/ui-revision.md): big slanted target slabs in a
-// staggered strip. Rivals are paper, bandit camps are ops blue. Hover / focus / tap selects a
+// "Pick a target" as a stage-select screen (docs/ui-revision.md): target cards pinned up in a
+// staggered strip. Rivals are paper WANTED posters, bandit camps are ops-blue case folders. Hover / focus / tap selects a
 // slab: it zooms and opens its dossier. Balances stay sealed (SPEC §7.2: cipher teal handle chip),
 // so you choose on trophies and level.
 import { useState, type CSSProperties, type ReactElement } from 'react';
@@ -131,6 +131,10 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
               onFocus={pick}
               onClick={pick}
             >
+              {/* Rival: the poster's two tacks. Camp: the case folder's tab. */}
+              <span className={styles.cardPin} aria-hidden>
+                {camp ? 'Case file' : null}
+              </span>
               <span className={styles.cardBg} aria-hidden />
               <span className={styles.cardArt} aria-hidden>
                 {camp ? <CampArt /> : <RivalArt />}

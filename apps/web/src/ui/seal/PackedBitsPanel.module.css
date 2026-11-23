@@ -1,6 +1,7 @@
-/* The packed euint16 panel (SPEC §9.3, §12) as a HUD readout on themed glass (dark ink glass / light
-   frosted paper). Cipher teal only on the handle chip and the panel's seal accent (§7.2); the bits are
-   paper key-caps on glass in both themes. */
+/* The packed euint16 panel (SPEC §9.3, §12) as a PUNCH CARD on themed glass (dark ink glass / light
+   frosted paper): fine printed column rules, a cipher colour band across the top (the seal, §7.2) and
+   a row of sprocket punches, one card column per fork, and each bit a punch position (1 = punched
+   through, 0 = blank). Cipher teal only on the handle chip and that band. */
 .panel {
   --focus-ring: var(--text);
   --fg-soft: var(--text-soft);
@@ -8,10 +9,12 @@
   container-type: inline-size;
   position: relative;
   min-width: 0;
-  padding: 16px 16px 14px;
+  --card-rule: repeating-linear-gradient(90deg, rgba(var(--text-rgb), 0.045) 0 1px, transparent 1px 11px) 8px 0;
+  padding: 22px 16px 14px;
   border: 2px solid rgba(var(--text-rgb), 0.2);
-  border-radius: 3px 22px 3px 22px;
+  border-radius: 6px;
   background:
+    var(--card-rule),
     linear-gradient(180deg, rgba(67, 214, 197, 0.08), transparent 80px),
     var(--panel-glass);
   box-shadow: 0 0 0 3px var(--shadow-ink), 0 8px 0 var(--shadow-ink), 0 22px 44px rgba(var(--shadow-rgb), 0.42);
@@ -24,32 +27,36 @@
 :root[data-theme='light'] .panel {
   --well: rgba(var(--shadow-rgb), 0.13);
   background:
+    var(--card-rule),
     linear-gradient(180deg, rgba(67, 214, 197, 0.16), transparent 80px),
     var(--panel-glass);
 }
+/* The card drops into the reader. */
 @keyframes panel-in {
-  from { opacity: 0; transform: translateY(18px) skewX(-3deg); }
+  from { opacity: 0; transform: translateY(-16px) rotate(-1.2deg); }
 }
-/* The seal accent: a slanted teal tab on the top edge + a hatch strip. */
+/* The seal: a cipher colour band printed across the card's top edge. */
 .panel::before {
   content: '';
   position: absolute;
-  top: -3px;
-  left: 18px;
-  width: 96px;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 7px;
+  border-radius: 4px 4px 0 0;
   background: var(--cipher);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%);
+  box-shadow: 0 1.5px 0 rgba(11, 6, 4, 0.45);
 }
+/* A row of sprocket punches along the top margin. */
 .panel::after {
   content: '';
   position: absolute;
-  top: 8px;
-  right: 22px;
-  width: 54px;
-  height: 8px;
-  background: repeating-linear-gradient(-45deg, var(--cipher) 0 3px, transparent 3px 7px);
-  opacity: 0.5;
+  top: 11px;
+  right: 18px;
+  width: 77px;
+  height: 7px;
+  background: repeating-linear-gradient(90deg, rgba(var(--text-rgb), 0.32) 0 4px, transparent 4px 7px);
+  border-radius: 1px;
 }
 .panel:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 4px; }
 :root[data-power='low'] .panel { backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -115,7 +122,7 @@
   min-width: 0;
   padding: 6px 2px 5px;
   border: 2px solid var(--panel-line);
-  border-radius: 3px 10px 3px 10px;
+  border-radius: 2px;
   background: var(--well);
 }
 .group[data-gate='true'] { border-color: rgba(255, 210, 122, 0.55); }
@@ -134,6 +141,13 @@
   box-shadow: 0 2px 0 var(--shadow-ink);
   color: var(--ui-ink);
   font: 700 1rem ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+/* Punched: the position is knocked through to the dark behind the card. */
+.bit[data-bit='1'] {
+  border-radius: 3px;
+  background: var(--shadow-ink);
+  color: var(--ui-paper);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.55), 0 0 0 1.5px rgba(var(--text-rgb), 0.35);
 }
 .bit[data-hidden='true'] { background: rgba(var(--text-rgb), 0.14); color: var(--text); box-shadow: none; }
 .groupLane { font-size: 0.78rem; white-space: nowrap; color: var(--text); }

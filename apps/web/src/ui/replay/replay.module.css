@@ -20,9 +20,9 @@
   --rc-well: rgba(125, 80, 56, 0.14);
   --rc-track: rgba(125, 80, 56, 0.22);
 }
-.log { --rl-hot: rgba(255, 210, 122, 0.12); --rl-ring: transparent; }
+.log { --rl-hot: rgba(255, 210, 122, 0.12); --rl-ring: transparent; --rl-sprocket: rgba(255, 255, 255, 0.07); }
 /* Light: a stronger lantern wash on the newest line, and an ink ring so the live dot reads on paper. */
-:root[data-theme='light'] .log { --rl-hot: rgba(255, 210, 122, 0.4); --rl-ring: #2b1a14; }
+:root[data-theme='light'] .log { --rl-hot: rgba(255, 210, 122, 0.4); --rl-ring: #2b1a14; --rl-sprocket: rgba(43, 26, 20, 0.5); }
 
 /* ======================================================================================
    ReplayControls: the transport bar
@@ -169,13 +169,15 @@
 /* ======================================================================================
    ReplayLog: the narration feed
    ====================================================================================== */
+/* The narration feed is a strip of film: square-cut, a sprocket-holed edge down the left, and
+   each line a frame. */
 .log {
   --focus-ring: var(--text);
   position: relative;
   color: var(--text);
-  padding: 12px 14px 14px;
+  padding: 12px 14px 14px 34px;
   border: 2px solid var(--panel-line);
-  border-radius: 3px 20px 3px 20px;
+  border-radius: 4px;
   background:
     linear-gradient(180deg, var(--panel-sheen), transparent 60px),
     var(--panel-glass);
@@ -185,6 +187,28 @@
   animation: log-in var(--dur-4) var(--ease-out) backwards 200ms;
 }
 @keyframes log-in { from { opacity: 0; transform: translateX(40px); } }
+/* Sprocket holes: a dark perforated band between two rules. */
+.log::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 22px;
+  border-right: 2px solid var(--panel-line);
+  border-radius: 2px 0 0 2px;
+  background:
+    linear-gradient(var(--rl-sprocket), var(--rl-sprocket)) 6px 0 / 10px 100% no-repeat,
+    rgba(var(--text-rgb), 0.08);
+  -webkit-mask:
+    linear-gradient(#000, #000) 0 0 / 6px 100% no-repeat,
+    linear-gradient(#000, #000) 16px 0 / 6px 100% no-repeat,
+    linear-gradient(#000 0 9px, transparent 9px 16px) 6px 4px / 10px 16px repeat-y;
+  mask:
+    linear-gradient(#000, #000) 0 0 / 6px 100% no-repeat,
+    linear-gradient(#000, #000) 16px 0 / 6px 100% no-repeat,
+    linear-gradient(#000 0 9px, transparent 9px 16px) 6px 4px / 10px 16px repeat-y;
+}
 .logHead { display: flex; align-items: center; gap: 10px; }
 .logLive { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--glow); box-shadow: 0 0 0 2px var(--rl-ring), 0 0 10px var(--glow); animation: live 1.2s ease-in-out infinite; }
 @keyframes live { 50% { opacity: 0.3; } }
@@ -223,7 +247,7 @@
 .logLine {
   position: relative;
   padding: 6px 10px 6px 14px;
-  border-radius: 2px 10px 2px 10px;
+  border-radius: 2px;
   font-size: 0.95rem;
   line-height: 1.38;
   color: var(--text-soft);
@@ -251,15 +275,31 @@
   padding: 16px 18px 18px;
   color: var(--ui-ink);
   border: 3px solid var(--outline);
-  border-radius: 3px 22px 3px 22px;
+  border-radius: 6px;
+  /* An index card: ruled paper, a strip of tape holding it up. */
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 80px),
-    radial-gradient(rgba(125, 80, 56, 0.06) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    var(--tex-ruled),
     var(--ui-paper);
   box-shadow: 0 6px 0 var(--shadow-ink), 0 18px 36px rgba(var(--shadow-rgb), 0.3);
   animation: card-in var(--dur-4) var(--ease-spring) backwards;
 }
-@keyframes card-in { from { opacity: 0; transform: translateY(26px) scale(0.94); } }
+@keyframes card-in { from { opacity: 0; transform: translateY(-22px) rotate(-2deg); } }
+.card:not(.splash)::after {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 96px;
+  height: 22px;
+  margin-left: -48px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 3px, rgba(255, 255, 255, 0.22) 3px 4px),
+    rgba(255, 236, 190, 0.7);
+  box-shadow: 0 1px 0 rgba(43, 26, 20, 0.25);
+  transform: rotate(-2.5deg);
+  pointer-events: none;
+}
 .card:focus { outline: none; }
 /* The ring sits outside the card, on the page: page-coloured, not paper-card ink. */
 .card:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
@@ -312,19 +352,37 @@
   box-shadow: none;
   animation: splash-in 520ms var(--ease-spring) backwards 200ms;
 }
-/* The paper sits on its own layer so the light rays (z -2) stay behind it at every frame. */
-.splash::before {
+/* The splash is a report sheet torn off the pad: grain paper, square top, a ragged bottom edge.
+   The paper sits on its own layer so the light rays (z -3) stay behind it at every frame; its
+   ink silhouette (z -2) peeks out under the tear as the hard shadow (a box-shadow can't follow a
+   masked edge). */
+.splash {
+  --tear: conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) bottom / 16px 8px repeat-x;
+}
+.splash::before,
+.splash::after {
   content: '';
   position: absolute;
   inset: 0;
+  -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - 8px) no-repeat, var(--tear);
+  mask: linear-gradient(#000, #000) top / 100% calc(100% - 8px) no-repeat, var(--tear);
+}
+.splash::before {
   z-index: -1;
   border: 3px solid var(--outline);
-  border-radius: 3px 26px 3px 26px;
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
   background:
-    repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.04) 0 2px, transparent 2px 12px),
     linear-gradient(180deg, rgba(255, 255, 255, 0.75), transparent 120px),
+    var(--tex-grain),
     var(--ui-paper);
-  box-shadow: 0 0 0 3px var(--shadow-ink), 0 10px 0 var(--shadow-ink), 0 30px 60px rgba(var(--shadow-rgb), 0.5);
+  box-shadow: 0 0 0 3px var(--shadow-ink);
+}
+.splash::after {
+  z-index: -2;
+  inset: -3px -3px -3px;
+  background: var(--shadow-ink);
+  transform: translateY(9px);
 }
 @keyframes splash-in { from { opacity: 0; transform: translateY(60px) scale(0.9); } }
 .splash .stats { justify-content: center; }
@@ -354,7 +412,7 @@
   -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
   animation: rays-in 700ms var(--ease-out) backwards 300ms, rays-spin 24s linear infinite;
   pointer-events: none;
-  z-index: -2;
+  z-index: -3;
 }
 @keyframes rays-in { from { opacity: 0; transform: scale(0.3); } }
 @keyframes rays-spin { to { transform: rotate(360deg); } }

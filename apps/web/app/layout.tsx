@@ -7,6 +7,7 @@ import { ToastRegion } from '@/ui/common/ToastRegion';
 import { ClickBurst } from '@/ui/kit/ClickBurst';
 import { RouteVeil } from '@/ui/kit/RouteVeil';
 import { THEME_INIT_SCRIPT } from '@/ui/kit/themeCore';
+import { ONBOARDING_GATE_SCRIPT } from '@/tutorial/onboarded';
 import './globals.css';
 
 const heading = Fredoka({ subsets: ['latin'], weight: ['500', '600'], variable: '--font-heading' });
@@ -34,6 +35,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Paint the saved / device theme and the browser tint before first paint (no flash). docs/ui-revision.md "Theming". */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* First visit: straight to the tutorial before anything paints (src/tutorial/onboarded.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: ONBOARDING_GATE_SCRIPT }} />
       </head>
       <body>
         <Hud />

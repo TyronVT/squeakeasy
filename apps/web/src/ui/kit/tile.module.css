@@ -1,4 +1,6 @@
-/* HudTile: the Arknights slab (docs/ui-revision.md "Shapes"). Layers, back to front:
+/* HudTile: a crate (docs/ui-revision.md "Shapes and materials"): all four corners chamfered, a
+   material per variant so neighbouring tiles differ (play: painted planks, ops: upright slats,
+   paper: burlap, ink: plywood), nail heads near the corners. Layers, back to front:
    shadow (hard drop) · glow (lantern edge on hover/focus) · edge (ink outline) · fill (the face, clipped)
    · brackets (target-lock corners on hover) · badge. Everything animates transform/opacity only,
    except the pointer spotlight (one gradient on the hovered tile).
@@ -12,8 +14,9 @@
   --sx: 1;
   --sy: 1;
   --sh: 6px;
-  --shape: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
-  --inner: polygon(calc(var(--cut) - 1.5px) 0, 100% 0, 100% calc(100% - var(--cut) + 1.5px), calc(100% - var(--cut) + 1.5px) 100%, 0 100%, 0 calc(var(--cut) - 1.5px));
+  --shape: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  --c-in: calc(var(--cut) - 1.5px);
+  --inner: polygon(var(--c-in) 0, calc(100% - var(--c-in)) 0, 100% var(--c-in), 100% calc(100% - var(--c-in)), calc(100% - var(--c-in)) 100%, var(--c-in) 100%, 0 calc(100% - var(--c-in)), 0 var(--c-in));
   position: relative;
   isolation: isolate;
   display: flex;
@@ -37,8 +40,9 @@
   animation: tile-in var(--dur-4) var(--ease-spring) backwards;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
+/* Crate drop: lowered in from above, lands with the spring's overshoot. */
 @keyframes tile-in {
-  from { opacity: 0; transform: perspective(900px) translateX(-26px) translateY(10px) rotateY(18deg) scale(0.94); }
+  from { opacity: 0; transform: perspective(900px) translateY(-30px) rotateX(-10deg) scale(0.96); }
 }
 
 /* ---------- sizes ---------- */
@@ -54,9 +58,13 @@
   --t-sub: var(--ink-soft);
   --t-accent: var(--ui-ink);
   --t-tip: var(--glow);
-  --t-hatch: rgba(43, 26, 20, 0.3);
+  --t-nail: #8a6a4f;
   --t-edge: var(--outline);
   --t-art: 0.13;
+  /* Burlap sack (ink threads: the paper tile is paper in both themes). */
+  --t-tex:
+    repeating-linear-gradient(0deg, rgba(43, 26, 20, 0.055) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(43, 26, 20, 0.055) 0 1px, transparent 1px 4px);
 }
 .tile[data-variant='ink'] {
   --t-bg: var(--surface-tile);
@@ -64,9 +72,13 @@
   --t-sub: var(--text-soft);
   --t-accent: var(--surface-accent);
   --t-tip: var(--surface-accent-tip);
-  --t-hatch: var(--surface-hatch);
+  --t-nail: var(--surface-accent);
   --t-edge: var(--shadow-ink);
   --t-art: 0.16;
+  /* Plywood: grain plus a few long veneer streaks, no seams. */
+  --t-tex:
+    repeating-linear-gradient(180deg, transparent 0 9px, rgba(var(--text-rgb), 0.035) 9px 10px, transparent 10px 23px, rgba(var(--text-rgb), 0.05) 23px 24px, transparent 24px 37px),
+    var(--tex-grain);
 }
 .tile[data-variant='ops'] {
   --t-bg: linear-gradient(160deg, #4c74d6 0%, var(--ops-mid) 30%, #2f55b3 62%, var(--ops-deep) 100%);
@@ -74,9 +86,13 @@
   --t-sub: #eef2ff;
   --t-accent: var(--glow);
   --t-tip: var(--ui-paper);
-  --t-hatch: rgba(255, 255, 255, 0.2);
+  --t-nail: #c9d4f5;
   --t-edge: #0e1a3d;
   --t-art: 0.2;
+  /* Upright slats: dark seams every 46px, a lighter bevel beside each. */
+  --t-tex:
+    repeating-linear-gradient(90deg, transparent 0 44px, rgba(8, 16, 48, 0.38) 44px 46px, rgba(255, 255, 255, 0.08) 46px 48px, transparent 48px 92px),
+    repeating-linear-gradient(90deg, transparent 0 3px, rgba(255, 255, 255, 0.03) 3px 4px, transparent 4px 11px);
 }
 .tile[data-variant='play'] {
   --t-bg: linear-gradient(180deg, #e2fbcc 0%, var(--play-light) 14%, #9fd57f 34%, var(--play) 60%, #69ab4b 100%);
@@ -84,10 +100,12 @@
   --t-sub: #1f3a13;
   --t-accent: var(--ui-ink);
   --t-tip: var(--ui-paper);
-  --t-hatch: rgba(31, 58, 19, 0.28);
+  --t-nail: #3f7a2c;
   --t-edge: var(--outline);
   --t-art: 0.2;
   --sh: 8px;
+  /* Painted planks. */
+  --t-tex: var(--tex-wood);
 }
 
 /* ---------- layers ---------- */
@@ -109,7 +127,7 @@
   z-index: -2;
   inset: -5px;
   --cut2: calc(var(--cut) + 2px);
-  clip-path: polygon(var(--cut2) 0, 100% 0, 100% calc(100% - var(--cut2)), calc(100% - var(--cut2)) 100%, 0 100%, 0 var(--cut2));
+  clip-path: polygon(var(--cut2) 0, calc(100% - var(--cut2)) 0, 100% var(--cut2), 100% calc(100% - var(--cut2)), calc(100% - var(--cut2)) 100%, var(--cut2) 100%, 0 calc(100% - var(--cut2)), 0 var(--cut2));
   background: var(--glow);
   opacity: 0;
   transition: opacity var(--dur-2) var(--ease-out);
@@ -128,21 +146,24 @@
   margin: 3px;
   padding: var(--t-pad);
   clip-path: var(--inner);
-  background: var(--t-bg);
+  background: var(--t-tex, none), var(--t-bg);
   overflow: hidden;
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), inset 0 -5px 0 rgba(0, 0, 0, 0.12);
 }
 .tile[data-variant='ink'] .fill { box-shadow: inset 0 0 0 1px var(--panel-line), inset 0 -5px 0 var(--surface-shade); }
 .tile[data-variant='play'] .fill { box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.55), inset 0 -8px 0 rgba(63, 122, 44, 0.55); }
 
-.hatch {
+/* Crate hardware: a nail head just inside each chamfer. */
+.hardware {
+  --n: calc(var(--cut) * 0.5 - 0.5px);
+  --nail: radial-gradient(circle at 40% 38%, rgba(255, 255, 255, 0.55) 0 1px, var(--t-nail) 1.6px 2.6px, rgba(0, 0, 0, 0.45) 3px, transparent 3.6px);
   position: absolute;
-  top: 0;
-  right: 0;
-  width: 44%;
-  height: 70%;
-  background: repeating-linear-gradient(-45deg, var(--t-hatch) 0 2px, transparent 2px 8px);
-  clip-path: polygon(42% 0, 100% 0, 100% 100%);
+  inset: var(--n);
+  background:
+    var(--nail) 0 0 / 8px 8px no-repeat,
+    var(--nail) 100% 0 / 8px 8px no-repeat,
+    var(--nail) 0 100% / 8px 8px no-repeat,
+    var(--nail) 100% 100% / 8px 8px no-repeat;
   pointer-events: none;
 }
 .art {
@@ -243,7 +264,9 @@
   background: var(--t-fg);
   color: var(--t-bg-solid, var(--ui-paper));
   font: 600 0.78rem/1.4 var(--font-heading), system-ui, sans-serif;
-  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  /* A stencilled shipping label on the crate. */
+  border-radius: 3px;
+  box-shadow: 0 0 0 1.5px var(--t-fg), inset 0 0 0 1.5px var(--t-bg-solid, var(--ui-paper));
   white-space: nowrap;
 }
 .tile[data-variant='ink'] .countLabel { color: var(--text-inverse); }
@@ -264,7 +287,7 @@
 .index {
   position: absolute;
   top: 4px;
-  right: calc(var(--cut) + 4px);
+  right: calc(var(--cut) + 14px);
   font: 400 0.95rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.08em;
   opacity: 0.55;

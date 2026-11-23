@@ -159,7 +159,7 @@ export function PackedBitsPanel({
             </span>
             <span className={styles.bitPair} role="img" aria-label={showBits ? `bits ${g.bits.join('')}` : 'bits hidden'}>
               {g.bits.map((b, i) => (
-                <span key={i} className={styles.bit} data-hidden={showBits ? undefined : 'true'}>
+                <span key={i} className={styles.bit} data-hidden={showBits ? undefined : 'true'} data-bit={showBits ? String(b) : undefined}>
                   {showBits ? b : '?'}
                 </span>
               ))}
