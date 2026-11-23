@@ -42,8 +42,20 @@ export interface ChainConfig {
   local: boolean;
 }
 
-function env(name: string): string | undefined {
-  const v = process.env[name];
+// Next.js inlines NEXT_PUBLIC_* into the browser bundle only where they are written out literally
+// (`process.env.NEXT_PUBLIC_X`); a dynamic `process.env[name]` is undefined in the browser.
+function publicEnv() {
+  return {
+    NEXT_PUBLIC_CHAIN_ID: process.env.NEXT_PUBLIC_CHAIN_ID,
+    NEXT_PUBLIC_RPC_URL: process.env.NEXT_PUBLIC_RPC_URL,
+    NEXT_PUBLIC_GAME_ADDRESS: process.env.NEXT_PUBLIC_GAME_ADDRESS,
+    NEXT_PUBLIC_GAME_DEPLOY_BLOCK: process.env.NEXT_PUBLIC_GAME_DEPLOY_BLOCK,
+    NEXT_PUBLIC_RELAYER_URL: process.env.NEXT_PUBLIC_RELAYER_URL,
+  };
+}
+
+function env(name: keyof ReturnType<typeof publicEnv>): string | undefined {
+  const v = publicEnv()[name];
   return v && v.trim() ? v.trim() : undefined;
 }
 

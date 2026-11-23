@@ -1,8 +1,8 @@
 // Deploy SqueakeasyGame and record where it lives, for the web app.
 //   local:   pnpm --filter @squeakeasy/contracts node          (terminal 1)
 //            pnpm --filter @squeakeasy/contracts deploy:local  (terminal 2)
-//   sepolia: set SEPOLIA_RPC_URL and SEPOLIA_PRIVATE_KEY in the environment (never in a file), then
-//            pnpm --filter @squeakeasy/contracts deploy:sepolia
+//   sepolia: pnpm --filter @squeakeasy/contracts deploy:sepolia  (scripts/deploy-sepolia.sh: Alchemy RPC
+//            from ALCHEMY_API_KEY, the private key asked for with input hidden)
 // SECONDS_PER_MINUTE sets the game clock (default 60: one game minute per real minute).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,13 @@ const secondsPerMinute = Number(process.env.SECONDS_PER_MINUTE ?? 60);
 const [deployer] = await ethers.getSigners();
 const { chainId } = await ethers.provider.getNetwork();
 
-console.log(`Deploying SqueakeasyGame to chain ${chainId} from ${deployer!.address} (secondsPerMinute=${secondsPerMinute})`);
+const balance = await ethers.provider.getBalance(deployer!.address);
+console.log(`Deployer ${deployer!.address} on chain ${chainId}: ${ethers.formatEther(balance)} ETH`);
+if (balance === 0n) {
+  console.error('The deployer has no ETH for gas. Fund it (a Sepolia faucet) and run this again.');
+  process.exit(1);
+}
+console.log(`Deploying SqueakeasyGame (secondsPerMinute=${secondsPerMinute})`);
 const game = await ethers.deployContract('SqueakeasyGame', [secondsPerMinute]);
 await game.waitForDeployment();
 const address = await game.getAddress();

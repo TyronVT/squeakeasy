@@ -39,10 +39,11 @@
 ### 1. Deploy to Sepolia (M8's last step, needs you)
 Everything is ready: see `docs/CHAIN.md`.
 1. **Fund two Sepolia wallets.** One deploys and plays; the second raids the first, which is the M8 acceptance test.
-2. **Deploy:**
+2. **Deploy:** put `ALCHEMY_API_KEY=…` in `apps/web/.env.local` (or set `SEPOLIA_RPC_URL`), then
    ```
-   SEPOLIA_RPC_URL=… SEPOLIA_PRIVATE_KEY=… pnpm --filter @squeakeasy/contracts deploy:sepolia
+   pnpm --filter @squeakeasy/contracts deploy:sepolia
    ```
+   It asks for the deployer's private key with the input hidden and stops if the wallet has no ETH.
    This writes `packages/contracts/deployments/11155111.json`.
 3. **Run the web app** with:
    - `NEXT_PUBLIC_CHAIN_MODE=fhevm`, `NEXT_PUBLIC_CHAIN_ID=11155111`;
