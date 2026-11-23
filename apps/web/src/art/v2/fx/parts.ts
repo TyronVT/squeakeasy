@@ -51,10 +51,10 @@ function drawEmberSpark(pen: Pen): void {
 
 /** Flame lick, base at y = 0 (the view scales it up out of the floor). */
 function drawEmberLick(pen: Pen): void {
-  pen.poly(flameTonguePts(-9, 0, 14, 26, -5), { fill: EMBER.deep, outline: FX_OUTLINE });
-  pen.poly(flameTonguePts(9, 0, 14, 28, 6), { fill: EMBER.deep, outline: FX_OUTLINE });
-  pen.poly(flameTonguePts(0, 0, 24, 44, 3), { fill: EMBER.main, outline: FX_OUTLINE });
-  pen.poly(flameTonguePts(0.5, -1, 12, 26, 2), { fill: EMBER.light, outline: 0 });
+  pen.poly(flameTonguePts(-11, 0, 16, 26, -7), { fill: EMBER.deep, outline: FX_OUTLINE });
+  pen.poly(flameTonguePts(11, 0, 16, 29, 8), { fill: EMBER.deep, outline: FX_OUTLINE });
+  pen.poly(flameTonguePts(0, 0, 26, 46, 4), { fill: EMBER.main, outline: FX_OUTLINE });
+  pen.poly(flameTonguePts(0.5, -2, 14, 27, 3), { fill: EMBER.light, outline: 0 });
 }
 
 function drawFrostShard(pen: Pen): void {

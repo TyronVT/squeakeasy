@@ -524,6 +524,169 @@ const RECIPES = {
       return out;
     },
   },
+
+  // ---- P3 pack F (Crews & Kinds): element counters, guards, sniff, scout, revenge. ----
+
+  // Ember melts frost: a bright hiss that swells and dies away, a scatter of tiny crackles (denser
+  // early) and a soft steamy undertone.
+  sizzle: {
+    peakDb: -3,
+    drive: 1.1,
+    render(rng) {
+      const dur = 0.45;
+      const out = buffer(dur);
+      mix(out, voice({ wave: 'noise', dur, env: { a: 0.02, d: 0.12, s: 0.55, r: 0.22 }, hp: glide([[0, 2200], [dur, 3600]]), lp: 6500 }, rng), 0, 0.7);
+      mix(out, voice({ wave: 'noise', dur: 0.3, env: { a: 0.03, d: 0.1, s: 0.4, r: 0.15 }, lp: 1200, hp: 300 }, rng), 0, 0.2);
+      let t = 0.01;
+      while (t < dur - 0.06) {
+        const g = (0.35 + rng() * 0.65) * (1 - t / dur);
+        const f = 1800 + rng() * 2600;
+        mix(out, voice({ wave: 'noise', dur: 0.006, env: { a: 0.0003, d: 0.004, s: 0, r: 0.001 }, hp: f * 0.6, lp: f * 1.6, lpQ: 1.5 }, rng), t, 1.5 * g);
+        t += 0.012 + rng() * 0.045 * (0.5 + t / dur);
+      }
+      return out;
+    },
+  },
+
+  // Frost locks iron: tiny ice ticks that speed up as the frost spreads, a quick upward glint, then
+  // a glassy A6 ping with an inharmonic partial that rings out.
+  freeze: {
+    peakDb: -5,
+    render(rng) {
+      const dur = 0.5;
+      const out = buffer(dur);
+      let t = 0.004;
+      while (t < 0.2) {
+        const g = (0.4 + 0.6 * (t / 0.2)) * (0.7 + rng() * 0.3);
+        const f = 3000 + rng() * 3500;
+        mix(out, voice({ wave: 'noise', dur: 0.005, env: { a: 0.0003, d: 0.0035, s: 0, r: 0.001 }, hp: f * 0.7, lp: f * 1.5 }, rng), t, 0.8 * g);
+        t += Math.max(0.007, 0.03 * Math.exp(-6 * t)) * (0.7 + rng() * 0.6);
+      }
+      mix(out, voice({ wave: 'noise', dur: 0.24, env: { a: 0.04, d: 0.1, s: 0.5, r: 0.08 }, hp: 5000, lp: 11000 }, rng), 0, 0.12);
+      mix(out, voice({ wave: 'sine', dur: 0.05, freq: glide([[0, 1600], [0.045, 2600]]), env: { a: 0.002, d: 0.04, s: 0, r: 0.008 } }, rng), 0.165, 0.25);
+      const ping = 0.2;
+      const len = dur - ping;
+      const f0 = midi(93);
+      const vib = { depth: 0.06, rate: 7, delay: 0.05 };
+      mix(out, voice({ wave: 'sine', dur: len, freq: f0, vib, env: { a: 0.001, d: len * 0.9, s: 0, r: 0.05 } }, rng), ping, 0.6);
+      mix(out, voice({ wave: 'triangle', dur: len * 0.6, freq: f0, env: { a: 0.001, d: len * 0.5, s: 0, r: 0.03 }, lp: 6000 }, rng), ping, 0.15);
+      mix(out, voice({ wave: 'sine', dur: 0.16, freq: f0 * 2.76, env: { a: 0.001, d: 0.14, s: 0, r: 0.02 } }, rng), ping, 0.2);
+      return out;
+    },
+  },
+
+  // Iron shrugs off a blow: a bright strike over free-bar partials (1, 2.76, 5.4, 8.93) that ring out
+  // with a slight beat from a detuned twin, and a short dull body knock.
+  clang: {
+    peakDb: -3,
+    render(rng) {
+      const out = buffer(0.35);
+      mix(out, voice({ wave: 'noise', dur: 0.02, env: { a: 0.0003, d: 0.016, s: 0, r: 0.003 }, hp: 2500, lp: 9000 }, rng), 0, 0.4);
+      const f0 = 523;
+      const partials = [
+        [1, 0.55, 0.34],
+        [2.76, 0.35, 0.24],
+        [5.4, 0.2, 0.12],
+        [8.93, 0.1, 0.06],
+      ];
+      for (const [ratio, g, len] of partials) {
+        const env = { a: 0.0008, d: len - 0.02, s: 0, r: 0.02 };
+        mix(out, voice({ wave: 'sine', dur: len, freq: f0 * ratio, env }, rng), 0, g);
+        mix(out, voice({ wave: 'sine', dur: len, freq: f0 * ratio * 1.004, env }, rng), 0, g * 0.5);
+      }
+      mix(out, voice({ wave: 'square', duty: 0.3, dur: 0.06, freq: glide([[0, 300], [0.05, 240]]), env: { a: 0.0005, d: 0.05, s: 0, r: 0.008 }, lp: 1800 }, rng), 0, 0.3);
+      return out;
+    },
+  },
+
+  // Guard's alert: a lower, gruffer cousin of eep. Same rise-and-fall shape an octave-ish down, a
+  // sub-octave saw for grit, a slower rough flutter and a breathy rasp.
+  guardSqueak: {
+    peakDb: -7,
+    render(rng) {
+      const dur = 0.25;
+      const out = buffer(dur);
+      const freq = glide([[0, 640], [0.06, 980], [0.24, 760]]);
+      const vib = { depth: 0.8, rate: 17, delay: 0.02 };
+      const env = { a: 0.01, d: 0.06, s: 0.75, r: 0.09 };
+      mix(out, voice({ wave: 'square', duty: 0.3, dur, freq, vib, env, lp: 2400, lpQ: 1.6 }, rng), 0, 0.45);
+      mix(out, voice({ wave: 'saw', dur, freq: (t) => freq(t) * 0.5, vib, env, lp: 1400 }, rng), 0, 0.25);
+      mix(out, voice({ wave: 'sine', dur, freq, vib, env }, rng), 0, 0.5);
+      mix(out, voice({ wave: 'noise', dur: 0.12, env: { a: 0.01, d: 0.08, s: 0, r: 0.02 }, hp: 600, lp: 2200 }, rng), 0, 0.12);
+      return out;
+    },
+  },
+
+  // Two quick nose sniffs: breathy noise that swells and cuts off, the filter opening as air rushes
+  // in; the second sniff a touch higher and stronger.
+  sniff: {
+    peakDb: -6,
+    drive: 1,
+    render(rng) {
+      const out = buffer(0.3);
+      const inhale = (at, len, lift, g) => {
+        const env = (t) => {
+          const x = t / len;
+          return x < 0.7 ? (x / 0.7) ** 1.6 : Math.max(0, 1 - (x - 0.7) / 0.3) ** 2;
+        };
+        mix(out, voice({ wave: 'noise', dur: len, env, hp: 1400 * lift, lp: glide([[0, 2600 * lift], [len, 5200 * lift]]), lpQ: 1.2 }, rng), at, g);
+        mix(out, voice({ wave: 'noise', dur: len, env, hp: 400, lp: 1100 }, rng), at, 0.25 * g);
+      };
+      inhale(0.01, 0.09, 1, 0.85);
+      inhale(0.15, 0.12, 1.12, 1);
+      return out;
+    },
+  },
+
+  // Scout dashes ahead: a quick patter of tiny paw ticks (alternating feet, slightly uneven) that
+  // comes in, peaks and trails off.
+  scoutPatter: {
+    peakDb: -6,
+    render(rng) {
+      const dur = 0.6;
+      const out = buffer(dur);
+      let t = 0.006;
+      let k = 0;
+      while (t < dur - 0.04) {
+        const p = t / dur;
+        const g = (0.4 + 0.6 * Math.sin(Math.PI * p)) * (k % 2 ? 0.8 : 1) * (0.9 + rng() * 0.1);
+        const when = t + (rng() - 0.5) * 0.006;
+        const j = 1 + (rng() - 0.5) * 0.15;
+        mix(out, voice({ wave: 'sine', dur: 0.022, freq: glide([[0, 1100 * j], [0.018, 480 * j]]), env: { a: 0.0008, d: 0.016, s: 0, r: 0.005 } }, rng), when, 0.6 * g);
+        mix(out, voice({ wave: 'noise', dur: 0.01, env: { a: 0.0004, d: 0.007, s: 0, r: 0.002 }, hp: 1500, lp: 5000 }, rng), when, 0.4 * g);
+        t += 0.036 + rng() * 0.01;
+        k++;
+      }
+      return out;
+    },
+  },
+
+  // Revenge stamp: a cheeky "da-da-DAAH!" in brass. Staccato G4 and B-flat4 pickups scoop up into a
+  // punchy held C5 with a wink of vibrato, an E5 under it and a low C thump.
+  revengeSting: {
+    peakDb: -3,
+    render(rng) {
+      const dur = 0.9;
+      const out = buffer(dur);
+      const brass = (freq, at, len, env, vib, g) => {
+        const bloom = (t) => 1100 + 2400 * Math.min(1, t / 0.035) * (0.5 + 0.5 * Math.exp(-t / 0.2));
+        mix(out, voice({ wave: 'saw', dur: len, freq, vib, env, lp: bloom }, rng), at, 0.45 * g);
+        mix(out, voice({ wave: 'square', duty: 0.3, dur: len, freq, vib, env, lp: bloom }, rng), at, 0.25 * g);
+        mix(out, voice({ wave: 'sine', dur: len, freq, vib, env }, rng), at, 0.35 * g);
+      };
+      const stab = { a: 0.005, d: 0.04, s: 0.55, r: 0.025 };
+      brass(midi(67), 0, 0.09, stab, undefined, 0.8);
+      brass(midi(70), 0.12, 0.09, stab, undefined, 0.85);
+      const at = 0.27;
+      const len = dur - at;
+      const held = { a: 0.01, d: 0.12, s: 0.7, r: 0.3 };
+      const scoop = glide([[0, midi(70.8)], [0.06, midi(72)]]);
+      brass(scoop, at, len, held, { depth: 0.3, rate: 6, delay: 0.2 }, 1);
+      mix(out, voice({ wave: 'triangle', dur: len, freq: midi(76), env: held, lp: 2500 }, rng), at + 0.01, 0.22);
+      mix(out, voice({ wave: 'sine', dur: 0.25, freq: glide([[0, midi(48) * 1.5], [0.04, midi(48)]]), env: { a: 0.002, d: 0.22, s: 0, r: 0.03 } }, rng), at, 0.5);
+      return out;
+    },
+  },
 };
 
 // ---------------------------------------------------------------------------------------------

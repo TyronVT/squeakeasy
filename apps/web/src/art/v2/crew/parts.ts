@@ -34,11 +34,11 @@ export const CREW_GEO = {
   /** Cap tilt pivot relative to the neck: the crown. */
   capPivot: { x: 0, y: -27 },
   /** Weapon rest rotation around the grip (+ tips the top forward). */
-  restTilt: { torch: 0.3, iceSpear: 0.12, ironShield: 0, none: 0 } satisfies Record<CrewWeapon, number>,
+  restTilt: { torch: 0.9, iceSpear: 0.12, ironShield: 0, none: 0 } satisfies Record<CrewWeapon, number>,
   /** Where the `use` effect sits in weapon space: flame base, spear tip, shield boss, fist. */
   fxAt: {
     torch: { x: 0, y: -27 },
-    iceSpear: { x: 0, y: -56 },
+    iceSpear: { x: 0, y: -62 },
     ironShield: { x: 5, y: -4 },
     none: { x: 0, y: -4 },
   } satisfies Record<CrewWeapon, { x: number; y: number }>,
@@ -205,7 +205,7 @@ function spear(): PartDef {
       const base = tip + 17;
       pen.roundRect(-1.9, base - 1, 3.8, 13 - base, 1.9, { fill: C.root });
       pen.roundRect(-3, base - 2, 6, 5, 1.5, { fill: C.soil3, outline: MID });
-      pen.poly(crystalPts(0, base - 1, 5.5, base - 1 - tip + 2), { fill: t.main });
+      pen.poly(crystalPts(0, base - 1, 6.5, base - 1 - tip + 2), { fill: t.main });
       pen.line([0, base - 4, 0, tip + 5], { width: 1.4, color: t.light, alpha: 0.95 });
     },
   };

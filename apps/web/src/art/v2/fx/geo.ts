@@ -192,25 +192,25 @@ export function glintPts(outer: number, inner: number): Pts {
   return pts;
 }
 
-/** Flame tongue, base centred on (cx, by), tip `lean` px sideways. Base round, tip pointed. */
+/** Flame tongue, base centred on (cx, by), tip `lean` px sideways: a full bulb low down, a pointed tip. */
 export function flameTonguePts(cx: number, by: number, w: number, h: number, lean: number): Pts {
-  const pts: Pts = [];
   const n = 18;
-  // Right side up from the base, then left side down.
+  const half = (t: number) => (w / 2) * Math.pow(1 - t, 1.3) * (1 + 1.2 * t);
+  const pts: Pts = [];
+  // Right side up from the base to the tip...
   for (let i = 0; i <= n; i++) {
     const t = i / n;
-    const half = (w / 2) * Math.sin(Math.PI * (0.5 + 0.5 * t)) * (1 - 0.15 * t) + (w / 2) * 0.12 * (1 - t);
-    pts.push(cx + half * (1 - t) + lean * t * t, by - h * t);
+    pts.push(cx + half(t) + lean * t * t, by - h * t);
   }
-  for (let i = n - 1; i >= 1; i--) {
+  // ...left side back down...
+  for (let i = n - 1; i >= 0; i--) {
     const t = i / n;
-    const half = (w / 2) * Math.sin(Math.PI * (0.5 + 0.5 * t)) * (1 - 0.15 * t) + (w / 2) * 0.12 * (1 - t);
-    pts.push(cx - half * (1 - t) + lean * t * t, by - h * t);
+    pts.push(cx - half(t) + lean * t * t, by - h * t);
   }
-  // Round bottom.
+  // ...and a round bottom under the base.
   for (let i = 1; i < 8; i++) {
     const a = Math.PI - (i / 8) * Math.PI;
-    pts.push(cx + Math.cos(a) * (w / 2) * 0.62, by + Math.sin(a) * w * 0.18);
+    pts.push(cx + Math.cos(a) * (w / 2), by + Math.sin(a) * w * 0.22);
   }
   return pts;
 }
