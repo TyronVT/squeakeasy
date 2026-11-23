@@ -48,6 +48,16 @@ export const squeakeasyGameV2Abi = [
   },
   {
     "inputs": [],
+    "name": "BadSniff",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "BadSniff",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "BadUpgrade",
     "type": "error"
   },
@@ -88,6 +98,11 @@ export const squeakeasyGameV2Abi = [
   },
   {
     "inputs": [],
+    "name": "NoRevenge",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "NotRegistered",
     "type": "error"
   },
@@ -98,17 +113,37 @@ export const squeakeasyGameV2Abi = [
   },
   {
     "inputs": [],
+    "name": "OutOfWhiskers",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "OverBudget",
     "type": "error"
   },
   {
     "inputs": [],
     "name": "OverBudget",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "RevengeExpired",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "RevengeUsed",
     "type": "error"
   },
   {
     "inputs": [],
     "name": "SelfRaid",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "SelfSniff",
     "type": "error"
   },
   {
@@ -134,6 +169,11 @@ export const squeakeasyGameV2Abi = [
   },
   {
     "inputs": [],
+    "name": "SniffLimit",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "TooManyPieces",
     "type": "error"
   },
@@ -145,6 +185,11 @@ export const squeakeasyGameV2Abi = [
   {
     "inputs": [],
     "name": "UnknownRaid",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "UnknownSniff",
     "type": "error"
   },
   {
@@ -313,6 +358,25 @@ export const squeakeasyGameV2Abi = [
     "inputs": [
       {
         "indexed": true,
+        "internalType": "uint256",
+        "name": "tokenRaidId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "raidId",
+        "type": "uint256"
+      }
+    ],
+    "name": "RevengeTaken",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
         "internalType": "address",
         "name": "player",
         "type": "address"
@@ -337,6 +401,49 @@ export const squeakeasyGameV2Abi = [
       }
     ],
     "name": "Rigged",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "sniffId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "asker",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "target",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "slot",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "question",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "euint8",
+        "name": "answer",
+        "type": "bytes32"
+      }
+    ],
+    "name": "Sniffed",
     "type": "event"
   },
   {
@@ -559,6 +666,19 @@ export const squeakeasyGameV2Abi = [
   },
   {
     "inputs": [],
+    "name": "REVENGE_TTL_MIN",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "",
+        "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "RIG_BUDGET",
     "outputs": [
       {
@@ -578,6 +698,19 @@ export const squeakeasyGameV2Abi = [
         "internalType": "uint32",
         "name": "",
         "type": "uint32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "SNIFFS_PER_SEAL",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
       }
     ],
     "stateMutability": "view",
@@ -643,6 +776,32 @@ export const squeakeasyGameV2Abi = [
         "internalType": "uint8",
         "name": "",
         "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "WHISKERS_MAX",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "WHISKER_REGEN_MIN",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "",
+        "type": "uint32"
       }
     ],
     "stateMutability": "view",
@@ -923,6 +1082,21 @@ export const squeakeasyGameV2Abi = [
             "type": "uint64"
           },
           {
+            "internalType": "uint8",
+            "name": "whiskers",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint64",
+            "name": "whiskersNextAt",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint8",
+            "name": "whiskerCap",
+            "type": "uint8"
+          },
+          {
             "internalType": "uint32",
             "name": "trophies",
             "type": "uint32"
@@ -1122,6 +1296,16 @@ export const squeakeasyGameV2Abi = [
             "internalType": "int32",
             "name": "defenderTrophyDelta",
             "type": "int32"
+          },
+          {
+            "internalType": "bool",
+            "name": "revenge",
+            "type": "bool"
+          },
+          {
+            "internalType": "bool",
+            "name": "revengeUsed",
+            "type": "bool"
           }
         ],
         "internalType": "struct SqueakeasyGameV2.Raid",
@@ -1333,6 +1517,35 @@ export const squeakeasyGameV2Abi = [
   {
     "inputs": [
       {
+        "internalType": "uint256",
+        "name": "tokenRaidId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "externalEuint32",
+        "name": "encRouteCrew",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes",
+        "name": "inputProof",
+        "type": "bytes"
+      }
+    ],
+    "name": "revenge",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "raidId",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
         "internalType": "uint8",
         "name": "slot",
         "type": "uint8"
@@ -1405,6 +1618,86 @@ export const squeakeasyGameV2Abi = [
     "name": "settle",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "target",
+        "type": "address"
+      },
+      {
+        "internalType": "uint8",
+        "name": "question",
+        "type": "uint8"
+      }
+    ],
+    "name": "sniff",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "sniffId",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "sniffId",
+        "type": "uint256"
+      }
+    ],
+    "name": "sniffAnswer",
+    "outputs": [
+      {
+        "internalType": "euint8",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "sniffCount",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "asker",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "target",
+        "type": "address"
+      }
+    ],
+    "name": "sniffRoom",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -1504,6 +1797,49 @@ export const squeakeasyGameV2Abi = [
       }
     ],
     "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "who",
+        "type": "address"
+      }
+    ],
+    "name": "whiskerCap",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "who",
+        "type": "address"
+      }
+    ],
+    "name": "whiskersOf",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "whiskers",
+        "type": "uint8"
+      },
+      {
+        "internalType": "uint64",
+        "name": "nextAt",
+        "type": "uint64"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   }
 ] as const;

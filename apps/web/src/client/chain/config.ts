@@ -3,7 +3,7 @@
 //   NEXT_PUBLIC_CHAIN_MODE=fhevm         turn on the chain client (default: mock)
 //   NEXT_PUBLIC_CHAIN_ID=31337|11155111  local Hardhat node (default) or Sepolia
 //   NEXT_PUBLIC_RPC_URL                  JSON-RPC for reads (default: the local node / a public Sepolia RPC)
-//   NEXT_PUBLIC_GAME_ADDRESS             SqueakeasyGame address (default: packages/contracts/deployments/<id>.json)
+//   NEXT_PUBLIC_GAME_ADDRESS             SqueakeasyGameV2 address (default: packages/contracts/deployments/<id>.json)
 //   NEXT_PUBLIC_GAME_DEPLOY_BLOCK        first block to scan for events (default: from the deployment file)
 //   NEXT_PUBLIC_RELAYER_URL              Sepolia only: our relayer proxy (default: /api/relayer/11155111);
 //                                        the Zama relayer API key stays server-side (ZAMA_RELAYER_API_KEY)

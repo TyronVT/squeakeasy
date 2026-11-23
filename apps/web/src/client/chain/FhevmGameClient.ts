@@ -1,14 +1,11 @@
-// SPEC §12 (M8): the GameClient on a real FHEVM chain. Encrypts inputs with @zama-fhe/sdk, sends
-// transactions with viem, decrypts what the ACL lets this player see, and maps it all onto the same
-// types the mock returns, so the UI doesn't know which client it's talking to.
+// SPEC §12 (M8), PIVOT P5: the GameClient on a real FHEVM chain, talking to `SqueakeasyGameV2`. Encrypts
+// inputs with @zama-fhe/sdk, sends transactions with viem, decrypts what the ACL lets this player see, and
+// maps it all onto the same types the mock returns, so the UI doesn't know which client it's talking to.
+//
+// Encodings are rules v2's (`packLayout`, `packManifest`, `packRoute`, `packForkEvents`, `packSniff`), the
+// same bits the contract reads. Nothing here recomputes an outcome: every number comes from the chain.
 //
 // Loaded lazily (see ./lazy.ts), so mock mode never ships viem or the SDK.
-//
-// P4 bridge: the GameClient speaks rules v2, but this client still talks to the v1 contract
-// (`SqueakeasyGame`); P5 moves it to `SqueakeasyGameV2`. Until then reads are mapped onto v2 shapes
-// (every v1 trap is a spike, a hit is a `hit` event, a raid's crew is plain), and the v2-only
-// choices the v1 contract cannot express fail with `CHAIN_V2_PENDING`: sealing anything but one
-// spike per fork, a crew with an element, and the new upgrade tracks.
 import {
   BaseError,
   ContractFunctionRevertedError,
@@ -28,31 +25,44 @@ import {
 import { privateKeyToAccount } from 'viem/accounts';
 import { hardhat as viemHardhat, sepolia as viemSepolia } from 'viem/chains';
 import type { ZamaSDK } from '@zama-fhe/sdk';
-import { squeakeasyGameAbi as abi } from '@squeakeasy/contracts';
+import { squeakeasyGameV2Abi as abi } from '@squeakeasy/contracts/v2';
 import {
   COLUMNS,
   defenderTrophyDelta,
   ENERGY_MAX,
   leagueFor,
-  packColumns,
   PRODUCTION_PER_HOUR,
   raiderTrophyDelta,
   STORE_CAP,
-  unpackColumns,
-  UPGRADE_KEYS as V1_UPGRADE_KEYS,
 } from '@squeakeasy/rules';
 import {
   budgetFor,
+  CREW_HP,
+  crewAllowed,
+  describeSniff,
   emptyManifest,
   FORKS,
-  manifestOf,
+  isValidSniff,
+  manifestProblem,
+  packLayout,
+  packManifest,
+  packRoute,
+  packSniff,
   revealedCells,
+  REVENGE_TTL_MIN,
+  sniffCost,
+  sniffProblem,
+  SNIFFS_PER_SEAL,
   unlockedElements,
   unlockedKinds,
+  unpackForkEvents,
+  unpackLayout,
+  unpackManifest,
+  unpackRoute,
+  unpackSniff,
   UPGRADE_KEYS,
   whiskerCap,
   type Crew,
-  type ForkEvent,
   type Lane,
   type Layout,
   type Manifest,
@@ -64,7 +74,6 @@ import {
 } from '@squeakeasy/rules/v2';
 import {
   CHECKLIST,
-  PLAIN_CREW,
   type ChainLogEntry,
   type ChainSession,
   type ChecklistKey,
@@ -76,6 +85,7 @@ import {
   type PlayerState,
   type RaidResult,
   type RaidStage,
+  type RevengeEntry,
   type SniffReceipt,
   type SniffRecord,
   type TargetSummary,
@@ -83,51 +93,43 @@ import {
   type WalletKind,
 } from '../GameClient';
 import { shortHandle } from '../handles';
-import { lanesOf, layoutFromLanes } from '../layouts';
 import { chainConfig, CLEARTEXT_GATEWAY, DEV_ACCOUNTS, SEPOLIA_KEY_CONTRACTS, type ChainConfig } from './config';
 
 type Address = `0x${string}`;
 
-/** Why a v2-only choice fails in chain mode until P5 moves this client to contract v2. */
-export const CHAIN_V2_PENDING = 'Chain mode moves to contract v2 in P5.';
-
-/** A v1 layout (7 lanes) as a v2 layout: the v1 contract rigs one spike per fork. */
-export function v1Layout(packed: number): Layout {
-  return layoutFromLanes(unpackColumns(packed & 0x3fff));
-}
-
-/** Public manifest of any v1 burrow: one trap (a spike) on every fork. */
-export function v1Manifest(): Manifest {
-  return { ...emptyManifest(), spike: FORKS };
-}
-
-/** v1 per-fork HP → v2 fork events: a drop is a hit, nothing after the crew fell. */
-export function v1ForkEvents(hpStart: number, hpAfter: readonly number[]): ForkEvent[] {
-  return Array.from({ length: FORKS }, (_, j) => {
-    const before = j === 0 ? hpStart : (hpAfter[j - 1] ?? 0);
-    return before > 0 && (hpAfter[j] ?? 0) < before ? 'hit' : 'clear';
-  });
-}
-
-/** v1 contract level slots (trap, hp, cap, prod, slot) → v2 tracks; the new tracks read level 0. */
-export function v1Levels(levels: readonly (number | bigint)[]): Record<UpgradeKey, number> {
-  const out = Object.fromEntries(UPGRADE_KEYS.map((k) => [k, 0])) as Record<UpgradeKey, number>;
-  V1_UPGRADE_KEYS.forEach((k, i) => {
-    if (k in out) out[k as UpgradeKey] = Number(levels[i] ?? 0);
-  });
-  return out;
-}
-
-/** A v1 builder key index as a v2 track, or null for the removed `trap` / `hp` tracks. */
-function v2Key(v1Index: number): UpgradeKey | null {
-  const k = V1_UPGRADE_KEYS[v1Index];
-  return k && (UPGRADE_KEYS as readonly string[]).includes(k) ? (k as UpgradeKey) : null;
-}
-type PlayerView = Awaited<ReturnType<FhevmGameClient['readPlayer']>>;
-type RaidView = Awaited<ReturnType<FhevmGameClient['readRaid']>>;
-
 const CAMP_NAMES = ['Bandit camp A', 'Bandit camp B', 'Bandit camp C'] as const;
 const RIVAL_NAMES = ['kaito.eth', 'bayani.sol'] as const;
+
+/**
+ * Camp i's public manifest before today's camps are drawn (drawing them is a transaction). Mirrors
+ * `SqueakeasyGameV2._campCodes`; once drawn, the chain's own manifest is shown (the integration test checks
+ * they agree).
+ */
+export const CAMP_MANIFESTS: readonly Manifest[] = [
+  { ...emptyManifest(), spike: 2, grate: 2 },
+  { ...emptyManifest(), spike: 2, grate: 1, axe: 1, vent: 1 },
+  { ...emptyManifest(), spike: 1, grate: 1, axe: 1, vent: 1, guardIron: 1 },
+];
+
+/** Used and expired revenge tokens stay listed this long (game minutes) after they stop working. */
+const REVENGE_KEEP_MIN = 1440;
+/** At most this many revenge tokens are listed. */
+const REVENGE_KEEP = 8;
+
+/** v2 levels (contract order = rules v2 `UPGRADE_KEYS`: cap, prod, slot, kinds, crew, budget, nose). */
+export function v2Levels(levels: readonly (number | bigint)[]): Record<UpgradeKey, number> {
+  return Object.fromEntries(UPGRADE_KEYS.map((k, i) => [k, Number(levels[i] ?? 0)])) as Record<UpgradeKey, number>;
+}
+
+/**
+ * A revenge token's state from its raid's timestamp, in real seconds like the contract checks it
+ * (`_minutes(at) >= REVENGE_TTL_MIN` is expired).
+ */
+export function revengeClock(atTs: number, nowTs: number, spm: number, used: boolean): { status: RevengeEntry['status']; minutesLeft: number } {
+  if (used) return { status: 'used', minutesLeft: 0 };
+  const elapsed = nowTs <= atTs ? 0 : Math.floor((nowTs - atTs) / spm);
+  return elapsed >= REVENGE_TTL_MIN ? { status: 'expired', minutesLeft: 0 } : { status: 'ready', minutesLeft: REVENGE_TTL_MIN - elapsed };
+}
 
 /** Player-facing text for the contract's custom errors. */
 const REVERTS: Record<string, string> = {
@@ -146,6 +148,21 @@ const REVERTS: Record<string, string> = {
   NoPendingPayment: 'No upgrade is waiting for payment.',
   AlreadySettled: 'That raid is already settled.',
   UnknownRaid: 'Unknown raid.',
+  // Manifest checks (rules v2 `manifestProblem` wording).
+  BadManifest: 'Piece counts must be whole numbers.',
+  TooManyPieces: `Only ${FORKS} forks to fill.`,
+  KindLocked: 'That piece is still locked.',
+  OverBudget: 'Over the rig budget.',
+  // Sniffs (rules v2 `sniffProblem` wording).
+  BadSniff: 'That scout has nowhere to go.',
+  SelfSniff: "You can't sniff your own burrow.",
+  UnknownSniff: 'Unknown sniff.',
+  SniffLimit: 'You have sniffed this burrow enough until it reseals.',
+  OutOfWhiskers: 'Out of whiskers. They grow back.',
+  // Revenge (rules v2 `revengeProblem` wording).
+  NoRevenge: 'No revenge on that raid. Only a rival raid on you earns one.',
+  RevengeUsed: 'You already took your revenge.',
+  RevengeExpired: 'Too late: that grudge has gone cold.',
 };
 
 /** Turn any thrown value into a short, player-facing message. */
@@ -179,6 +196,18 @@ function storageSet(key: string, value: string): void {
 }
 
 const sameAddr = (a?: string | null, b?: string | null) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+const isZeroHandle = (h: string) => !h || BigInt(h) === 0n;
+const hex2 = (n: number) => `0x${n.toString(16).padStart(2, '0')}`;
+
+type RaidView = Awaited<ReturnType<FhevmGameClient['readRaid']>>;
+type GameEvent = Awaited<ReturnType<FhevmGameClient['events']>>[number];
+
+/** A raid as the chain recorded it, decrypted for its raider or defender. */
+interface DecryptedRaid {
+  outcome: RaidOutcome;
+  route: Route;
+  crew: Crew;
+}
 
 export class FhevmGameClient implements GameClient {
   private readonly cfg: ChainConfig;
@@ -197,6 +226,8 @@ export class FhevmGameClient implements GameClient {
   private logs: Log[] = [];
   private logsTo: bigint | null = null;
   private blockTimes = new Map<bigint, number>();
+  /** Values this wallet already decrypted, by handle (a handle's value never changes). */
+  private plain = new Map<string, bigint | boolean>();
   /** Last decrypted pantry (raw, before pending production), for the spill split after a raid. */
   private lastStore = 0;
   private lastCap: number = STORE_CAP[0];
@@ -238,7 +269,7 @@ export class FhevmGameClient implements GameClient {
   }
 
   private get game(): Address {
-    if (!this.cfg.gameAddress) throw new Error('No SqueakeasyGame address configured (NEXT_PUBLIC_GAME_ADDRESS).');
+    if (!this.cfg.gameAddress) throw new Error('No SqueakeasyGameV2 address configured (NEXT_PUBLIC_GAME_ADDRESS).');
     return this.cfg.gameAddress;
   }
 
@@ -289,7 +320,9 @@ export class FhevmGameClient implements GameClient {
         this.watchInjected(eth);
       }
       this.walletKind = kind;
+      this.plain.clear();
       storageSet('squeakeasy.wallet', kind);
+      await this.checkContract();
       this.sdk = await this.makeSdk(this.walletClient);
       const address = this.addressOf(this.account);
       this.spm = Number(await this.publicClient.readContract({ address: this.game, abi, functionName: 'secondsPerMinute' }));
@@ -298,6 +331,19 @@ export class FhevmGameClient implements GameClient {
       return this.setSession({ status: p.registered ? 'ready' : 'unregistered', address, name: p.registered ? p.name : undefined });
     } catch (err) {
       return this.setSession({ status: 'error', error: chainErrorText(err) });
+    }
+  }
+
+  /** The configured address must be contract v2 (a v1 `SqueakeasyGame` has no sniffs). */
+  private async checkContract(): Promise<void> {
+    try {
+      await this.publicClient.readContract({ address: this.game, abi, functionName: 'sniffCount' });
+    } catch {
+      throw new Error(
+        this.cfg.local
+          ? 'No SqueakeasyGameV2 at the configured address. Start the node and run deploy:local again.'
+          : 'The game address is not a SqueakeasyGameV2 contract. Deploy v2 and update NEXT_PUBLIC_GAME_ADDRESS.',
+      );
     }
   }
 
@@ -312,6 +358,7 @@ export class FhevmGameClient implements GameClient {
     this.account = null;
     this.sdk = null;
     this.walletKind = null;
+    this.plain.clear();
     storageSet('squeakeasy.wallet', '');
     this.setSession({ status: 'disconnected', address: undefined, name: undefined, error: undefined });
   }
@@ -382,26 +429,32 @@ export class FhevmGameClient implements GameClient {
     }
   }
 
-  private async encrypt16(value: number, sdk = this.sdk, user: Address = this.me): Promise<[Hex, Hex]> {
+  /** Encrypt one `euint32` input for this contract (layouts, route + crew, bank amounts). */
+  private async encrypt32(value: number, sdk = this.sdk, user: Address = this.me): Promise<[Hex, Hex]> {
     if (!sdk) throw new Error('Connect a wallet first.');
-    const r = await sdk.encrypt({ values: [{ value: BigInt(value), type: 'euint16' }], contractAddress: this.game, userAddress: user });
-    return [r.encryptedValues[0] as Hex, r.inputProof as Hex];
-  }
-
-  private async encrypt32(value: number): Promise<[Hex, Hex]> {
-    if (!this.sdk) throw new Error('Connect a wallet first.');
-    const r = await this.sdk.encrypt({ values: [{ value: BigInt(value), type: 'euint32' }], contractAddress: this.game, userAddress: this.me });
+    const r = await sdk.encrypt({ values: [{ value: BigInt(value), type: 'euint32' }], contractAddress: this.game, userAddress: user });
     return [r.encryptedValues[0] as Hex, r.inputProof as Hex];
   }
 
   /** User-decrypt handles this player is allowed to read (zero handles read as 0). */
   private async decrypt(handles: readonly Hex[], sdk = this.sdk): Promise<Map<string, bigint | boolean>> {
     if (!sdk) throw new Error('Connect a wallet first.');
-    const unique = [...new Set(handles.filter((h) => h && BigInt(h) !== 0n))];
+    const mine = sdk === this.sdk;
     const out = new Map<string, bigint | boolean>();
-    if (unique.length) {
-      const vals = await sdk.decryption.decryptValues(unique.map((h) => ({ encryptedValue: h, contractAddress: this.game })));
-      for (const h of unique) out.set(h.toLowerCase(), vals[h as keyof typeof vals] as bigint | boolean);
+    const todo: Hex[] = [];
+    for (const h of new Set(handles.filter((x) => !isZeroHandle(x)))) {
+      const k = h.toLowerCase();
+      const known = mine ? this.plain.get(k) : undefined;
+      if (known !== undefined) out.set(k, known);
+      else todo.push(h);
+    }
+    if (todo.length) {
+      const vals = await sdk.decryption.decryptValues(todo.map((h) => ({ encryptedValue: h, contractAddress: this.game })));
+      for (const h of todo) {
+        const v = vals[h as keyof typeof vals] as bigint | boolean;
+        out.set(h.toLowerCase(), v);
+        if (mine) this.plain.set(h.toLowerCase(), v);
+      }
     }
     return out;
   }
@@ -416,6 +469,11 @@ export class FhevmGameClient implements GameClient {
     return ts <= 0 ? 0 : 480 + Math.floor((ts - this.epoch) / this.spm);
   }
 
+  /** Game minutes from now until a chain timestamp (null when it is 0: nothing pending). */
+  private minutesUntil(ts: number, nowTs: number): number | null {
+    return ts <= 0 ? null : Math.max(0, Math.ceil((ts - nowTs) / this.spm));
+  }
+
   private async now(): Promise<{ ts: number; minutes: number }> {
     const b = await this.publicClient.getBlock({ blockTag: 'latest' });
     const ts = Number(b.timestamp);
@@ -428,6 +486,10 @@ export class FhevmGameClient implements GameClient {
 
   async readRaid(id: bigint) {
     return this.publicClient.readContract({ address: this.game, abi, functionName: 'getRaid', args: [id] });
+  }
+
+  private async sniffRoom(target: Address): Promise<number> {
+    return Number(await this.publicClient.readContract({ address: this.game, abi, functionName: 'sniffRoom', args: [this.me, target] }));
   }
 
   /** Fetch new contract events since the last call (one fetch at a time; parallel reads share it). */
@@ -457,18 +519,23 @@ export class FhevmGameClient implements GameClient {
     return this.logs;
   }
 
+  /** Every event so far, in chain order. */
   private async events() {
     return parseEventLogs({ abi, logs: await this.syncLogs() });
   }
 
-  private async blockMinutes(block: bigint | null): Promise<number> {
+  private async blockTs(block: bigint | null): Promise<number> {
     if (block === null) return 0;
     let ts = this.blockTimes.get(block);
     if (ts === undefined) {
       ts = Number((await this.publicClient.getBlock({ blockNumber: block })).timestamp);
       this.blockTimes.set(block, ts);
     }
-    return this.minutesAt(ts);
+    return ts;
+  }
+
+  private async blockMinutes(block: bigint | null): Promise<number> {
+    return block === null ? 0 : this.minutesAt(await this.blockTs(block));
   }
 
   private async nameOf(who: Address): Promise<string> {
@@ -487,11 +554,11 @@ export class FhevmGameClient implements GameClient {
     const deckSize = Number(p.deckSize);
     const deckHandles = p.deck.slice(0, deckSize) as Hex[];
     const dec = await this.decrypt([p.store as Hex, p.vault as Hex, ...deckHandles]);
-    const levels = v1Levels(p.levels);
+    const levels = v2Levels(p.levels);
     // A build past its finish time counts as done (the contract levels up lazily on the next action).
     const building = Number(p.builderState) === 2;
     const finished = building && Number(p.builderDone) <= now.ts;
-    const buildKey = v2Key(Number(p.builderKey));
+    const buildKey = UPGRADE_KEYS[Number(p.builderKey)] ?? null;
     if (finished && buildKey) levels[buildKey] += 1;
     if (Number(p.builderState) === 1) void this.confirmPendingUpgrade();
 
@@ -499,28 +566,29 @@ export class FhevmGameClient implements GameClient {
     const rawStore = FhevmGameClient.num(dec, p.store as Hex);
     this.lastStore = Math.min(cap, rawStore + Number(p.pendingProduction));
     this.lastCap = cap;
-    const deck: LayoutSlot[] = deckHandles.map((h, i) => {
-      const layout = v1Layout(FhevmGameClient.num(dec, h));
-      return { layout, manifest: manifestOf(layout), saved: !!p.saved[i] };
-    });
+    // The owner reads back the layout that defends (rules v2 `effectiveLayout`) and its public manifest.
+    const deck: LayoutSlot[] = deckHandles.map((h, i) => ({
+      layout: unpackLayout(FhevmGameClient.num(dec, h)),
+      manifest: unpackManifest(Number(p.manifests[i] ?? 0)),
+      saved: !!p.saved[i],
+    }));
 
-    const mine = evs.filter((e) => {
-      const a = e.args as Record<string, unknown>;
-      return sameAddr(a.player as string, me) || sameAddr(a.raider as string, me) || sameAddr(a.defender as string, me);
-    });
     const done: Record<ChecklistKey, boolean> = Object.fromEntries(CHECKLIST.map((c) => [c.key, false])) as Record<ChecklistKey, boolean>;
-    for (const e of mine) {
+    for (const e of evs) {
       const a = e.args as Record<string, unknown>;
-      if (e.eventName === 'Rigged') done.rig = true;
-      if (e.eventName === 'Banked' && a.toVault) done.vault = true;
+      if (e.eventName === 'Rigged' && sameAddr(a.player as string, me)) done.rig = true;
+      if (e.eventName === 'Banked' && sameAddr(a.player as string, me) && a.toVault) done.vault = true;
       if (e.eventName === 'Raided' && sameAddr(a.raider as string, me)) done.raid = true;
       if (e.eventName === 'Raided' && sameAddr(a.defender as string, me)) done.raided = true;
-      if (e.eventName === 'UpgradeFinished') done.upgrade = true;
+      if (e.eventName === 'UpgradeFinished' && sameAddr(a.player as string, me)) done.upgrade = true;
     }
     if (finished) done.upgrade = true;
 
-    const report = await this.latestReport(evs);
+    const revenge = await this.revengeEntries(evs, now.ts);
+    const report = await this.latestReport(evs, revenge);
     const seen = storageGet(`squeakeasy.reportSeen.${me}`);
+    const whiskersMax = whiskerCap(levels.nose);
+    const whiskers = Math.min(Number(p.whiskers), whiskersMax);
     return {
       name: p.name,
       now: now.minutes,
@@ -530,12 +598,11 @@ export class FhevmGameClient implements GameClient {
       productionPerHour: PRODUCTION_PER_HOUR[levels.prod] ?? PRODUCTION_PER_HOUR[0],
       energy: Number(p.energy),
       energyMax: ENERGY_MAX,
-      energyNextIn: Number(p.energy) >= ENERGY_MAX ? null : Math.max(0, Math.ceil((Number(p.energyNextAt) - now.ts) / this.spm)),
-      // P5 stubs: whiskers and revenge tokens live on contract v2 (CHAIN_V2_PENDING).
-      whiskers: 0,
-      whiskersMax: whiskerCap(levels.nose),
-      whiskersNextIn: null,
-      revenge: [],
+      energyNextIn: Number(p.energy) >= ENERGY_MAX ? null : this.minutesUntil(Number(p.energyNextAt), now.ts),
+      whiskers,
+      whiskersMax,
+      whiskersNextIn: whiskers >= whiskersMax ? null : this.minutesUntil(Number(p.whiskersNextAt), now.ts),
+      revenge,
       trophies: Number(p.trophies),
       league: `${leagueFor(Number(p.trophies))} league`,
       shieldUntil: this.minutesAt(Number(p.shieldUntil)),
@@ -565,50 +632,98 @@ export class FhevmGameClient implements GameClient {
     };
   }
 
-  /** The newest raid against this player, decrypted as the defender. */
-  private async latestReport(evs: Awaited<ReturnType<FhevmGameClient['events']>>): Promise<{ id: bigint; report: DefenseReport } | null> {
+  /**
+   * Revenge tokens this player holds, newest first: one per rival raid on them that was not itself a revenge
+   * raid (the contract issues no token for those). Used when a `RevengeTaken` names it. Read from events
+   * alone: a raid's `at` is its block's timestamp.
+   */
+  private async revengeEntries(evs: readonly GameEvent[], nowTs: number, keep: string | null = null): Promise<RevengeEntry[]> {
     const me = this.me;
-    const raided = evs.filter((e) => e.eventName === 'Raided' && sameAddr((e.args as { defender: string }).defender, me));
-    const last = raided.at(-1);
+    const usedBy = new Map<string, GameEvent>();
+    const revengeRaids = new Set<string>();
+    for (const e of evs) {
+      if (e.eventName !== 'RevengeTaken') continue;
+      const a = e.args as { tokenRaidId: bigint; raidId: bigint };
+      usedBy.set(String(a.tokenRaidId), e);
+      revengeRaids.add(String(a.raidId));
+    }
+    const out: RevengeEntry[] = [];
+    for (const e of [...evs].reverse()) {
+      if (e.eventName !== 'Raided') continue;
+      const a = e.args as { raidId: bigint; raider: Address; defender: Address; camp: boolean };
+      const id = String(a.raidId);
+      if (a.camp || !sameAddr(a.defender, me) || revengeRaids.has(id)) continue;
+      const atTs = await this.blockTs(e.blockNumber);
+      const used = usedBy.get(id);
+      const clock = revengeClock(atTs, nowTs, this.spm, !!used);
+      const issuedAt = this.minutesAt(atTs);
+      const usedAt = used ? await this.blockMinutes(used.blockNumber) : null;
+      const expiresAt = issuedAt + REVENGE_TTL_MIN;
+      // Drop tokens a day after they stopped working (the newest report's token always stays).
+      const stopped = usedAt ?? expiresAt;
+      if (clock.status !== 'ready' && this.minutesAt(nowTs) >= stopped + REVENGE_KEEP_MIN && id !== keep) continue;
+      out.push({
+        raidId: id,
+        rivalId: a.raider,
+        rivalName: await this.nameOf(a.raider),
+        issuedAt,
+        expiresAt,
+        usedAt,
+        status: clock.status,
+        minutesLeft: clock.minutesLeft,
+      });
+      if (out.length >= REVENGE_KEEP) break;
+    }
+    return out;
+  }
+
+  /** The newest raid against this player, decrypted as the defender. */
+  private async latestReport(evs: readonly GameEvent[], tokens: readonly RevengeEntry[]): Promise<{ id: bigint; report: DefenseReport } | null> {
+    const me = this.me;
+    const last = evs.filter((e) => e.eventName === 'Raided' && sameAddr((e.args as { defender: string }).defender, me)).at(-1);
     if (!last) return null;
     const a = last.args as { raidId: bigint; raider: Address; slot: number; autoFilled: boolean };
     const r = await this.readRaid(a.raidId);
-    const { outcome, route } = await this.decryptRaid(r, 'defender');
-    const layoutVal = FhevmGameClient.num(await this.decrypt([r.layout as Hex]), r.layout as Hex);
-    const layout = v1Layout(layoutVal);
+    const { outcome, route, crew } = await this.decryptRaid(r);
+    const layout = unpackLayout(FhevmGameClient.num(await this.decrypt([r.layout as Hex]), r.layout as Hex));
+    let revenge: RevengeEntry | null = tokens.find((t) => t.raidId === String(a.raidId)) ?? null;
+    if (!revenge && !r.revenge) {
+      // Older than the listed tokens: work it out on its own.
+      const now = await this.now();
+      revenge = (await this.revengeEntries(evs, now.ts, String(a.raidId))).find((t) => t.raidId === String(a.raidId)) ?? null;
+    }
     return {
       id: a.raidId,
       report: {
         attacker: await this.nameOf(a.raider),
         route,
-        // The v1 contract has no crews: every v1 raid is a plain crew.
-        crew: PLAIN_CREW,
+        crew,
         layout,
-        manifest: manifestOf(layout),
+        manifest: unpackManifest(Number(r.manifest)),
         slot: Number(a.slot),
         autoFilled: a.autoFilled,
         outcome: { ...outcome, trophyDelta: -outcome.trophyDelta },
         at: await this.blockMinutes(last.blockNumber),
         trophyDelta: r.settled ? Number(r.defenderTrophyDelta) : defenderTrophyDelta(outcome.stars),
+        revenge,
       },
     };
   }
 
   /** Decrypt a raid's replay data (this player must be its raider or defender). */
-  private async decryptRaid(r: RaidView, as: 'raider' | 'defender'): Promise<{ outcome: RaidOutcome; route: Route }> {
-    const handles = [...r.hpAfter, r.storeSlice, r.storeLoot, r.vaultLoot, r.vaulted, r.route] as Hex[];
+  private async decryptRaid(r: RaidView): Promise<DecryptedRaid> {
+    const handles = [...r.hpAfter, r.forkEvent, r.storeSlice, r.storeLoot, r.vaultLoot, r.vaulted, r.route] as Hex[];
     const dec = await this.decrypt(handles);
     const stars = r.settled ? (Number(r.clearStars) as Stars) : await this.publicStars(r.stars as Hex);
     const kind = r.camp ? 'camp' : 'rival';
-    void as;
-    const hpStart = Number(r.hpStart);
-    const hpAfter = [...r.hpAfter].map((h) => FhevmGameClient.num(dec, h as Hex));
+    const { route, crew } = unpackRoute(FhevmGameClient.num(dec, r.route as Hex) & 0xfffff);
     return {
-      route: unpackColumns(FhevmGameClient.num(dec, r.route as Hex) & 0x3fff),
+      route,
+      crew,
       outcome: {
-        hpStart,
-        hpAfter,
-        forkEvents: v1ForkEvents(hpStart, hpAfter),
+        hpStart: CREW_HP,
+        hpAfter: [...r.hpAfter].map((h) => FhevmGameClient.num(dec, h as Hex)),
+        forkEvents: unpackForkEvents(FhevmGameClient.num(dec, r.forkEvent as Hex) & 0xfff),
         storeSlice: FhevmGameClient.num(dec, r.storeSlice as Hex),
         storeLoot: FhevmGameClient.num(dec, r.storeLoot as Hex),
         vaulted: FhevmGameClient.num(dec, r.vaulted as Hex) === 1,
@@ -635,19 +750,25 @@ export class FhevmGameClient implements GameClient {
       args: [0n, count],
     })) as readonly Address[];
     const rivals = await Promise.all(
-      addrs.filter((a) => !sameAddr(a, me)).map(async (a) => ({ a, p: await this.readPlayer(a) })),
+      addrs
+        .filter((a) => !sameAddr(a, me))
+        .map(async (a) => {
+          const [p, room] = await Promise.all([this.readPlayer(a), this.sniffRoom(a)]);
+          return { a, p, room };
+        }),
     );
     const [day, camps] = await this.publicClient.readContract({ address: this.game, abi, functionName: 'getCamps', args: [me] });
-    const out: TargetSummary[] = rivals.map(({ a, p }) => ({
+    const out: TargetSummary[] = rivals.map(({ a, p, room }) => ({
       id: a,
       name: p.name,
       kind: 'rival',
       trophies: Number(p.trophies),
-      manifest: v1Manifest(),
+      // The manifest of the slot that defends their next raid.
+      manifest: unpackManifest(Number(p.manifests[Number(p.next)] ?? 0)),
       deckSize: Number(p.deckSize),
       shieldUntil: this.minutesAt(Number(p.shieldUntil)),
       cleared: false,
-      sniffsLeft: 0, // P5 stub (CHAIN_V2_PENDING)
+      sniffsLeft: room,
       sealedHandle: shortHandle(p.store),
     }));
     camps.forEach((c, i) => {
@@ -657,11 +778,12 @@ export class FhevmGameClient implements GameClient {
         name: CAMP_NAMES[i]!,
         kind: 'camp',
         trophies: 0,
-        manifest: v1Manifest(),
+        manifest: c.exists ? unpackManifest(Number(c.manifest)) : { ...CAMP_MANIFESTS[i]! },
         deckSize: 1,
         shieldUntil: 0,
         cleared: c.clearedByCaller,
-        sniffsLeft: 0, // P5 stub (CHAIN_V2_PENDING)
+        // The contract sniffs player burrows only.
+        sniffsLeft: 0,
         sealedHandle: c.exists ? shortHandle(c.store) : '0x····…··',
       });
     });
@@ -672,7 +794,7 @@ export class FhevmGameClient implements GameClient {
     const me = this.me;
     const evs = await this.events();
     const out: ChainLogEntry[] = [];
-    // RaidSettled carries no address: it's mine when the raid it settles is.
+    // RaidSettled and RevengeTaken carry no address: they're mine when the raid they name is.
     const myRaids = new Set(
       evs
         .filter((e) => e.eventName === 'Raided')
@@ -682,36 +804,53 @@ export class FhevmGameClient implements GameClient {
         })
         .map((e) => String((e.args as { raidId: bigint }).raidId)),
     );
+    const tokenOf = new Map<string, string>();
+    for (const e of evs) {
+      if (e.eventName === 'RevengeTaken') tokenOf.set(String(e.args.raidId), String(e.args.tokenRaidId));
+    }
     for (const e of evs) {
       const a = e.args as Record<string, unknown>;
       const involves =
         sameAddr(a.player as string, me) ||
         sameAddr(a.raider as string, me) ||
         sameAddr(a.defender as string, me) ||
-        (e.eventName === 'RaidSettled' && myRaids.has(String(a.raidId)));
+        sameAddr(a.asker as string, me) ||
+        sameAddr(a.target as string, me) ||
+        ((e.eventName === 'RaidSettled' || e.eventName === 'RevengeTaken') && myRaids.has(String(a.raidId)));
       if (!involves && e.eventName !== 'CampsRefreshed') continue;
       const at = await this.blockMinutes(e.blockNumber);
       switch (e.eventName) {
         case 'Registered':
-          out.push({ at, call: `register("${String(a.name)}")`, publicData: 'new burrow · 4 random layouts', encrypted: 'pantry, vault and layouts as euint32 / euint16', whoCanDecrypt: 'you' });
+          out.push({ at, call: `register("${String(a.name)}")`, publicData: 'new burrow · 4 auto-filled layouts', encrypted: 'pantry and vault (euint32), layouts (euint32)', whoCanDecrypt: 'you' });
           break;
-        case 'Rigged':
-          out.push({ at, call: `rig(${Number(a.slot)}, encLayout, proof)`, publicData: `layout slot ${Number(a.slot) + 1} replaced${a.feeCharged ? ` · fee 50` : ''}`, encrypted: 'layout (euint16)', whoCanDecrypt: 'you (the contract computes on it)' });
+        case 'Rigged': {
+          const m = unpackManifest(Number(a.manifest));
+          const pieces = Object.values(m).reduce((s, n) => s + n, 0);
+          out.push({
+            at,
+            call: `rig(${Number(a.slot)}, encLayout, proof, manifest)`,
+            publicData: `layout slot ${Number(a.slot) + 1} sealed · manifest ${pieces} ${pieces === 1 ? 'piece' : 'pieces'}${a.feeCharged ? ' · fee 50' : ''}`,
+            encrypted: 'layout (euint32), checked against the manifest under encryption',
+            whoCanDecrypt: 'you (the contract computes on it)',
+          });
           break;
+        }
         case 'Banked':
           out.push({ at, call: a.toVault ? 'bank(toVault, encAmount, proof)' : 'bank(toStore, encAmount, proof)', publicData: 'direction only', encrypted: 'amount (euint32), clamped with FHE.min', whoCanDecrypt: 'you' });
           break;
         case 'Raided': {
           const raider = a.raider as Address;
+          const id = String(a.raidId);
           const r = await this.readRaid(a.raidId as bigint);
-          const target = a.camp ? CAMP_NAMES[Number(a.campIndex)] ?? 'a camp' : await this.nameOf(a.defender as Address);
+          const target = a.camp ? (CAMP_NAMES[Number(a.campIndex)] ?? 'a camp') : await this.nameOf(a.defender as Address);
           const by = sameAddr(raider, me) ? '' : ` by ${await this.nameOf(raider)}`;
+          const token = tokenOf.get(id);
           out.push({
             at,
-            call: `${a.camp ? 'raidCamp' : 'raid'}(${target}, encRoute, proof)${by}`,
-            publicData: r.settled ? `${Number(r.clearStars)} stars` : 'stars pending public decryption',
-            encrypted: `route ${shortHandle(r.route)} · loot ${shortHandle(r.storeLoot)} · hp ${shortHandle(r.hpAfter[5])}`,
-            whoCanDecrypt: a.camp ? 'you' : `raider + defender`,
+            call: token !== undefined ? `revenge(raid #${token} on ${target}, encRouteCrew, proof)${by}` : `${a.camp ? 'raidCamp' : 'raid'}(${target}, encRouteCrew, proof)${by}`,
+            publicData: `${token !== undefined ? 'revenge · no energy · shutters ignored · ' : ''}${r.settled ? `${Number(r.clearStars)} stars` : 'stars pending public decryption'}`,
+            encrypted: `route + crew ${shortHandle(r.route)} · events ${shortHandle(r.forkEvent)} · loot ${shortHandle(r.storeLoot)}`,
+            whoCanDecrypt: a.camp ? 'you' : 'raider + defender',
           });
           break;
         }
@@ -719,17 +858,39 @@ export class FhevmGameClient implements GameClient {
           out.push({ at, call: `settle(raid #${String(a.raidId)}, stars, kmsProof)`, publicData: `${Number(a.stars)} stars · trophies ${Number(a.raiderTrophyDelta) >= 0 ? '+' : ''}${Number(a.raiderTrophyDelta)}`, encrypted: '—', whoCanDecrypt: 'public' });
           break;
         case 'UpgradeStarted':
-          out.push({ at, call: `startUpgrade(${V1_UPGRADE_KEYS[Number(a.key)]})`, publicData: 'paid? → public decrypt', encrypted: 'debit from pantry + vault (euint32)', whoCanDecrypt: 'you' });
+          out.push({ at, call: `startUpgrade(${UPGRADE_KEYS[Number(a.key)] ?? Number(a.key)})`, publicData: 'paid? → public decrypt', encrypted: 'debit from pantry + vault (euint32)', whoCanDecrypt: 'you' });
           break;
         case 'UpgradeConfirmed':
           out.push({ at, call: `confirmUpgrade(paid, kmsProof)`, publicData: a.paid ? 'paid → building' : 'not enough gold', encrypted: '—', whoCanDecrypt: 'public' });
           break;
         case 'UpgradeFinished':
-          out.push({ at, call: `finishUpgrade(${V1_UPGRADE_KEYS[Number(a.key)]})`, publicData: `level ${Number(a.level) + 1}`, encrypted: '—', whoCanDecrypt: 'public' });
+          out.push({ at, call: `finishUpgrade(${UPGRADE_KEYS[Number(a.key)] ?? Number(a.key)})`, publicData: `level ${Number(a.level) + 1}`, encrypted: '—', whoCanDecrypt: 'public' });
           break;
         case 'CampsRefreshed':
           out.push({ at, call: 'refreshCamps()', publicData: '3 new bandit camps', encrypted: 'layouts and gold drawn with FHE.rand', whoCanDecrypt: 'nobody' });
           break;
+        case 'Sniffed': {
+          const asker = a.asker as Address;
+          const q = Number(a.question);
+          let what = `question ${hex2(q)}`;
+          try {
+            const question = unpackSniff(q);
+            what = `${describeSniff(question)} · ${sniffCost(question)} ${sniffCost(question) === 1 ? 'whisker' : 'whiskers'}`;
+          } catch {
+            // the contract only accepts valid questions; keep the raw byte if not
+          }
+          const mineAsked = sameAddr(asker, me);
+          const target = await this.nameOf(a.target as Address);
+          out.push({
+            at,
+            call: `sniff(${target}, ${hex2(q)})${mineAsked ? '' : ` by ${await this.nameOf(asker)}`}`,
+            publicData: `${what} · the question is public`,
+            encrypted: `answer ${shortHandle(a.answer as string)}`,
+            whoCanDecrypt: mineAsked ? 'you (only the asker)' : `${await this.nameOf(asker)} (only the asker)`,
+          });
+          break;
+        }
+        // RevengeTaken is folded into its raid's line above.
       }
     }
     return out.reverse();
@@ -748,32 +909,46 @@ export class FhevmGameClient implements GameClient {
     const last = mine.at(-1);
     if (!last) return [];
     const r = await this.readRaid((last.args as { raidId: bigint }).raidId);
-    const { outcome, route } = await this.decryptRaid(r, 'raider');
+    const { outcome, route } = await this.decryptRaid(r);
     return revealedCells(outcome, route).map(
       (c): IntelDot => ({ col: c.col, lane: c.lane, kind: c.kind, bad: c.col < FORKS ? c.kind !== 'clear' : !outcome.vaulted }),
     );
   }
 
-  /** P5 stub: sniffs live on contract v2 (CHAIN_V2_PENDING). */
+  /**
+   * This player's sniffs on the seal that defends `targetId` next: asked on the slot that is next now, with
+   * no re-rig of that slot since (the contract's per-seal count works the same way). Oldest first.
+   */
   async getSniffs(targetId: string): Promise<SniffRecord[]> {
-    void targetId;
-    return [];
-  }
-
-  /** P5 stub: sniffs live on contract v2. */
-  async sniff(targetId: string, question: SniffQuestion): Promise<SniffReceipt> {
-    void targetId;
-    void question;
-    throw new Error(`Sniffing isn't on the chain yet. ${CHAIN_V2_PENDING}`);
-  }
-
-  /** P5 stub: revenge tokens live on contract v2. */
-  async revenge(raidId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult> {
-    void raidId;
-    void route;
-    void crew;
-    void onProgress;
-    throw new Error(`Revenge raids aren't on the chain yet. ${CHAIN_V2_PENDING}`);
+    if (targetId.startsWith('camp:')) return [];
+    const me = this.me;
+    const [evs, p] = await Promise.all([this.events(), this.readPlayer(targetId as Address)]);
+    if (!p.registered) return [];
+    const slot = Number(p.next);
+    let sealedAt = -1;
+    evs.forEach((e, i) => {
+      if (e.eventName === 'Rigged' && sameAddr(e.args.player, targetId) && Number(e.args.slot) === slot) sealedAt = i;
+    });
+    const asked = evs
+      .map((e, i) => ({ e, i }))
+      .filter(
+        ({ e, i }) =>
+          i > sealedAt &&
+          e.eventName === 'Sniffed' &&
+          sameAddr(e.args.asker, me) &&
+          sameAddr(e.args.target, targetId) &&
+          Number(e.args.slot) === slot,
+      )
+      .map(({ e }) => e as Extract<GameEvent, { eventName: 'Sniffed' }>);
+    if (!asked.length) return [];
+    const dec = await this.decrypt(asked.map((e) => e.args.answer as Hex));
+    return Promise.all(
+      asked.map(async (e) => ({
+        question: unpackSniff(Number(e.args.question)),
+        answer: FhevmGameClient.num(dec, e.args.answer as Hex),
+        at: await this.blockMinutes(e.blockNumber),
+      })),
+    );
   }
 
   async markReportSeen(): Promise<void> {
@@ -791,18 +966,22 @@ export class FhevmGameClient implements GameClient {
   // ---------------------------------------------------------------------------
 
   async sealLayout(slot: number, layout: Layout, manifest: Manifest): Promise<TxReceipt> {
-    // The v1 contract seals 7 lanes: one spike per fork. Anything else needs contract v2.
-    if (layout.forks.some((f) => f.kind !== 'spike') || manifest.spike !== FORKS) {
-      return { ok: false, tx: '', error: `For now the chain seals one spike per fork. ${CHAIN_V2_PENDING}` };
-    }
+    const p = await this.readPlayer(this.me);
+    const levels = v2Levels(p.levels);
+    // Same plaintext checks as the contract, so the wallet never signs a transaction that reverts.
+    const problem = manifestProblem(manifest, { kinds: levels.kinds, budget: levels.budget });
+    if (problem) return { ok: false, tx: '', error: problem };
     let packed: number;
+    let packedManifest: number;
     try {
-      packed = packColumns(lanesOf(layout));
+      packed = packLayout(layout);
+      packedManifest = packManifest(manifest);
     } catch {
-      return { ok: false, tx: '', error: 'A layout needs one lane per fork and one for the back door.' };
+      return { ok: false, tx: '', error: 'A layout needs one piece (or nothing) per fork and a vault lane.' };
     }
-    const [handle, proof] = await this.encrypt16(packed);
-    return this.send('rig', [slot, handle, proof]);
+    // A layout that doesn't match its manifest is accepted but defends nothing (checked under encryption).
+    const [handle, proof] = await this.encrypt32(packed);
+    return this.send('rig', [slot, handle, proof, packedManifest]);
   }
 
   async bank(dir: 'toVault' | 'toStore', amount: number): Promise<TxReceipt> {
@@ -811,8 +990,8 @@ export class FhevmGameClient implements GameClient {
   }
 
   async startUpgrade(key: UpgradeKey): Promise<TxReceipt> {
-    const k = (V1_UPGRADE_KEYS as readonly string[]).indexOf(key);
-    if (k < 0) return { ok: false, tx: '', error: `That upgrade isn't on the chain yet. ${CHAIN_V2_PENDING}` };
+    const k = UPGRADE_KEYS.indexOf(key);
+    if (k < 0) return { ok: false, tx: '', error: 'Unknown upgrade.' };
     const r = await this.send('startUpgrade', [k]);
     if (!r.ok) return r;
     return this.confirmPendingUpgrade();
@@ -838,26 +1017,92 @@ export class FhevmGameClient implements GameClient {
     return this.confirming;
   }
 
-  async raid(targetId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult> {
-    if (crew.some((e) => e !== 'plain')) throw new Error(`For now the chain raids with a plain crew. ${CHAIN_V2_PENDING}`);
+  async sniff(targetId: string, question: SniffQuestion): Promise<SniffReceipt> {
+    if (targetId.startsWith('camp:')) throw new Error('Camps keep no seal to sniff on chain. Try a rival burrow.');
+    if (!isValidSniff(question)) throw new Error('That scout has nowhere to go.');
     const me = this.me;
-    const camp = targetId.startsWith('camp:') ? Number(targetId.split(':')[2]) : null;
-    const storeBefore = this.lastStore;
-    const capBefore = this.lastCap;
+    const target = targetId as Address;
+    const [p, room] = await Promise.all([this.readPlayer(me), this.sniffRoom(target)]);
+    // The rules' wording for whatever the contract would refuse (it checks the same things, in this order).
+    const problem = sniffProblem(question, { whiskers: Number(p.whiskers), spentOnSeal: SNIFFS_PER_SEAL - room });
+    if (problem) throw new Error(problem);
+    const r = await this.send('sniff', [target, packSniff(question)]);
+    if (!r.ok) throw new Error(r.error);
+    const ev = parseEventLogs({ abi, logs: r.logs ?? [], eventName: 'Sniffed' })[0];
+    if (!ev) throw new Error('The sniff went through but no Sniffed event was found.');
+    const handle = ev.args.answer as Hex;
+    // Only the asker may decrypt the answer (the ACL grants it to the contract and msg.sender).
+    const dec = await this.decrypt([handle]);
+    const [after, left, at] = await Promise.all([this.readPlayer(me), this.sniffRoom(target), this.blockMinutes(ev.blockNumber)]);
+    const nowTs = await this.blockTs(ev.blockNumber);
+    const whiskers = Number(after.whiskers);
+    return {
+      question: unpackSniff(Number(ev.args.question)),
+      answer: FhevmGameClient.num(dec, handle),
+      at,
+      whiskers,
+      whiskersNextIn: whiskers >= Number(after.whiskerCap) ? null : this.minutesUntil(Number(after.whiskersNextAt), nowTs),
+      sniffsLeft: left,
+      handle: shortHandle(handle),
+      tx: r.tx,
+    };
+  }
 
-    onProgress?.('encrypting');
-    const packed = packColumns(route);
-    if (camp !== null) {
-      const [, camps] = await this.publicClient.readContract({ address: this.game, abi, functionName: 'getCamps', args: [me] });
+  async raid(targetId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult> {
+    const camp = targetId.startsWith('camp:') ? Number(targetId.split(':')[2]) : null;
+    return this.runRaid(route, crew, onProgress, async (handle, proof) => {
+      if (camp === null) return this.send('raid', [targetId as Address, handle, proof]);
+      return this.send('raidCamp', [camp, handle, proof]);
+    }, camp !== null ? async () => {
+      const [, camps] = await this.publicClient.readContract({ address: this.game, abi, functionName: 'getCamps', args: [this.me] });
       if (!camps[camp]?.exists) {
         const drawn = await this.send('refreshCamps', []);
         if (!drawn.ok) throw new Error(drawn.error);
       }
+    } : undefined);
+  }
+
+  async revenge(raidId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult> {
+    let id: bigint;
+    try {
+      id = BigInt(raidId);
+    } catch {
+      throw new Error(REVERTS.NoRevenge!);
     }
-    const [handle, proof] = await this.encrypt16(packed);
+    // Player-facing reasons first (the contract refuses the same: NoRevenge, RevengeUsed, RevengeExpired).
+    const tok = (await this.revengeEntries(await this.events(), (await this.now()).ts, raidId)).find((t) => t.raidId === raidId);
+    if (!tok) throw new Error(REVERTS.NoRevenge!);
+    if (tok.status === 'used') throw new Error(REVERTS.RevengeUsed!);
+    if (tok.status === 'expired') throw new Error(REVERTS.RevengeExpired!);
+    const result = await this.runRaid(route, crew, onProgress, (handle, proof) => this.send('revenge', [id, handle, proof]));
+    return { ...result, revenge: true };
+  }
+
+  /**
+   * One raid transaction (`raid`, `raidCamp` or `revenge`): encrypt route + crew (rules v2 `packRoute`), send,
+   * decrypt the outcome as the raider, settle the public stars for trophies.
+   */
+  private async runRaid(
+    route: Route,
+    crew: Crew,
+    onProgress: ((s: RaidStage) => void) | undefined,
+    submit: (handle: Hex, proof: Hex) => Promise<TxReceipt & { logs?: Log[] }>,
+    before?: () => Promise<void>,
+  ): Promise<RaidResult> {
+    const me = this.me;
+    const packed = packRoute(route, crew); // validates both
+    const p = await this.readPlayer(me);
+    // The contract would quietly fight a locked element as plain (the crew is secret); say so instead.
+    if (!crewAllowed(crew, Number(p.levels[UPGRADE_KEYS.indexOf('crew')] ?? 0))) throw new Error('That crew element is still locked.');
+    const storeBefore = this.lastStore;
+    const capBefore = this.lastCap;
+
+    onProgress?.('encrypting');
+    await before?.();
+    const [handle, proof] = await this.encrypt32(packed);
 
     onProgress?.('submitted');
-    const sent = camp !== null ? this.send('raidCamp', [camp, handle, proof]) : this.send('raid', [targetId as Address, handle, proof]);
+    const sent = submit(handle, proof);
     onProgress?.('computing');
     const r = await sent;
     if (!r.ok) throw new Error(r.error);
@@ -867,7 +1112,7 @@ export class FhevmGameClient implements GameClient {
 
     onProgress?.('decrypting');
     const raw = await this.readRaid(raidId);
-    const { outcome } = await this.decryptRaid(raw, 'raider');
+    const { outcome } = await this.decryptRaid(raw);
     // Trophies move on chain once the stars' public decryption is verified.
     if (!raw.settled) {
       const pub = await this.sdk!.decryption.decryptPublicValues([raw.stars as Hex]);
@@ -878,12 +1123,13 @@ export class FhevmGameClient implements GameClient {
     onProgress?.('done');
     return {
       route: [...route],
-      crew: PLAIN_CREW,
+      crew: [...crew] as unknown as Crew,
       outcome,
       handles: {
         route: shortHandle(raw.route),
         loot: shortHandle(raw.storeLoot),
         hpAfter: shortHandle(raw.hpAfter[5]),
+        forkEvents: shortHandle(raw.forkEvent),
         vaulted: shortHandle(raw.vaulted),
         tx: shortHandle(r.tx),
       },
@@ -915,7 +1161,7 @@ export class FhevmGameClient implements GameClient {
     return report;
   }
 
-  /** A local dev rival raids you with a random route (null if your shutters are down). */
+  /** A local dev rival raids you with a random route and crew (null if your shutters are down). */
   async simulateIncomingRaid(): Promise<DefenseReport | null> {
     if (!this.cfg.local) throw new Error('Incoming raids come from real players on a live chain.');
     const me = this.me;
@@ -923,8 +1169,11 @@ export class FhevmGameClient implements GameClient {
     const { ts } = await this.now();
     if (Number(p.shieldUntil) > ts) return null;
     const rival = await this.rival(1 + (Math.floor(ts / 3600) % (DEV_ACCOUNTS.length - 1)));
+    const rp = await this.readPlayer(rival.account.address);
+    const elements = unlockedElements(Number(rp.levels[UPGRADE_KEYS.indexOf('crew')] ?? 0));
     const route = Array.from({ length: COLUMNS }, () => Math.floor(Math.random() * 4) as Lane);
-    const [handle, proof] = await this.encrypt16(packColumns(route), rival.sdk, rival.account.address);
+    const crew = [0, 1, 2].map(() => elements[Math.floor(Math.random() * elements.length)]!) as unknown as Crew;
+    const [handle, proof] = await this.encrypt32(packRoute(route, crew), rival.sdk, rival.account.address);
     const r = await this.send('raid', [me, handle, proof], rival.wallet);
     if (!r.ok) throw new Error(r.error);
     const raidLog = parseEventLogs({ abi, logs: r.logs ?? [], eventName: 'Raided' })[0];
@@ -933,7 +1182,8 @@ export class FhevmGameClient implements GameClient {
       const pub = await rival.sdk.decryption.decryptPublicValues([raw.stars as Hex]);
       await this.send('settle', [raidLog.args.raidId, pub.abiEncodedClearValues, pub.decryptionProof], rival.wallet);
     }
-    const rep = await this.latestReport(await this.events());
+    const evs = await this.events();
+    const rep = await this.latestReport(evs, await this.revengeEntries(evs, (await this.now()).ts));
     return rep?.report ?? null;
   }
 
@@ -951,6 +1201,3 @@ export class FhevmGameClient implements GameClient {
     return r;
   }
 }
-
-/** Unused-type guard so the PlayerView alias stays checked against the ABI. */
-export type { PlayerView };

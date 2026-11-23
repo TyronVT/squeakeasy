@@ -155,6 +155,8 @@ async function walkAll(page: Page, found: Found[], phone: boolean): Promise<void
   await page.evaluate(() => window.__squeakeasyBurrow!.setObserver(false));
   await page.getByRole('button', { name: 'Simulate an incoming raid' }).click();
   await expect(page.getByTestId('report-card')).toBeVisible();
+  // P5: a rival raid earns a revenge token; the report carries its slip (stamp, countdown, link).
+  await expect(page.getByTestId('revenge-slip')).toBeVisible();
   await audit(page, 'burrow report', found);
   await page.getByRole('button', { name: 'Watch the replay' }).click();
   await page.waitForFunction(() => window.__squeakeasyBurrow?.view === 'replay' && window.__squeakeasyBurrow.controller !== null, null, {
@@ -179,6 +181,13 @@ async function walkAll(page: Page, found: Found[], phone: boolean): Promise<void
   await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
   await page.getByRole('button', { name: 'Random route' }).click();
   await audit(page, 'raid route', found);
+  // P5: the sniff panel with a picked scout, then with its answer listed and pinned on the board.
+  const sniff = page.getByTestId('sniff-panel');
+  await sniff.getByRole('button', { name: /^Scout Lane 1, forks 1 to 3$/ }).click();
+  await audit(page, 'raid route, scout picked', found);
+  await sniff.getByTestId('sniff-ask').click();
+  await expect(sniff.getByTestId('sniff-answer')).toHaveCount(1, { timeout: 30_000 });
+  await audit(page, 'raid route, sniffed', found);
   await page.getByRole('button', { name: 'Launch raid · 1 energy' }).click();
   await expect(page.getByTestId('raid-stepper')).toBeVisible();
   // The fast mock runs the four stages in ~2.4 s: audit straight away.

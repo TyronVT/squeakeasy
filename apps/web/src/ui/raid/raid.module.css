@@ -633,7 +633,8 @@
 .side { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 720px) {
   .side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .brief2 { grid-column: 1 / -1; }
+  .brief2,
+  .sniffPanel { grid-column: 1 / -1; }
 }
 /* Route briefing: a torn-off note pushpinned up a little crooked (lantern pin on rivals, ops-blue
    on camps). The torn bottom edge is a real mask, so the hard shadow is a drop-shadow filter that
@@ -865,6 +866,7 @@
 @media (max-width: 719.98px) {
   .side { display: contents; }
   .brief2 { order: -3; }
+  .sniffPanel,
   .intelPanel { order: -2; }
   .sentPanel { order: 1; }
   .deck { order: 2; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); gap: 8px; }
@@ -1584,3 +1586,22 @@ svg.stepMark path { stroke: var(--ui-ink); stroke-width: 3; stroke-linecap: squa
   .tokenMedal { width: 36px; height: 36px; }
   .crewDeck > :last-child { flex: 1 1 100%; }
 }
+
+/* ======================================================================================
+   P5: revenge raids (PIVOT §2.6). A pinned paper note on the crew step; a line on the result.
+   ====================================================================================== */
+.revengeNote {
+  justify-self: center;
+  align-self: center;
+  max-width: 62ch;
+  margin: 0 auto;
+  padding: 8px 16px;
+  border: 2.5px solid var(--ui-ink);
+  border-left: 8px solid var(--bad);
+  border-radius: 4px;
+  background: var(--tex-grain), var(--ui-paper);
+  color: var(--ui-ink);
+  box-shadow: 0 4px 0 var(--shadow-ink);
+  font: 600 0.98rem/1.35 var(--font-heading), system-ui, sans-serif;
+}
+.revengeDone { margin: 0; font: 600 1.05rem/1.3 var(--font-heading), system-ui, sans-serif; color: var(--bad-text); }
