@@ -1,8 +1,8 @@
 # Squeakeasy — Progress
 
-## Status at a glance (2026-11-22)
+## Status at a glance (2026-11-23)
 
-**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. Next: deploy to Sepolia (needs your funded wallets), then the Dec 10 freeze and the demo.**
+**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. The "Crews & Kinds" pivot (`docs/PIVOT.md`) has started: P1 (rules v2 + simulation) is done and stopped at its go / no-go gate, waiting on your decision ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)). Next: that decision, and P0, the baseline on Sepolia (needs your funded wallets).**
 
 | # | Milestone | Status |
 |---|---|---|
@@ -16,6 +16,9 @@
 | M7 | A11y + perf pass | ✅ done |
 | — | UI revision ("Burrow Ops" HUD, light mode) | ✅ done (PR #1) |
 | M8 | Chain integration (contract + FhevmGameClient) | ✅ done on a local FHEVM chain, awaiting review; the Sepolia deploy is waiting on wallets |
+| P0 | Pivot: baseline on Sepolia | waiting on wallets |
+| P1 | Pivot: rules v2 + simulation | ✅ done, **stopped at the go / no-go gate**: G1 and G6 fail, G2–G5 pass |
+| P2–P7 | Pivot: contract v2, assets, screens, sniff + revenge, upgrades, Sepolia v2 | not started (after the gate) |
 | — | Feature freeze, Dec 10 | |
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
@@ -52,6 +55,7 @@ Everything is ready: see `docs/CHAIN.md`.
 4. **Play the loop with both wallets:** seal, bank, raid a camp, then wallet B raids wallet A, and A watches the defense replay. Record it for the demo.
 
 ### 2. Decisions waiting on you
+0. **P1 go / no-go** (pivot): see the P1 section below.
 1. **Defender replay doors (M5):** show the defender's real vault on its lane only, or keep a closed door on all four lanes as now?
 2. **Game clock (M5):** real-time gold production, or keep time moving only on `+1h` / Sleep, as in the prototype?
 3. **Phone route picking (M6):** keep scrolling the page through the full-size burrow, or use a fixed box with the follow camera?
@@ -66,6 +70,69 @@ Everything is ready: see `docs/CHAIN.md`.
 ### 4. Dec 11–13: demo + README
 - A README titled "Squeakeasy" with the tagline, the architecture and privacy model, credits (fonts, the CC0 SFX made by our own generator) and a "no AI-generated art" note.
 - A demo video: open on the seal animation (`/dev/seal`, or Encrypt & seal on `/burrow`), then a real raid and replay, then a raided-while-asleep report.
+
+---
+
+## P1 Rules v2 + simulation — done (2026-11-23), stopped at the gate
+
+Branch `claude/adoring-wright-xe7pji`. PIVOT §6 P1: v2 rules with tests, the Monte Carlo simulation, gates G1–G6 decided, constants recorded. Nothing outside `packages/rules` and `docs/` changed; the web app and the contract still run on v1.
+
+### Gate result (20,000 raids per raider × defender pair, `docs/balance/report.md`)
+
+| Gate | Round 2 (final) | Result |
+|---|---|---|
+| G1 Does information pay? | Manifest +19.3% over blind ✅. Best sniff mix (A6+B): sniff 1 +13.3% ✅, **sniff 2 +1.2%** ❌ | ❌ |
+| G2 Does crew choice matter? | Best crew +54.3% over worst | ✅ |
+| G3 Any dominant strategy? | All-plain is best against 3 of 6 defender bots (50%, limit 60%); `spreader` is the best defence against 14 of 15 raider bots | ✅ (both close) |
+| G4 Does the defender have a game? | Adaptive defender cuts the repeat raider's second raid by 65% | ✅ |
+| G5 Snowball | Second raid of an unchanged layout +19.7% (+38.8% against `spreader`) | ✅ |
+| G6 Sanity | Blind vs random 1.73 stars ✅. Vault rate: manifest 22% ✅, **after a vault sniff 44–45%** ❌ | ❌ |
+
+**By PIVOT §5's rule this is a no-go: G1 still fails after two tuning rounds.** It fails on one clause only, the second sniff. The decision is yours.
+
+### What the numbers say
+- **The manifest and crew choice work.** Knowing the mix and picking a crew for it is worth +19% over blind play, and the right crew is worth +54% over the wrong one. Against a one-element stack the matching crew counters almost everything (+105%), so stacking is a bad defence once the manifest is public.
+- **Element sniffs (family A) are worth about 1% each, at every range width (2, 3 or 6 forks) and every damage value tried.** The raider never learns lanes, and a hazard covers only one lane in four. So moving a weak mouse off a fork that holds its nemesis saves only about a quarter of a hit. The manifest-chosen crew already captures nearly all the value.
+- **The vault sniff (family B) is worth +13%, but only once.** It doubles the odds at the back door (25% → 50%), which also pushes the informed vault rate to 45%, over G6's 35% cap. A second sniff has nothing left to ask that pays.
+- **An exploratory lane family**, "does anything at fork *j* cover lane *l*?" (not in PIVOT §2.5; PIVOT's no-go fallback mentions lane questions), **is worth 2–3% per sniff.** It is in the report as data and is not used by the gates.
+- **Tuning moved what it could.** Round 0 was too safe: blind crews survived all six forks 81% of the time. Raising damage 40 → 50 (guards 30 → 35) fixed the manifest clause of G1. Raising the budget 10 → 12 widened G2. No constant moves the sniff clauses, so it's the question design, not the numbers.
+
+### Options (your call)
+1. **No-go, per PIVOT §5:** ship `v0-baseline` + sniff + revenge raid. The data says a lane question pays little (2–3%), and only a vault question pays much.
+2. **Go, with G1 amended to "the first sniff adds ≥ 5%":** ship one vault sniff per seal (B), drop element sniffs, and deal with the vault rate. Options: cap B at once per seal; make it cost more whiskers; or accept ~45% for sniffers, and note that G6 as written was meant for unsniffed raids. Everything else (kinds, elements, crew, manifest, guards, revenge) passes.
+3. **Change the question design and re-run** (outside PIVOT's two tuning rounds): for example, element questions that also name a lane half. That's a rules change, and it would need another simulation pass before P2.
+
+### Done
+- **Rules v2** at `@squeakeasy/rules/v2` (`packages/rules/src/v2/`), beside v1, which stays the default export until the gate passes:
+  - Types: `Element`, `PieceKind`, `ForkPiece`, `Layout`, `Crew`, `Manifest`, `ForkEvent`, `SniffQuestion`, `RulesConfig`.
+  - `resolveRaid(route, crew, layout, store, vault, kind?, cfg?)`. It handles the element triangle (Frost > Iron > Ember > Frost, plain neutral); guards patrol their lane and the next one, wrapping 3 → 0; the lead rotates F1/F4, F2/F5, F3/F6. `forkEvents` reads `clear` after the crew falls.
+  - Manifests: `manifestOf`, `budgetOf`, `budgetFor`, `manifestProblem` (plaintext seal checks: forks, budget, unlocks), `effectiveLayout` (a layout that doesn't match its manifest defends nothing; the vault lane is kept), `unlockedKinds`, `unlockedElements` and `crewAllowed`.
+  - Sniffs: `answerSniff`, `isValidSniff` and `describeSniff`.
+  - Packing (PIVOT §3.1): `packLayout` (`euint32`: 6 × (2 lane + 3 kind bits) + vault in bits 30–31), `packRoute` (route + crew, 20 bits), `packForkEvents` (12 bits) and `packManifest` (21 bits of calldata).
+  - Derive: `reached`, `eventAt`, `damageAt`, `hitSource` (guard vs piece by damage) and `revealedCells`.
+  - Constants: `src/v2/constants.ts`. Damage 50, guards 35 and budget 12 are the round-2 values; HP 100, weak ×2 and costs 1/2/3 are as in PIVOT §2. There are also the v2 upgrade tracks (costs and times are placeholders until P6), whiskers, sniff limits and the revenge TTL.
+- **Tests: 59 new** (86 rules tests in total). They cover every `resolveRaid` branch and pack round-trips on random layouts and 32-bit words, plus manifest, budget, unlock and sniff checks. The **privacy property test** shows the outcome is a function of what the walked lanes held only: 20,000 twin layouts that differ on unwalked lanes, on forks after the fall, or on which of its two lanes a guard stands, all give identical outcomes. A mutation check (not zeroing events after the fall) fails it as it should. Sim tests check the fast evaluator against `resolveRaid`, and that the belief always admits the true layout.
+- **Simulation** (`packages/rules/sim/`, `pnpm --filter @squeakeasy/rules sim`, see its README):
+  - Raider bots: blind, manifest, 1 and 2 sniffs (per family variant), repeat and perfect.
+  - Defender bots: random, stacker × 3 elements, spreader, guard-heavy and adaptive.
+  - Raiders keep an exact posterior over piece positions (every arrangement of the manifest, with per-fork lane weights) and plan crew order and route on samples from it.
+  - Sniff questions are picked by expected loot after the answer.
+  - Writes `docs/balance/report.md` and `results.json`. Deterministic: every decision is seeded by its key.
+
+### Quality gates (2026-11-23)
+- `pnpm check` passes: 86 rules tests (59 new) and 337 web tests.
+- `pnpm build` and the bundle check pass.
+- **Playwright could not be verified in the cloud container.** Nothing under `apps/web` changed, and the web app doesn't import v2, but the run still has no verdict here:
+  - On Chromium's default GL path, every spec trips its no-console-warnings check on a Linux driver message ("GPU stall due to ReadPixels"; `playwright.config.ts` works around it on macOS only).
+  - With SwiftShader the Pixi pages render too slowly, so specs time out and the fps checks fail.
+  - Please run Playwright locally before merging. The axe checks are part of that run.
+- Running Playwright rewrites the tracked PNGs in `docs/shots`. I reverted them.
+
+### Open questions
+1. **G1 and G6 wording:** "each of the first two sniffs" and "informed vault rate". I read them strictly; see option 2 for the looser reading.
+2. **Stakes:** loot is measured at pantry 1600 / vault 1600. A different pantry-to-vault ratio changes how much the vault sniff is worth.
+3. **Bots** assume pieces sit at uniformly random positions and do not model the defender they face. A raider who learns a defender's habits would get more from the revenge raid's report, which the sim doesn't cover.
+4. **`tsx` is a new dev dependency** of `@squeakeasy/rules`, for the `sim` script. It was already in the lockfile.
 
 ---
 

@@ -1,0 +1,114 @@
+// Rules v2 constants (docs/PIVOT.md §2). Damage and budget are the values of the last P1 tuning round
+// (docs/balance/report.md, round 2); PIVOT §2's starting values were damage 40, guards 30, budget 10.
+import type { Element, HazardElement, PieceKind, PlacedKind, RulesConfig } from './types';
+
+export { COLUMNS, FORKS, GATE, LANES, STORE_SLICE_DIV, TROPHY, VAULT_LOOT_DIV } from '../constants';
+
+/** Element by 2-bit code: 0 plain, 1 ember, 2 iron, 3 frost. */
+export const ELEMENTS = ['plain', 'ember', 'iron', 'frost'] as const satisfies readonly Element[];
+export const HAZARD_ELEMENTS = ['ember', 'iron', 'frost'] as const satisfies readonly HazardElement[];
+
+/** Each element beats exactly one other: Frost beats Iron, Ember beats Frost, Iron beats Ember. */
+export const BEATS: Record<HazardElement, HazardElement> = { frost: 'iron', ember: 'frost', iron: 'ember' };
+
+export const PLACED_KINDS = [
+  'spike',
+  'grate',
+  'axe',
+  'vent',
+  'guardEmber',
+  'guardIron',
+  'guardFrost',
+] as const satisfies readonly PlacedKind[];
+export const PIECE_KINDS = ['empty', ...PLACED_KINDS] as const satisfies readonly PieceKind[];
+
+export interface PieceInfo {
+  element: Element;
+  guard: boolean;
+  name: string;
+}
+
+export const PIECES: Record<PlacedKind, PieceInfo> = {
+  spike: { element: 'plain', guard: false, name: 'Spike' },
+  grate: { element: 'ember', guard: false, name: 'Ember grate' },
+  axe: { element: 'iron', guard: false, name: 'Swinging axe' },
+  vent: { element: 'frost', guard: false, name: 'Frost vent' },
+  guardEmber: { element: 'ember', guard: true, name: 'Ember guard' },
+  guardIron: { element: 'iron', guard: true, name: 'Iron guard' },
+  guardFrost: { element: 'frost', guard: true, name: 'Frost guard' },
+};
+
+/** Crew HP is a constant in v2: no upgrade raises it. */
+export const CREW_HP = 100;
+export const PIECE_DAMAGE = 50;
+export const GUARD_DAMAGE = 35;
+export const WEAK_MULTIPLIER = 2;
+/** Rig points per layout before the `budget` upgrade. */
+export const RIG_BUDGET = 12;
+/** +1 rig point per `budget` level. */
+export const BUDGET_PER_LEVEL = 1;
+
+export const PIECE_COST: Record<PlacedKind, number> = {
+  spike: 1,
+  grate: 2,
+  axe: 2,
+  vent: 2,
+  guardEmber: 3,
+  guardIron: 3,
+  guardFrost: 3,
+};
+
+export const DEFAULT_RULES: Readonly<RulesConfig> = Object.freeze({
+  crewHp: CREW_HP,
+  pieceDamage: PIECE_DAMAGE,
+  guardDamage: GUARD_DAMAGE,
+  weakMultiplier: WEAK_MULTIPLIER,
+  cost: PIECE_COST,
+  baseBudget: RIG_BUDGET,
+});
+
+/** Sniff currency: whiskers, a public counter. */
+export const WHISKERS_MAX = 3;
+/** +1 whisker cap per `nose` level. */
+export const WHISKERS_PER_NOSE = 1;
+/** One whisker back every this many game minutes (placeholder until P5). */
+export const WHISKER_REGEN_MIN = 240;
+export const WHISKERS_PER_SNIFF = 1;
+/** Sniffs per target per seal. */
+export const SNIFFS_PER_SEAL = 2;
+/**
+ * Widest fork range an element sniff may ask about (forks from..to inclusive). The P1 simulation found
+ * element sniffs worth under 2% at every width (docs/balance/report.md), so this stays open until the owner decides.
+ */
+export const SNIFF_MAX_SPAN = 6;
+/** The two lanes the `vaultUpper` sniff asks about. */
+export const UPPER_LANES = [0, 1] as const;
+
+/** A revenge token lasts this many game minutes and is single-use. */
+export const REVENGE_TTL_MIN = 1440;
+
+/** Pieces unlocked at each `kinds` level (cumulative). */
+export const KIND_UNLOCKS: readonly (readonly PlacedKind[])[] = [
+  ['spike', 'grate'],
+  ['axe'],
+  ['vent'],
+  ['guardEmber', 'guardIron', 'guardFrost'],
+];
+/** Crew elements unlocked at each `crew` level (cumulative). */
+export const CREW_UNLOCKS: readonly (readonly Element[])[] = [['plain', 'ember'], ['iron'], ['frost']];
+
+/**
+ * v2 upgrade tracks (PIVOT §2.7). `trap` and `hp` are gone: damage and HP are constants.
+ * Costs and times of the new tracks are placeholders until P6.
+ */
+export const UPGRADES = {
+  cap: { name: 'Pantry size', max: 4, cost: (l: number) => 200 * (l + 1), minutes: (l: number) => 90 * (l + 1) },
+  prod: { name: 'Gold mine', max: 4, cost: (l: number) => 300 * (l + 1), minutes: (l: number) => 120 * (l + 1) },
+  slot: { name: 'Fourth layout slot', max: 1, cost: () => 800, minutes: () => 180 },
+  kinds: { name: 'Trap kinds', max: KIND_UNLOCKS.length - 1, cost: (l: number) => 300 * (l + 1), minutes: (l: number) => 90 * (l + 1) },
+  crew: { name: 'Crew elements', max: CREW_UNLOCKS.length - 1, cost: (l: number) => 300 * (l + 1), minutes: (l: number) => 90 * (l + 1) },
+  budget: { name: 'Rig budget', max: 3, cost: (l: number) => 250 * (l + 1), minutes: (l: number) => 60 * (l + 1) },
+  nose: { name: 'Keen nose', max: 2, cost: (l: number) => 250 * (l + 1), minutes: (l: number) => 60 * (l + 1) },
+} as const;
+export type UpgradeKey = keyof typeof UPGRADES;
+export const UPGRADE_KEYS = Object.keys(UPGRADES) as UpgradeKey[];
