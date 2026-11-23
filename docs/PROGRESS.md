@@ -2,7 +2,7 @@
 
 ## Status at a glance (2026-11-23)
 
-**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. The "Crews & Kinds" pivot (`docs/PIVOT.md`) has started: P1 (rules v2 + simulation) is done and stopped at its go / no-go gate, waiting on your decision ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)). P2 (contract v2) is done on the local FHEVM stack, beside v1 ([below](#p2-contract-v2--done-2026-11-23)). Next: that decision, and P0, the baseline on Sepolia (needs your funded wallets).**
+**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. The "Crews & Kinds" pivot (`docs/PIVOT.md`) has started: P1 (rules v2 + simulation) is done and stopped at its go / no-go gate, waiting on your decision ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)). P2 (contract v2) is done on the local FHEVM stack, beside v1 ([below](#p2-contract-v2--done-2026-11-23)). P3 (asset packs) is done; nothing uses the packs yet ([below](#p3-asset-packs--done-2026-11-23)). Next: that decision, and P0, the baseline on Sepolia (needs your funded wallets).**
 
 | # | Milestone | Status |
 |---|---|---|
@@ -19,7 +19,8 @@
 | P0 | Pivot: baseline on Sepolia | waiting on wallets |
 | P1 | Pivot: rules v2 + simulation | ✅ done, **stopped at the go / no-go gate**. With the rule changes (round 4): G1–G4 pass; G5 (+28.7%) and G6 (36.1%) fail narrowly |
 | P2 | Pivot: contract v2 | ✅ done on the local FHEVM stack (`SqueakeasyGameV2` beside v1); cost gate passes with at least 38% HCU headroom ([below](#p2-contract-v2--done-2026-11-23)) |
-| P3–P7 | Pivot: assets, screens, sniff + revenge, upgrades, Sepolia v2 | not started |
+| P3 | Pivot: asset packs A–F | ✅ done, every item in `/dev/gallery`; the art review found nothing to fix ([below](#p3-asset-packs--done-2026-11-23)) |
+| P4–P7 | Pivot: screens, sniff + revenge, upgrades, Sepolia v2 | not started |
 | — | Feature freeze, Dec 10 | |
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
@@ -71,6 +72,93 @@ Everything is ready: see `docs/CHAIN.md`.
 ### 4. Dec 11–13: demo + README
 - A README titled "Squeakeasy" with the tagline, the architecture and privacy model, credits (fonts, the CC0 SFX made by our own generator) and a "no AI-generated art" note.
 - A demo video: open on the seal animation (`/dev/seal`, or Encrypt & seal on `/burrow`), then a real raid and replay, then a raided-while-asleep report.
+
+---
+
+## P3 Asset packs — done (2026-11-23)
+
+PIVOT §6 P3: the six asset packs from PIVOT §4, built in parallel against shared type contracts in `apps/web/src/art/v2/contracts.ts`. Every item is in `/dev/gallery` with play buttons. No game screen uses them yet; P4 wires them in. Screenshots: `docs/shots/P3-gallery-*.png`.
+
+### Done
+- **Shared contracts** (`art/v2/contracts.ts`): the element palette `ELEMENT_TONE`, the state lists, the view interfaces, the new sound names and their cues, and `GalleryPack`.
+  - Element and piece keys come from `@squeakeasy/rules/v2` and are never redefined.
+  - Each pack lists its parts in `art/v2/parts.ts` and its gallery entries in `art/v2/gallery.ts`, so no pack edits a shared file.
+- **A. Hazards** (`art/v2/hazards`): ember grate, swinging axe and frost vent, plus a `SpikeHazard` adapter over the existing spike `Trap`, all behind one `createHazard`.
+  - States: sealed, armed, triggered, and countered (doused, frozen, melted).
+  - The spike can't be countered (rules), so it has no countered state.
+- **B. Guards** (`art/v2/guards`): a guard mouse for each of the 3 elements, on the shared rig and faces.
+  - Each has its own crest (flame helmet, spiked helmet, ice crown) and weapon.
+  - States: idle (patrol), alert, strike, beaten.
+- **C. Crew gear and scout** (`art/v2/crew`):
+  - `CrewGear` puts a headpiece and weapon on an existing `Mouse`: plain cloth cap, ember torch, frost ice spear, iron shield. States: idle, use (counter), hurt.
+  - `ScoutMouse` runs a lane through three forks from a 3-bit answer (`scoutPlan`).
+- **D. FX** (`art/v2/fx`):
+  - Ember, frost and iron bursts.
+  - The sniff puff with a yes or no tag.
+  - Scout markers (a clear tick, a blocked stop sign) and a three-fork row.
+  - The revenge stamp.
+  - Particles come from a shared pool that follows the low-power budget.
+- **E. UI kit** (`src/ui/v2`, DOM and inline SVG):
+  - The pieces: element icons, piece chips (luggage tags), the manifest row, budget pips (brass tacks in a wooden strip), the whisker counter (a tin lid), crew-slot cards (pinned index cards) and scout-picker chips (pine pegs).
+  - States: default, selected, locked. Locked controls are `aria-disabled` and carry a slip saying why.
+- **F. Audio** (`audio/v2`, `public/sfx`): sizzle, freeze, clang, guardSqueak, sniff, scoutPatter and revengeSting.
+  - Made by our own generator `scripts/sfx/generate.mjs`, CC0, and listed in `public/sfx/CREDITS.md`.
+  - The 15 existing sounds are unchanged.
+- **Gallery:** 6 new sections. All 171 parts bake (84 of them new).
+
+**Art review** against CLAUDE.md "Art and UI", SPEC §7 and PIVOT §2.9 / §4 found nothing to fix:
+- **Tokens:** the Pixi code has no hex colours except the `ELEMENT_TONE` table (open question 3).
+  - Reserved colours stay reserved: `trapRed` appears only on hazards, and element art uses no gold or cipher teal.
+  - The UI kit CSS uses the global colour variables. Its literal shade stops for paper, wood and tin follow the same pattern as `ui/kit`.
+- **Construction:**
+  - The Pixi parts have no gradients.
+  - `Graphics` is drawn only at bake time (and for gallery backdrops); animation moves baked sprites.
+  - Guards and the scout reuse the mouse face parts, so the eyes are built the same way everywhere.
+- **No skewed plates and no hatch fills.** The pieces are tags, pegs, a tin and cards. The stamp is turned, not skewed. The only CSS rotation is the cross on an overspent budget pip.
+- **Gallery:** every item and every state is shown, and each item has a live card with play buttons.
+- **32 px silhouettes:** the check passes. The closest pair is still the existing mouse-scout vs mouse-bandit, at 12.4%; the 3 guards, 4 crew mice and the scout are all further apart than that.
+  - Hazards aren't units in the check, like the M1 traps. A one-off check at unit scale put the closest pair of different hazards at 37.8% (spike triggered vs grate armed).
+- **Reduced motion:**
+  - Hazards cross-fade to their end pose.
+  - Guard, crew and scout loops follow `reducedMotion`.
+  - FX bursts show at most 3 particles (`REDUCED_PARTICLES`).
+  - UI kit animations are switched off by the global rule.
+- **No images or third-party assets:** no `Assets` loads, image URLs or image imports.
+- **Voice:** no player-facing "tokens", "money" or "coins".
+
+### Tests
+- **`pnpm check`** passes: 88 rules tests and 673 web tests (plus 1 skipped). That's 336 new web tests in 17 files, covering:
+  - hazard geometry and states, and guard poses and parts;
+  - crew gear, and the scout's plan and run;
+  - FX plans and particle caps;
+  - UI kit logic and components, and the sound cards;
+  - the contracts;
+  - software twins of the 32 px check for the guards and the crew.
+- After the review, the web typecheck, lint and tests were run again; all pass.
+- **`pnpm build`** passes (17 pages). The bundle check passes too: no route loads pixi, gsap, howler, viem or the SDK up front. `/dev/gallery` first load is 105 kB.
+- **Gallery Playwright:** 34 of 38 pass.
+  - Three failures are known limits of the cloud container: two slow timeouts, and the stress test at 14.2 fps.
+  - The fourth is `replay.spec.ts` "down-f2", which times out (question 1).
+- **Real browser check:** no console errors, no gallery entry threw, and the WebGL silhouette check passes.
+- **axe:** `/dev/gallery` isn't in the a11y spec. The UI kit is first audited on real screens in P4 (question 4).
+
+### Open questions
+1. **Replay `down-f2` times out in the cloud container.** The 11 s replay finishes before the test clicks Skip, so Skip is disabled. P3 changed no replay code, so this looks like the slow machine. Please confirm it passes on a GPU machine. If it fails there too, the spec should only click Skip while the replay is still playing.
+2. **`playwright.gallery.config.ts` hardcodes port 3101** and ignores `PW_PORT`, which only `playwright.config.ts` reads. Should it read `PW_PORT` the same way?
+3. **The element palette isn't in SPEC §7.2.** `ELEMENT_TONE` adds new colours: the frost blues, and the light and deep shades of ember and iron. Ember and iron reuse `trapOrange` and `trapMetal` as their main colour. Add the table to SPEC §7.2, or move it into `art/tokens.ts`?
+4. **axe on the new pieces:** P4 should add each screen that uses the UI kit to `e2e/m7-a11y.spec.ts`, in all three states. Locked pieces dim only their glyphs, not their text.
+5. **The swinging axe's armed and triggered stills look almost the same.** Triggered adds only a faint scorch; the swing itself is in the motion. Fine for the replay, but worth a stronger decal?
+6. **Design questions from the packs** (for you or P4):
+   - Make `Mouse.kit` public, or export `NECK_Y`? Pack C reads the private field and copies the constant.
+   - Move `guards/testRaster.ts` to a shared test-helper folder?
+   - Export the lane-slice backdrop from `art/gallery/traps.ts`? Pack A copies it.
+   - Should `SpikeHazard.setState('countered')` throw instead of silently doing nothing?
+   - How should `stop()` behave? Hazards snap to their end pose, while `Trap` freezes mid-motion.
+   - Should crew `use()` end in idle? Guard `strike()` holds its pose.
+   - Is `C.bad` the right ink for the revenge stamp and the stop sign?
+7. **Sound files:**
+   - The sizzle files are 20.6 KB, a little over the ~20 KB target.
+   - Re-running `pnpm sfx` with ffmpeg 6.1.1 rewrites 15 existing mp3s and `hmm.ogg`, so don't commit a re-run unless the sounds changed.
 
 ---
 
@@ -137,13 +225,28 @@ Measured on the local cleartext FHEVM stack. The caps are read from the stack's 
   - **ACL privacy:** a third party reads nothing. The raider can't read the layout, the deck, the `honest` flag or the balances. Stars are public; hpAfter and forkEvent are not.
   - **A privacy property:** two layouts that differ only off the walked path, or after the fall, give the raider identical data.
   - Settle, shutters, rotation, energy, upgrades with the new keys, bank, and the cost gate (HCU and gas).
-- **Review:** an independent review traced the contract by hand against `packages/rules/src/v2` and found no input where they disagree. It found no blocking issues. It found one minor test gap, open question 4 below.
+- **Review:** an independent review traced the contract by hand against `packages/rules/src/v2` and found no input where they disagree. It found no blocking issues. It found one minor test gap, open question 4 below, since closed (next section).
+
+### Follow-up: the privacy property on unwalked lanes (done 2026-11-23)
+Closes open question 4. `test/SqueakeasyGameV2.ts` gains a sibling block, "privacy property: unwalked lanes at forks the crew reached". The contract is unchanged; no leak showed up.
+- **How it works:**
+  - Alice raids bob's slot 0 with every crew element and piece kind unlocked (through the real upgrade flow), from a snapshot.
+  - The test collects everything alice can see: hpAfter, forkEvent, the pantry slice, loot, vaulted and route + crew (decrypted as alice), the public stars, and her own balances after the raid.
+  - It deep-compares that view for two layouts with the same route and crew.
+- **Hand-picked pairs:**
+  - A covering guard stands on L in one layout and L−1 in the other, including the wrap where lane 3 covers 0, with hazards moved between unwalked lanes.
+  - A weak guard hit from the wrapping spot, against guards that cover only unwalked lanes.
+  - The vault lane moves between two unwalked gate lanes.
+- **A control:** a guard on L−1 (a hit) against one on L+1 (clear) must give a different view, which proves the comparison can catch a difference.
+- **24 seeded random twins:** each keeps exactly what the walked lane meets at reached forks and redraws everything else within the 12-point budget. The rules must agree the twins look the same to alice. The contract's views must match each other and `resolveRaid`. At least 20 of the 24 twins must really differ from the original.
+- **Result:** contracts 28 passing (3 new, about 31 s together). The cost gate is unchanged: raid 39.9% HCU headroom.
+- **Note on the rule:** a guard on lane g covers g and g+1, so the two spots that cover a walked lane L are **L and L−1**, not L+1. P2 open question 4's example ("a guard on lane 1 vs lane 3 while the route walks lane 0") is really a hit against a clear fork, which *should* differ. Should PIVOT §3.2 name the two covering spots?
 
 ### Open questions
 1. **Template fork order is public.** Auto-fill and camp layouts fix the kind per fork, so only the lanes and the vault are secret there. Shuffling the fork order under encryption would cost about 6–30 more FHE ops per layout. Worth it?
 2. **Sepolia gas is unmeasured.** The local stack also writes every result to its CleartextDB, so Sepolia should be cheaper. But a raid uses 11.46M gas (about 13.2M by Hardhat's estimate) against the 16.78M cap. P7 should measure it on Sepolia.
 3. **Damage must stay a multiple of 5, at most 155,** for the table encoding. If P6 retunes damage outside that, the encoding has to change.
-4. **The contract's privacy property test covers only half the rule.** Its two layouts differ only after the fall and in the vault lane. A pair that differs on unwalked lanes at forks the crew reaches (for example, a guard on lane 1 vs lane 3 while the route walks lane 0) isn't compared on the contract. The rules package's property test and the 200-raid parity test cover it only indirectly. Worth adding in P5.
+4. ~~**The contract's privacy property test covers only half the rule.**~~ Done 2026-11-23, see the follow-up above. Its two layouts differ only after the fall and in the vault lane. A pair that differs on unwalked lanes at forks the crew reaches (for example, a guard on lane 1 vs lane 3 while the route walks lane 0) isn't compared on the contract. The rules package's property test and the 200-raid parity test cover it only indirectly. Worth adding in P5.
 
 ---
 
