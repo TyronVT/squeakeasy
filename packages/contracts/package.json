@@ -11,7 +11,7 @@
     "typecheck": "hardhat compile --quiet && tsc -p tsconfig.json --noEmit",
     "abi": "hardhat compile && node --experimental-strip-types scripts/export-abi.ts",
     "deploy:local": "SECONDS_PER_MINUTE=${SECONDS_PER_MINUTE:-6} hardhat run scripts/deploy.ts --network localhost",
-    "deploy:sepolia": "hardhat run scripts/deploy.ts --network sepolia"
+    "deploy:sepolia": "sh scripts/deploy-sepolia.sh"
   },
   "dependencies": {
     "@fhevm/solidity": "0.13.4"

@@ -47,21 +47,25 @@ Notes:
 
 ### 1. Deploy the contract
 
-The deployer needs a Sepolia RPC URL and a private key with some Sepolia ETH. `hardhat.config.ts` reads both
-through Hardhat 3 `configVariable`s, which come from environment variables:
+You need a Sepolia RPC and a deployer wallet holding some Sepolia ETH (from a faucet). Use a throwaway
+wallet for this, not your main one.
 
-```sh
-SEPOLIA_RPC_URL=https://… SEPOLIA_PRIVATE_KEY=0x… pnpm --filter @squeakeasy/contracts deploy:sepolia
-```
+1. **RPC:** put a free Alchemy API key (https://dashboard.alchemy.com/, an app with Ethereum Sepolia enabled)
+   in `apps/web/.env.local` as `ALCHEMY_API_KEY=…`. The deploy builds the Alchemy Sepolia URL from it. To use
+   another provider, set `SEPOLIA_RPC_URL` instead.
+2. **Deploy**, from the repo root:
 
-Put a space before the command (or use your shell's equivalent) so the key stays out of your shell history.
-To keep the values encrypted on disk instead, add the `@nomicfoundation/hardhat-keystore` plugin to
-`packages/contracts` (it is not installed today, so `npx hardhat keystore` does not exist yet) and run
-`npx hardhat keystore set SEPOLIA_RPC_URL` and `npx hardhat keystore set SEPOLIA_PRIVATE_KEY`.
+   ```sh
+   pnpm --filter @squeakeasy/contracts deploy:sepolia
+   ```
+
+   It asks for the deployer's private key with the input hidden, so the key never lands in a file or your
+   shell history (or set `SEPOLIA_PRIVATE_KEY` in the environment yourself). It prints the deployer's
+   balance and stops before sending anything if the wallet is empty. Put `SECONDS_PER_MINUTE=6` in front
+   for a 10x game clock (the default is one game minute per real minute; it is fixed at deploy time).
 
 The script prints the contract address and deploy block and writes `packages/contracts/deployments/11155111.json`.
-It also draws today's bandit camps, so the game is raidable right away. The default clock is one game minute
-per real minute.
+It also draws today's bandit camps, so the game is raidable right away.
 
 ### 2. Configure the web app
 
