@@ -124,15 +124,17 @@ test.describe('replay engine (/dev/replay)', () => {
       await expect(progressbar).not.toHaveAttribute('aria-valuenow', '0');
       await page.screenshot({ path: shot(`${MILESTONE}-replay-${id}`) });
 
-      // 2x.
+      // 2x. Paused first, so a slow runner cannot reach the end of a short replay before Skip.
+      await playPause('Pause').click();
       await twoX.click();
       expect((await ctl(page)).speed).toBe(2);
       await expect(twoX).toHaveAttribute('aria-pressed', 'true');
 
-      // Skip jumps ahead (gate if reached, else outro), then the replay completes.
+      // Skip jumps ahead (gate if reached, else outro) and plays on, then the replay completes.
       const before = (await ctl(page)).time;
       await skip.click();
       expect((await ctl(page)).time).toBeGreaterThan(before + 1);
+      expect((await ctl(page)).playing || (await ctl(page)).done).toBe(true);
       await expect.poll(async () => (await ctl(page)).done, { timeout: 30_000 }).toBe(true);
       await expect(page.getByTestId('result-card')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Restart', exact: true })).toBeVisible();

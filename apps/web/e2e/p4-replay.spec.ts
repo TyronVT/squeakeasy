@@ -30,6 +30,8 @@ const CASES: Case[] = [
   { id: 'counter', col: 1, line: 'Fork 2, lane 2: countered! Iron beats ember.', built: { traps: 0, hazards: 3, guards: 0, bursts: 3, gears: 3 } },
   { id: 'weak-hit', col: 2, line: 'weak hit! Iron beats ember, double damage.', built: { traps: 0, hazards: 1, guards: 0, bursts: 1, gears: 3 } },
   { id: 'guard-fight', col: 4, line: 'an ember guard pounced!', built: { traps: 0, hazards: 0, guards: 1, bursts: 0, gears: 3 } },
+  // A plain lead cannot tell the guard's element: a shadowed guard (and a generic trap at F1).
+  { id: 'vault-found', col: 4, line: 'Fork 5, lane 2: a guard pounced!', built: { traps: 1, hazards: 0, guards: 1, bursts: 0, gears: 3 } },
   // The defender sees their own layout: five hazards and the ember guard, and the attacker's crew.
   { id: 'defender-counter', col: 1, line: 'their Iron lead countered your ember grate.', built: { traps: 0, hazards: 5, guards: 1, bursts: 3, gears: 3 } },
   { id: 'defender-weak-hit', col: 2, line: "found their Ember lead's weak side", built: { traps: 0, hazards: 5, guards: 1, bursts: 1, gears: 3 } },
