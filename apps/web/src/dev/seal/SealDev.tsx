@@ -1,9 +1,9 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import gsap from 'gsap';
-import { COLUMNS, LANES, packColumns, type Lane, type Layout } from '@squeakeasy/rules';
-import { TRAP_TYPES, trapTypeFor, type TrapType } from '@/art/Trap';
+import { packLayout, type Layout } from '@squeakeasy/rules/v2';
 import { sfx } from '@/audio/sfx';
+import { randomRig } from '@/client/layouts';
 import { EditBoard } from '@/scene/editBoard';
 import PixiStageLazy from '@/scene/PixiStageLazy';
 import type { TunnelScene } from '@/scene/TunnelScene';
@@ -20,7 +20,7 @@ declare global {
       /** The seal animation has finished (or was cut to its end) and the board is sealed. */
       sealed: boolean;
       observer: boolean;
-      /** The layout packed as the contract's euint16. */
+      /** The layout packed as the contract's euint32 (rules v2 `packLayout`). */
       packed: number;
       /** The handle chip has landed in the packed-bits panel. */
       chipLanded: boolean;
@@ -30,22 +30,25 @@ declare global {
 
 type Status = 'open' | 'sealing' | 'sealed';
 
-const SAMPLE: Layout = [1, 3, 0, 2, 2, 0, 1];
-const OWNER = 'seal-dev';
-const SAMPLE_TYPES: TrapType[] = Array.from({ length: COLUMNS - 1 }, (_, j) => trapTypeFor(OWNER, j));
+/** Every kind of fork once: two hazards, a bare fork, a guard between lanes 2–3 and one wrapping from lane 4. */
+const SAMPLE: Layout = {
+  forks: [
+    { kind: 'spike', lane: 1 },
+    { kind: 'grate', lane: 3 },
+    { kind: 'empty', lane: 0 },
+    { kind: 'guardIron', lane: 1 },
+    { kind: 'vent', lane: 2 },
+    { kind: 'guardFrost', lane: 3 },
+  ],
+  vault: 1,
+};
 
-function randomLayout(): Layout {
-  return Array.from({ length: COLUMNS }, () => Math.floor(Math.random() * LANES) as Lane);
-}
+/** Every piece unlocked, base budget: the editor's biggest palette. */
+const DEV_LEVELS = { kinds: 3, budget: 0 } as const;
 
-function randomTypes(): TrapType[] {
-  return Array.from({ length: COLUMNS - 1 }, () => TRAP_TYPES[Math.floor(Math.random() * TRAP_TYPES.length)]!);
-}
-
-/** /dev/seal: the editor's "Encrypt & seal" (SPEC §9.3), the packed euint16 and its handle chip. */
+/** /dev/seal: the editor's "Encrypt & seal" (SPEC §9.3), the packed v2 euint32 and its handle chip. */
 export default function SealDev(): ReactElement {
   const [layout, setLayout] = useState<Layout>(SAMPLE);
-  const [trapTypes, setTrapTypes] = useState<TrapType[]>(SAMPLE_TYPES);
   const [status, setStatus] = useState<Status>('open');
   const [observer, setObserver] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -56,7 +59,7 @@ export default function SealDev(): ReactElement {
   /** Bumped per seal, so a stale seal's callbacks are ignored. */
   const sealGen = useRef(0);
 
-  const packed = useMemo(() => packColumns(layout), [layout]);
+  const packed = useMemo(() => packLayout(layout), [layout]);
   const handle = useMemo(() => fakeHandle(packed), [packed]);
 
   /** `?speed=0.25` slows every animation down for reviewing motion (dev only). */
@@ -87,12 +90,12 @@ export default function SealDev(): ReactElement {
     };
   }, []);
 
-  // Draw the owner's layout.
+  // Draw the owner's layout: hazards and guard mice (P4).
   useEffect(() => {
     if (!board) return;
-    board.setLayout(layout, trapTypes);
+    board.setPieces(layout);
     setDrawn(true);
-  }, [board, layout, trapTypes]);
+  }, [board, layout]);
 
   useEffect(() => {
     if (board) board.reducedMotion = reducedMotion;
@@ -136,8 +139,7 @@ export default function SealDev(): ReactElement {
 
   const randomize = () => {
     sfx.play('uiClick');
-    setLayout(randomLayout());
-    setTrapTypes(randomTypes());
+    setLayout(randomRig(Math.random, DEV_LEVELS).layout);
   };
 
   const chipLanded = chip.phase === 'landed';
@@ -155,7 +157,7 @@ export default function SealDev(): ReactElement {
     [],
   );
 
-  const heading = observer ? 'What the chain sees' : chipLanded || status === 'sealed' ? 'Sealed as euint16' : 'Your layout, packed';
+  const heading = observer ? 'What the chain sees' : chipLanded || status === 'sealed' ? 'Sealed as euint32' : 'Your layout, packed';
 
   return (
     <div className={styles.app}>
@@ -187,8 +189,8 @@ export default function SealDev(): ReactElement {
         {observer
           ? 'Observer view: every cell is sealed and nothing is drawn underneath. The chain only holds the handle.'
           : status === 'open'
-            ? 'Your burrow, as only you see it: traps on six forks and the vault behind the back door. Seal it to encrypt the layout so only your wallet can decrypt it.'
-            : 'Sealed. Raiders see fog and padlocks; you still see your traps under the fog.'}
+            ? 'Your burrow, as only you see it: a piece (or nothing) on each of six forks and the vault behind the back door. Seal it to encrypt the layout so only your wallet can decrypt it.'
+            : 'Sealed. Raiders see fog and padlocks; you still see your pieces under the fog.'}
       </p>
 
       <div className={styles.stage} ref={stageRef} data-testid="seal-stage">

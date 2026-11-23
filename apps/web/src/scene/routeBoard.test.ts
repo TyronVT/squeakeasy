@@ -71,6 +71,41 @@ describe('intel dots', () => {
     expect(intelPlacements([{ col: 6, lane: 0, bad: false }])[0]?.kind).toBe('vault');
   });
 
+  it('marks countered forks with their own dot, and reads every reveal kind', () => {
+    const dots = intelPlacements([
+      { col: 0, lane: 0, bad: true, kind: 'hit' },
+      { col: 1, lane: 1, bad: true, kind: 'weak' },
+      { col: 2, lane: 2, bad: true, kind: 'countered' },
+      { col: 3, lane: 3, bad: false, kind: 'clear' },
+      { col: 6, lane: 1, bad: false, kind: 'vault' },
+    ]);
+    expect(dots.map((d) => d.kind)).toEqual(['trapped', 'trapped', 'countered', 'clear', 'vault']);
+    // An empty back door is "no vault", whatever its kind says.
+    expect(intelPlacements([{ col: 6, lane: 0, bad: true, kind: 'empty' }])[0]?.kind).toBe('noVault');
+  });
+
+  it('countered dots only ever come from countered forks in real raids', () => {
+    const r = rng(11);
+    const lane = () => Math.floor(r() * LANES) as Lane;
+    let seen = 0;
+    for (let i = 0; i < 1500; i++) {
+      const route = Array.from({ length: COLUMNS }, lane);
+      const layout: Layout = {
+        forks: Array.from({ length: COLUMNS - 1 }, () => ({ kind: PIECE_KINDS[Math.floor(r() * PIECE_KINDS.length)]!, lane: lane() })),
+        vault: lane(),
+      };
+      const crew: Crew = ['iron', 'ember', 'frost'];
+      const o = resolveRaid(route, crew, layout, 800, 600, 'rival');
+      const dots = intelPlacements(intelFor(route, crew, layout));
+      for (const d of dots) {
+        if (d.kind !== 'countered') continue;
+        seen++;
+        expect(o.forkEvents[d.col]).toBe('countered');
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
   it('never places a dot outside the intel list, over many real raids', () => {
     const r = rng(7);
     const lane = () => Math.floor(r() * LANES) as Lane;
@@ -112,6 +147,8 @@ describe('intel dots', () => {
   it('describes and draws each kind with an icon, not colour alone', () => {
     expect(intelWords('trapped')).toBe('intel: trapped last time');
     expect(intelWords('clear')).toBe('intel: clear last time');
+    expect(intelWords('countered')).toBe('intel: countered last time');
+    expect(intelLook('countered')).toEqual({ fill: C.good, glyph: 'shield' });
     expect(intelWords('noVault')).toMatch(/no vault/);
     expect(intelLook('trapped')).toEqual({ fill: C.trapRed, glyph: 'bang' });
     expect(intelLook('noVault')).toEqual({ fill: C.trapRed, glyph: 'cross' });

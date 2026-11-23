@@ -55,11 +55,19 @@ async function patchWorld(page: Page, patch: (w: MockWorldLite) => void): Promis
 const card = (page: Page, id: string) => page.locator(`[data-testid="target-card"][data-target="${id}"]`);
 const cell = (page: Page, col: number, lane: number) => page.locator(`[data-testid="raid-stage"] button[data-col="${col}"][data-lane="${lane}"]`);
 
+/** The crew step (P4): take the crew as offered (plain by default) and go on to the route. */
+async function acceptCrew(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
+  await page.getByRole('button', { name: 'Pick a route' }).click();
+  // The board is up once the CellGrid overlay exists (28 cells).
+  await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
+}
+
+/** Open a target: list → crew step (default crew accepted) → route board. */
 async function startRaid(page: Page, id: string): Promise<void> {
   await card(page, id).getByRole('button', { name: 'Raid · 1 energy' }).click();
   await expect(page.getByRole('heading', { name: /^Raiding / })).toBeVisible();
-  // The board is up once the CellGrid overlay exists (28 cells).
-  await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
+  await acceptCrew(page);
 }
 
 /** Record every stepper stage the page shows (polled each frame, from before launch). */
@@ -111,10 +119,11 @@ test.describe('/raid', () => {
     const cards = page.getByTestId('target-card');
     expect(await cards.count()).toBe(6);
     await expect(card(page, 'p1')).toContainText('Rival');
-    await expect(card(page, 'p1')).toContainText(/\d+ trophies · 3 rotating layouts · \d+ pieces?, \d+ rig points/);
+    await expect(card(page, 'p1')).toContainText(/\d+ trophies · 3 rotating layouts/);
+    await expect(card(page, 'p1').getByTestId('target-manifest-line')).toHaveText(/^\d+ pieces?, \d+ rig points?$/);
     await expect(card(page, 'c1A')).toContainText('Bandit camp');
     await expect(card(page, 'c1A')).toContainText('Contract-run · 1 random layout');
-    await expect(page.getByText(/choose on trophies and level, not on wealth/)).toBeVisible();
+    await expect(page.getByText(/choose on trophies and what.s rigged, not on wealth/)).toBeVisible();
 
     // Gold only ever appears as a sealed handle; no target balance is printed anywhere.
     const w = await world(page);
@@ -136,7 +145,8 @@ test.describe('/raid', () => {
     const problems = watchConsole(page);
     await openList(page);
     await startRaid(page, 'p1');
-    await expect(page.getByText(/traps hit for \d+ · your crew has \d+ HP, so it survives \d+ hits?/)).toBeVisible();
+    await expect(page.getByText(/traps hit for \d+, guards for \d+, double when they beat the lead mouse · your crew has \d+ HP/)).toBeVisible();
+    await expect(page.getByTestId('route-crew')).toContainText('Plain, Plain and Plain');
     await expect(page.getByText('No intel yet.')).toHaveCount(0);
     await expect(page.getByText(/None on this target/)).toBeVisible();
 
@@ -238,7 +248,7 @@ test.describe('/raid', () => {
     const intel = labels.filter((l) => l.includes('intel:'));
     expect(intel.length).toBeGreaterThan(0);
     // F1 was always reached: it was lane 1 on our route.
-    expect(intel).toContainEqual(expect.stringMatching(/^Fork 1, lane 1: intel: (trapped|clear) last time$/));
+    expect(intel).toContainEqual(expect.stringMatching(/^Fork 1, lane 1: intel: (trapped|countered|clear) last time$/));
     // Only lanes we walked: F2 lane 3, never F2 lane 2 (the pick we moved away from).
     expect(labels.find((l) => l.startsWith('Fork 2, lane 2'))).toBe('Fork 2, lane 2');
     for (const l of intel) expect(l).toMatch(/^(Fork 1, lane 1|Fork 2, lane 3|Fork 3, lane 4|Fork 4, lane 1|Fork 5, lane 2|Fork 6, lane 3|Back door, lane 4): /);
@@ -254,7 +264,9 @@ test.describe('/raid', () => {
     await openList(page);
     await startRaid(page, 'c1A');
     await expect(page.getByText(/Contract-run bandit camp/)).toBeVisible();
-    // Back returns to the list without spending energy.
+    // Back goes to the crew step, Back again to the list, without spending energy.
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page.getByText(/· 5 energy left ·/)).toBeVisible();
     await startRaid(page, 'c1A');

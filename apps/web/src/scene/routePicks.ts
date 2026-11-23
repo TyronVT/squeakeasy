@@ -41,7 +41,11 @@ export function randomRoute(random: () => number = Math.random): Lane[] {
   return Array.from({ length: COLUMNS }, () => Math.min(RULE_LANES - 1, Math.floor(random() * RULE_LANES)) as Lane);
 }
 
-export type IntelKind = 'trapped' | 'clear' | 'noVault' | 'vault';
+/**
+ * What a dot says. Forks: `trapped` (hit or weak hit), `countered` (a piece was there and the lead
+ * mouse beat it), `clear` (nothing on that lane). The back door: `vault` / `noVault`.
+ */
+export type IntelKind = 'trapped' | 'countered' | 'clear' | 'noVault' | 'vault';
 
 export interface IntelPlacement {
   col: number;
@@ -49,11 +53,15 @@ export interface IntelPlacement {
   kind: IntelKind;
 }
 
+/** An intel entry as `intelPlacements` reads it (`kind` is optional so older callers still fit). */
+export type IntelInput = Pick<IntelDot, 'col' | 'lane' | 'bad'> & { kind?: IntelDot['kind'] };
+
 /**
  * Where to draw intel dots: exactly the cells in the intel list (valid ones, first entry wins per
- * cell), nothing else. Forks: trapped / clear. The back door: no vault there / the vault was there.
+ * cell), nothing else. Forks: trapped / countered / clear. The back door: no vault there / the vault
+ * was there. The dot only repeats what the replay already showed in a cell the crew walked.
  */
-export function intelPlacements(intel: readonly Pick<IntelDot, 'col' | 'lane' | 'bad'>[]): IntelPlacement[] {
+export function intelPlacements(intel: readonly IntelInput[]): IntelPlacement[] {
   const seen = new Set<string>();
   const out: IntelPlacement[] = [];
   for (const d of intel) {
@@ -63,9 +71,14 @@ export function intelPlacements(intel: readonly Pick<IntelDot, 'col' | 'lane' | 
     if (seen.has(k)) continue;
     seen.add(k);
     const gate = d.col === COLUMNS - 1;
-    out.push({ col: d.col, lane: d.lane as Lane, kind: gate ? (d.bad ? 'noVault' : 'vault') : d.bad ? 'trapped' : 'clear' });
+    out.push({ col: d.col, lane: d.lane as Lane, kind: gate ? (d.bad ? 'noVault' : 'vault') : forkKind(d) });
   }
   return out;
+}
+
+function forkKind(d: IntelInput): IntelKind {
+  if (d.kind === 'countered') return 'countered';
+  return d.bad ? 'trapped' : 'clear';
 }
 
 /** Words for the CellGrid label ("intel: trapped last time"). */
@@ -73,6 +86,8 @@ export function intelWords(kind: IntelKind): string {
   switch (kind) {
     case 'trapped':
       return 'intel: trapped last time';
+    case 'countered':
+      return 'intel: countered last time';
     case 'clear':
       return 'intel: clear last time';
     case 'noVault':

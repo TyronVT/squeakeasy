@@ -31,16 +31,24 @@ export {
   pickedCount,
   pickLane,
   randomRoute,
+  type IntelInput,
   type IntelKind,
   type IntelPlacement,
   type RoutePicks,
 } from './routePicks';
 
-/** Dot look: red with a "!" or ✕ = bad, teal with a check = good (SPEC §8.3; icons, not just colour). */
-export function intelLook(kind: IntelKind): { fill: number; glyph: 'bang' | 'cross' | 'check' } {
+export type IntelGlyph = 'bang' | 'cross' | 'check' | 'shield';
+
+/**
+ * Dot look: red with a "!" or ✕ = bad, green with a shield = countered (a piece is there, your lead
+ * beat it), teal with a check = clear (SPEC §8.3; icons, not just colour).
+ */
+export function intelLook(kind: IntelKind): { fill: number; glyph: IntelGlyph } {
   switch (kind) {
     case 'trapped':
       return { fill: C.trapRed, glyph: 'bang' };
+    case 'countered':
+      return { fill: C.good, glyph: 'shield' };
     case 'noVault':
       return { fill: C.trapRed, glyph: 'cross' };
     case 'clear':
@@ -92,18 +100,23 @@ interface Cell {
 
 const key = (col: number, lane: number) => `${col}:${lane}`;
 
+/** A little heater shield (dot units, origin = dot centre). */
+const SHIELD = [0, -9, 7.5, -6, 7, 1.5, 0, 9, -7, 1.5, -7.5, -6];
+
 function drawDot(kind: IntelKind): Graphics {
   const { fill, glyph } = intelLook(kind);
   const g = new Graphics({ label: `intel.${kind}` });
   // Soft drop shadow, body, outline.
   g.circle(0, 2.5, DOT_R + 1).fill({ color: C.outline, alpha: 0.35 });
   g.circle(0, 0, DOT_R).fill(fill).stroke({ width: 3, color: C.outline });
-  const ink = glyph === 'check' ? C.outline : C.uiPaper;
+  const ink = glyph === 'check' || glyph === 'shield' ? C.outline : C.uiPaper;
   if (glyph === 'bang') {
     g.roundRect(-2.6, -9.5, 5.2, 12, 2.6).fill(ink);
     g.circle(0, 7, 2.9).fill(ink);
   } else if (glyph === 'cross') {
     g.moveTo(-6, -6).lineTo(6, 6).moveTo(6, -6).lineTo(-6, 6).stroke({ width: 4.2, color: ink, cap: 'round' });
+  } else if (glyph === 'shield') {
+    g.poly(SHIELD, true).fill(C.uiPaper).stroke({ width: 2.6, color: ink, join: 'round' });
   } else {
     g.moveTo(-6.5, 0.5).lineTo(-2, 5.5).lineTo(7, -5.5).stroke({ width: 4.2, color: ink, cap: 'round', join: 'round' });
   }

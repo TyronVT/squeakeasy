@@ -535,6 +535,11 @@
   pointer-events: none;
 }
 .packed { order: 0; }
+/* The rig kit (PIVOT §2.2) and the manifest slip: first in the rail, before the seal panel. */
+.kitRail { order: -3; flex: none; }
+.manifestSlip { order: -2; flex: none; margin-top: 8px; }
+.kitSlot { position: relative; min-width: 0; container-type: inline-size; }
+.kitSlot:empty { display: none; }
 .handle {
   position: relative;
   display: flex;
@@ -1056,6 +1061,8 @@
   .slot { scroll-snap-align: start; }
 
   .tools { margin-bottom: 12px; }
+  .kitSlot { margin-bottom: 14px; transition: opacity var(--dur-3) var(--ease-out); }
+  .screen[data-view='replay'] .kitSlot { opacity: 0; visibility: hidden; }
 
   /* Full-bleed stage: the four lanes get the whole width (~85–95 px at 375, SPEC §8.2). */
   .stageWrap { margin-inline: calc(var(--side-l) * -1) calc(var(--side-r) * -1); }
@@ -1100,6 +1107,7 @@
   .screen[data-view='replay'] .rail { transform: translateY(calc(100% + var(--dock-h))); }
   .railScroll { padding: 2px 12px 18px; gap: 18px; }
   .packed { order: -1; }
+  .manifestSlip { order: -2; margin-top: 10px; }
   .scrim {
     display: block;
     position: fixed;
