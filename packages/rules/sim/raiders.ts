@@ -18,7 +18,7 @@ import {
   type RulesConfig,
 } from '../src/v2';
 import { Belief } from './belief';
-import { answer, qKey, type SimQuestion } from './questions';
+import { SCOUT_SPAN, answer, qKey, type SimQuestion } from './questions';
 import { manifestKey, type DefenderBot } from './defenders';
 import {
   allCrews,
@@ -30,20 +30,24 @@ import {
   subset,
   toParticles,
   type EvalCtx,
+  type Particles,
   type Plan,
   type Stakes,
 } from './plan';
 import { hashSeed, pick, randInt, rng, type Rand } from './rng';
 
-export type SniffVariant = 'A2' | 'A3' | 'A6' | 'B' | 'A3+B' | 'A6+B' | 'C' | 'C+B';
-/** PIVOT §2.5 families. */
-export const SNIFF_VARIANTS: SniffVariant[] = ['A2', 'A3', 'A6', 'B', 'A3+B', 'A6+B'];
+export type SniffVariant = 'A2' | 'A3' | 'A6' | 'B' | 'A3+B' | 'A6+B' | 'S' | 'S+B' | 'C' | 'C+B';
+/** PIVOT §2.5 families, plus the scout family S (asked for after P1's first gate). */
+export const SNIFF_VARIANTS: SniffVariant[] = ['A2', 'A3', 'A6', 'B', 'A3+B', 'A6+B', 'S', 'S+B'];
 /** Exploratory lane family, reported separately and never chosen by the gates. */
 export const EXPLORATORY_VARIANTS: SniffVariant[] = ['C', 'C+B'];
 
 export function questionPool(v: SniffVariant): SimQuestion[] {
   const span = v.startsWith('A2') ? 2 : v.startsWith('A3') ? 3 : v.startsWith('A6') ? 6 : 0;
   const qs: SimQuestion[] = [];
+  if (v.startsWith('S')) {
+    for (const from of [0, FORKS - SCOUT_SPAN]) for (let lane = 0; lane < LANES; lane++) qs.push({ family: 'scout', lane: lane as Lane, from });
+  }
   if (v.startsWith('C')) {
     for (let fork = 0; fork < FORKS; fork++) for (let lane = 0; lane < LANES; lane++) qs.push({ family: 'cell', fork, lane: lane as Lane });
   }
@@ -64,6 +68,14 @@ const K_PLAN = 400;
 const K_REPEAT = 160;
 const QUESTION_CREWS = 8;
 
+/** A question asked and its answer (0/1, or a scout's bitmask). */
+export interface Asked {
+  q: SimQuestion;
+  a: number;
+}
+
+const historyKey = (h: readonly Asked[]): string => h.map((x) => `${qKey(x.q)}:${x.a}`).join(',');
+
 export interface ManifestDecision {
   best: Crew;
   worst: Crew;
@@ -82,6 +94,8 @@ export class Brain {
     readonly cfg: RulesConfig,
     readonly stakes: Stakes,
     readonly elements: readonly Element[] = ELEMENTS,
+    /** Whiskers the vault question costs; every other question costs 1. */
+    readonly vaultCost = 1,
   ) {
     this.ctx = evalCtx(cfg, stakes);
     this.crews = allCrews(elements);
@@ -106,50 +120,98 @@ export class Brain {
     return d;
   }
 
-  private beliefFor(m: Manifest, history: readonly { q: SimQuestion; a: boolean }[]): Belief {
+  private beliefFor(m: Manifest, history: readonly Asked[]): Belief {
     const b = new Belief(m);
     for (const h of history) b.observeSniff(h.q, h.a);
     return b;
   }
 
-  /** The question with the highest expected loot after hearing its answer, or null if none helps. */
-  private chooseQuestion(m: Manifest, key: string, v: SniffVariant, history: { q: SimQuestion; a: boolean }[]): SimQuestion | null {
-    const ck = `${v}|${key}|${history.map((h) => qKey(h.q) + (h.a ? 'y' : 'n')).join(',')}`;
+  /** Whiskers a question costs. */
+  cost(q: SimQuestion): number {
+    return q.family === 'vaultUpper' ? this.vaultCost : 1;
+  }
+
+  /** Expected loot after hearing q's answer: the particles split by answer, each part planned on its own. */
+  private afterAnswer(layouts: readonly Layout[], P: Particles, idx: readonly number[], q: SimQuestion, crews: readonly Crew[]): number {
+    const groups = new Map<number, number[]>();
+    for (const i of idx) {
+      const a = answer(layouts[i] as Layout, q);
+      const g = groups.get(a);
+      if (g) g.push(i);
+      else groups.set(a, [i]);
+    }
+    if (groups.size < 2) return -1;
+    let v = 0;
+    for (const g of groups.values()) v += g.length * quickValue(this.ctx, subset(P, g), crews);
+    return v / idx.length;
+  }
+
+  /** Best value reachable from these particles with one more question of cost 1 (or none). */
+  private bestOneMore(layouts: readonly Layout[], P: Particles, idx: number[], pool: readonly SimQuestion[], crews: readonly Crew[]): number {
+    let best = quickValue(this.ctx, subset(P, idx), crews);
+    for (const q of pool) best = Math.max(best, this.afterAnswer(layouts, P, idx, q, crews));
+    return best;
+  }
+
+  /**
+   * The question worth the most expected loot after its answer, or null if none helps. When the vault
+   * question costs more than one whisker, it is weighed against the two cheap questions it would displace.
+   */
+  private chooseQuestion(m: Manifest, key: string, v: SniffVariant, history: Asked[], whiskers: number): SimQuestion | null {
+    const ck = `${v}|${whiskers}|${key}|${historyKey(history)}`;
     if (this.questionCache.has(ck)) return this.questionCache.get(ck) ?? null;
     const rand = rng(hashSeed(`q|${ck}`));
     const layouts = this.beliefFor(m, history).sample(rand, K_QUESTION);
     const P = toParticles(layouts);
+    const all = layouts.map((_, i) => i);
     const crews = this.manifestDecision(m, key).ranked.slice(0, QUESTION_CREWS);
+    const pool = questionPool(v).filter((q) => this.cost(q) <= whiskers);
+    const cheap = pool.filter((q) => this.cost(q) === 1);
+
     let best: SimQuestion | null = null;
     let bestV = quickValue(this.ctx, P, crews) + 1e-6;
-    for (const q of questionPool(v)) {
-      const yes: number[] = [];
-      const no: number[] = [];
-      layouts.forEach((l, i) => (answer(l, q) ? yes : no).push(i));
-      if (yes.length === 0 || no.length === 0) continue;
-      const val =
-        (yes.length * quickValue(this.ctx, subset(P, yes), crews) + no.length * quickValue(this.ctx, subset(P, no), crews)) /
-        layouts.length;
+    let bestCheap: SimQuestion | null = null;
+    let bestCheapV = -1;
+    for (const q of pool) {
+      const val = this.afterAnswer(layouts, P, all, q, crews);
+      if (this.cost(q) === 1 && val > bestCheapV) {
+        bestCheapV = val;
+        bestCheap = q;
+      }
       if (val > bestV) {
         bestV = val;
         best = q;
       }
     }
+    // A costly question displaces later cheap ones: compare with the best cheap question plus its follow-up.
+    if (best && this.cost(best) > 1 && bestCheap && whiskers >= 2) {
+      const groups = new Map<number, number[]>();
+      for (const i of all) {
+        const a = answer(layouts[i] as Layout, bestCheap);
+        groups.set(a, [...(groups.get(a) ?? []), i]);
+      }
+      let twoStep = 0;
+      for (const g of groups.values()) twoStep += g.length * this.bestOneMore(layouts, P, g, cheap, crews);
+      twoStep /= all.length;
+      if (twoStep >= bestV) best = bestCheap;
+    }
     this.questionCache.set(ck, best);
     return best;
   }
 
-  /** Manifest, then up to `n` sniffs, then the best crew order and route for what it now believes. */
-  sniffPlan(layout: Layout, v: SniffVariant, n: number): { plan: Plan; asked: number } {
+  /** Manifest, then sniffs while `whiskers` last, then the best crew order and route for what it now believes. */
+  sniffPlan(layout: Layout, v: SniffVariant, whiskers: number): { plan: Plan; asked: number } {
     const m = manifestOf(layout);
     const key = manifestKey(layout);
-    const history: { q: SimQuestion; a: boolean }[] = [];
-    for (let s = 0; s < n; s++) {
-      const q = this.chooseQuestion(m, key, v, history);
+    const history: Asked[] = [];
+    let left = whiskers;
+    while (left > 0) {
+      const q = this.chooseQuestion(m, key, v, history, left);
       if (!q) break;
       history.push({ q, a: answer(layout, q) });
+      left -= this.cost(q);
     }
-    const pk = `${key}|${history.map((h) => qKey(h.q) + (h.a ? 'y' : 'n')).join(',')}`;
+    const pk = `${key}|${historyKey(history)}`;
     let plan = this.planCache.get(pk);
     if (!plan) {
       const rand = rng(hashSeed(`plan|${pk}`));
@@ -234,7 +296,7 @@ export const manifestBot: RaiderBot = {
 
 export const sniffBot = (v: SniffVariant, n: number): RaiderBot => ({
   name: `sniff${n}-${v}`,
-  about: `Manifest, then ${n} sniff${n > 1 ? 's' : ''} (${v}), each the question worth the most expected loot; then best crew order and route.`,
+  about: `Manifest, then ${n} whisker${n > 1 ? 's' : ''} of sniffs (${v}), each the question worth the most expected loot; then best crew order and route.`,
   raid(c) {
     const { plan } = c.brain.sniffPlan(c.layout, v, n);
     return { main: sample(go(c, plan.route, plan.crew)) };

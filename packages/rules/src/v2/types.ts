@@ -80,4 +80,9 @@ export interface RulesConfig {
   cost: Record<PlacedKind, number>;
   /** Rig points per layout at `budget` level 0. */
   baseBudget: number;
+  /**
+   * When true, a fork pays its pantry slice only if the crew passes it clean or counters it: a hit
+   * ("a spooked mouse drops the sack") costs that fork's slice even if the crew survives.
+   */
+  hitDropsSlice: boolean;
 }

@@ -23,6 +23,14 @@ const f0 = (x: number): string => x.toFixed(0);
 const f2 = (x: number): string => x.toFixed(2);
 const p0 = (x: number): string => `${(100 * x).toFixed(1)}%`;
 
+/** Sniff variants a round ran; results saved before rounds 3–4 do not list them, so derive from the pairs. */
+function variantsOf(r: RoundResult, exploratory = false): SniffVariant[] {
+  const listed = exploratory ? r.exploratory : r.variants;
+  if (listed) return listed;
+  const all = exploratory ? EXPLORATORY_VARIANTS : SNIFF_VARIANTS;
+  return all.filter((v) => r.pairs.some((p) => p.raider === `sniff1-${v}`));
+}
+
 function pairs(r: RoundResult, raider: string): PairResult[] {
   return r.pairs.filter((p) => p.raider === raider);
 }
@@ -52,7 +60,7 @@ export function decideGates(r: RoundResult): Gates {
   const lm = loot(r, 'manifest');
 
   // G1
-  const scored = SNIFF_VARIANTS.map((v) => ({ v, ...sniffGains(r, v) }));
+  const scored = variantsOf(r).map((v) => ({ v, ...sniffGains(r, v) }));
   const passing = scored.filter((s) => s.one >= 0.05 && s.two >= 0.05).sort((a, b) => b.l2 - a.l2);
   const chosen = passing[0] ?? [...scored].sort((a, b) => b.l2 - a.l2)[0];
   if (!chosen) throw new Error('no sniff variants');
@@ -60,7 +68,7 @@ export function decideGates(r: RoundResult): Gates {
     id: 'G1',
     question: 'Does information pay?',
     rule: 'Manifest beats blind by ≥ 10% mean loot; each of the first two sniffs adds ≥ 5%.',
-    measured: `manifest ${pct(lm / lb - 1)} over blind; with ${chosen.v}: sniff 1 ${pct(chosen.one)}, sniff 2 ${pct(chosen.two)}`,
+    measured: `manifest ${pct(lm / lb - 1)} over blind; with ${chosen.v}: whisker 1 ${pct(chosen.one)}, whisker 2 ${pct(chosen.two)}`,
     pass: lm / lb - 1 >= 0.1 && chosen.one >= 0.05 && chosen.two >= 0.05,
   });
 
@@ -81,7 +89,7 @@ export function decideGates(r: RoundResult): Gates {
   const counts = new Map<string, number>();
   for (const c of tops) counts.set(c, (counts.get(c) ?? 0) + 1);
   const [topCrew, topCount] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
-  const raiders = [...new Set(r.pairs.map((p) => p.raider))].filter((x) => x !== 'perfect' && !EXPLORATORY_VARIANTS.some((v) => x.endsWith(`-${v}`)));
+  const raiders = [...new Set(r.pairs.map((p) => p.raider))].filter((x) => x !== 'perfect' && !variantsOf(r, true).some((v) => x.endsWith(`-${v}`)));
   const bestDef = raiders.map((x) => {
     const ps = pairs(r, x);
     return ps.reduce((a, b) => (b.main.loot < a.main.loot ? b : a)).defender;
@@ -152,6 +160,8 @@ function cfgRows(r: RoundResult): string[][] {
     ['Weak multiplier', `×${c.weakMultiplier}`],
     ['Costs', Object.entries(c.cost).map(([k, v]) => `${k} ${v}`).join(', ')],
     ['Rig budget', String(c.baseBudget)],
+    ['A hit costs that fork\u2019s pantry slice', c.hitDropsSlice ? 'yes' : 'no'],
+    ['Vault question costs', `${r.vaultCost ?? 1} whisker${(r.vaultCost ?? 1) > 1 ? 's' : ''} (others 1; 2 per seal)`],
   ];
 }
 
@@ -191,11 +201,14 @@ function roundSection(r: RoundResult, g: Gates, stakes: Stakes): string {
   );
 
   out.push('### Sniff families (loot gained per sniff)', '');
-  out.push('A*n*: "any *element* in forks a..b?" with ranges up to *n* forks wide. B: "is the vault in the top two lanes?"', '');
+  out.push(
+    'A*n*: "any *element* in forks a..b?" with ranges up to *n* forks wide. B: "is the vault in the top two lanes?" S (scout): "send a scout down lane *L* through F1–F3 (or F4–F6): which forks block it?" Columns are by whiskers spent: a raider has 2 per seal.',
+    '',
+  );
   out.push(
     table(
-      ['Variant', 'Loot, 1 sniff', 'Loot, 2 sniffs', 'Sniff 1 adds', 'Sniff 2 adds'],
-      SNIFF_VARIANTS.map((v) => {
+      ['Variant', 'Loot, 1 whisker', 'Loot, 2 whiskers', 'Whisker 1 adds', 'Whisker 2 adds'],
+      variantsOf(r).map((v) => {
         const s = sniffGains(r, v);
         return [v + (v === g.variant ? (g.variantPasses ? ' (ship)' : ' (most loot)') : ''), f0(s.l1), f0(s.l2), pct(s.one), pct(s.two)];
       }),
@@ -211,7 +224,7 @@ function roundSection(r: RoundResult, g: Gates, stakes: Stakes): string {
   out.push(
     table(
       ['Variant', 'Loot, 1 sniff', 'Loot, 2 sniffs', 'Sniff 1 adds', 'Sniff 2 adds', 'Vault rate, 2 sniffs'],
-      EXPLORATORY_VARIANTS.map((v) => {
+      variantsOf(r, true).map((v) => {
         const s = sniffGains(r, v);
         return [v, f0(s.l1), f0(s.l2), pct(s.one), pct(s.two), p0(mean(pairs(r, `sniff2-${v}`).map((p) => p.main.vaultRate)))];
       }),
@@ -279,7 +292,7 @@ export function writeReport(results: RoundResult[], stakes: Stakes): string {
   out.push(
     g12
       ? `**G1 and G2 pass on ${final.r.round}**, so by PIVOT §5 the pivot is not a no-go.`
-      : `**${failed.filter((x) => x === 'G1' || x === 'G2').join(' and ')} ${failed.filter((x) => x === 'G1' || x === 'G2').length > 1 ? 'fail' : 'fails'} on ${final.r.round}** (after PIVOT §5's two tuning rounds). By PIVOT §5's rule that is a no-go: ship the baseline plus sniff (lane and vault questions only) and revenge raid.`,
+      : `**${failed.filter((x) => x === 'G1' || x === 'G2').join(' and ')} ${failed.filter((x) => x === 'G1' || x === 'G2').length > 1 ? 'fail' : 'fails'} on ${final.r.round}**. By PIVOT §5's rule that is a no-go: ship the baseline plus sniff (lane and vault questions only) and revenge raid.`,
     '',
     `Failing on ${final.r.round}: ${failed.length ? failed.join(', ') : 'none'}. The go / no-go decision is the owner's.`,
     '',
@@ -311,6 +324,8 @@ export function writeReport(results: RoundResult[], stakes: Stakes): string {
     '- Nothing here measures chain compute cost; that is P2.',
     '- Raider bots plan on sampled beliefs (1,000 layouts for crew choice, 400 for sniff and route plans, 160 for the repeat raid), so plans are near-optimal, not optimal.',
     '- "Loot" is pantry plus vault gold at fixed stakes (pantry 1600, vault 1600). A vault-heavy or pantry-heavy economy would weigh the vault sniff differently.',
+    '- A scout answers about cells the route may never walk. That is deliberate (a sniff is a paid question), but the privacy rule in PIVOT §3.2 would need an explicit "except what a sniff answers" clause.',
+    '- Sniff bots spend whiskers greedily by expected loot. When the vault question costs 2, they weigh it against the best cheap question plus its best follow-up.',
     '- The repeat raider plans as if the layout were unchanged. Against `adaptive` that belief is stale on purpose: it measures what re-rigging costs a raider who keeps coming back.',
     '- Sniff questions are chosen by expected loot after the answer, using a quick planner over the eight best crews for the manifest.',
     '',

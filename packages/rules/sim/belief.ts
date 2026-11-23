@@ -27,7 +27,7 @@ const GATE = GATE_;
 const LANES = LANES_;
 const PIECE_KINDS = PIECE_KINDS_;
 const PLACED_KINDS = PLACED_KINDS_;
-import type { SimQuestion } from './questions';
+import { SCOUT_SPAN, type SimQuestion } from './questions';
 import type { Rand } from './rng';
 
 const K = PIECE_KINDS.length;
@@ -93,24 +93,31 @@ export class Belief {
     return w;
   }
 
-  observeSniff(q: SimQuestion, answer: boolean): void {
-    if (q.family === 'cell') {
-      for (let k = 0; k < K; k++) {
-        for (let l = 0; l < LANES; l++) {
-          const hit = covers({ kind: PIECE_KINDS[k] as PieceKind, lane: l as Lane }, q.lane);
-          if (hit !== answer) this.laneW[(q.fork * K + k) * LANES + l] = 0;
-        }
+  /** Keep only pieces at fork j whose cover of `lane` equals `blocked`. */
+  private observeCell(j: number, lane: Lane, blocked: boolean): void {
+    for (let k = 0; k < K; k++) {
+      for (let l = 0; l < LANES; l++) {
+        const hit = covers({ kind: PIECE_KINDS[k] as PieceKind, lane: l as Lane }, lane);
+        if (hit !== blocked) this.laneW[(j * K + k) * LANES + l] = 0;
       }
+    }
+  }
+
+  /** Condition on a sniff's answer (0/1, or a scout's bitmask). */
+  observeSniff(q: SimQuestion, answer: number): void {
+    if (q.family === 'cell') return this.observeCell(q.fork, q.lane, answer === 1);
+    if (q.family === 'scout') {
+      for (let i = 0; i < SCOUT_SPAN; i++) this.observeCell(q.from + i, q.lane, ((answer >> i) & 1) === 1);
       return;
     }
     if (q.family === 'vaultUpper') {
-      for (let l = 0; l < LANES; l++) if ((l < 2) !== answer) this.vaultW[l] = 0;
+      for (let l = 0; l < LANES; l++) if ((l < 2) !== (answer === 1)) this.vaultW[l] = 0;
       return;
     }
     const vault = 0 as Lane;
     this.arrangements.forEach((arr, a) => {
       const layout: Layout = { forks: arr.map((kind) => ({ kind, lane: 0 as Lane })), vault };
-      if (answerSniff(layout, q) !== answer) this.armW[a] = 0;
+      if (answerSniff(layout, q) !== (answer === 1)) this.armW[a] = 0;
     });
   }
 

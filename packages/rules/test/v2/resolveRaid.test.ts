@@ -144,6 +144,18 @@ describe('resolveRaid v2', () => {
     expect(o.stars).toBe(1);
   });
 
+  it('hitDropsSlice: a hit costs that fork\'s slice; clear and countered forks still pay', () => {
+    const l = lay([P('spike', 1), P('axe', 1), P('empty'), P('empty'), P('empty'), P('empty')]);
+    const crew = C('plain', 'frost', 'plain');
+    const off = raid(walk1, crew, l, 800, 0);
+    expect(off.forkEvents.slice(0, 2)).toEqual(['hit', 'countered']);
+    expect(off.storeLoot).toBe(600);
+    const on = raid(walk1, crew, l, 800, 0, 'rival', { ...T, hitDropsSlice: true });
+    expect(on.hpAfter).toEqual(off.hpAfter);
+    expect(on.storeLoot).toBe(500);
+    expect(on.stars).toBe(off.stars);
+  });
+
   it('camps give 2 trophies per star', () => {
     expect(raid(walk1, PLAIN, bare(3), 0, 0, 'camp').trophyDelta).toBe(6);
   });

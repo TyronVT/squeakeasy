@@ -1,5 +1,7 @@
-// Rules v2 constants (docs/PIVOT.md §2). Damage and budget are the values of the last P1 tuning round
-// (docs/balance/report.md, round 2); PIVOT §2's starting values were damage 40, guards 30, budget 10.
+// Rules v2 constants (docs/PIVOT.md §2). These are the rules of the last simulation round
+// (docs/balance/report.md, round 4): damage 50, guards 35, budget 12, a hit costs that fork's pantry
+// slice, and the vault sniff costs 2 whiskers. PIVOT §2's starting values were damage 40, guards 30,
+// budget 10, hits keep their slice, every sniff costs 1.
 import type { Element, HazardElement, PieceKind, PlacedKind, RulesConfig } from './types';
 
 export { COLUMNS, FORKS, GATE, LANES, STORE_SLICE_DIV, TROPHY, VAULT_LOOT_DIV } from '../constants';
@@ -65,6 +67,7 @@ export const DEFAULT_RULES: Readonly<RulesConfig> = Object.freeze({
   weakMultiplier: WEAK_MULTIPLIER,
   cost: PIECE_COST,
   baseBudget: RIG_BUDGET,
+  hitDropsSlice: true,
 });
 
 /** Sniff currency: whiskers, a public counter. */
@@ -74,6 +77,8 @@ export const WHISKERS_PER_NOSE = 1;
 /** One whisker back every this many game minutes (placeholder until P5). */
 export const WHISKER_REGEN_MIN = 240;
 export const WHISKERS_PER_SNIFF = 1;
+/** The vault question costs both of a seal's sniffs, so a raider picks the vault or two fork questions. */
+export const WHISKERS_PER_VAULT_SNIFF = 2;
 /** Sniffs per target per seal. */
 export const SNIFFS_PER_SEAL = 2;
 /**

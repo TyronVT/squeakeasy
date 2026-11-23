@@ -122,7 +122,8 @@ export function resolveRaid(
     // After the crew falls, nothing more is revealed: event zeroed, HP stays 0.
     forkEvents.push(alive ? r.event : 'clear');
     if (alive) hp = Math.max(0, hp - r.damage);
-    if (hp > 0) storeLoot += storeSlice;
+    const dropped = cfg.hitDropsSlice && r.damage > 0;
+    if (hp > 0 && !dropped) storeLoot += storeSlice;
     hpAfter.push(hp);
   }
 

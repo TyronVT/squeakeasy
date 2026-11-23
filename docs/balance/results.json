@@ -3,18 +3,6 @@
   "store": 1600,
   "vault": 1600
  },
- "sniffVariants": [
-  "A2",
-  "A3",
-  "A6",
-  "B",
-  "A3+B",
-  "A6+B"
- ],
- "exploratoryVariants": [
-  "C",
-  "C+B"
- ],
  "rounds": [
   {
    "round": "round 0",
@@ -7425,6 +7413,5650 @@
     }
    ],
    "seconds": 842.6315487190001
+  },
+  {
+   "round": "round 3",
+   "why": "rule change: a hit costs that fork’s pantry slice, so knowing where hazards are is worth gold, not just HP",
+   "cfg": {
+    "crewHp": 100,
+    "pieceDamage": 50,
+    "guardDamage": 35,
+    "weakMultiplier": 2,
+    "cost": {
+     "spike": 1,
+     "grate": 2,
+     "axe": 2,
+     "vent": 2,
+     "guardEmber": 3,
+     "guardIron": 3,
+     "guardFrost": 3
+    },
+    "baseBudget": 12,
+    "hitDropsSlice": true
+   },
+   "vaultCost": 1,
+   "variants": [
+    "A2",
+    "A3",
+    "A6",
+    "B",
+    "A3+B",
+    "A6+B",
+    "S",
+    "S+B"
+   ],
+   "exploratory": [
+    "C",
+    "C+B"
+   ],
+   "raids": 20000,
+   "pairs": [
+    {
+     "raider": "blind",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 963.54,
+      "storeLoot": 829.3,
+      "vaultRate": 0.1678,
+      "stars": 1.7188,
+      "survival": 0.67275
+     }
+    },
+    {
+     "raider": "blind",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 915.02,
+      "storeLoot": 790.74,
+      "vaultRate": 0.15535,
+      "stars": 1.5876,
+      "survival": 0.6063
+     }
+    },
+    {
+     "raider": "blind",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 911.55,
+      "storeLoot": 792.43,
+      "vaultRate": 0.1489,
+      "stars": 1.5865,
+      "survival": 0.61015
+     }
+    },
+    {
+     "raider": "blind",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 910.69,
+      "storeLoot": 788.29,
+      "vaultRate": 0.153,
+      "stars": 1.5818,
+      "survival": 0.60435
+     }
+    },
+    {
+     "raider": "blind",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 908.53,
+      "storeLoot": 791.21,
+      "vaultRate": 0.14665,
+      "stars": 1.561,
+      "survival": 0.5813
+     }
+    },
+    {
+     "raider": "blind",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 943.41,
+      "storeLoot": 813.45,
+      "vaultRate": 0.16245,
+      "stars": 1.7353,
+      "survival": 0.6649
+     }
+    },
+    {
+     "raider": "blind",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 963.85,
+      "storeLoot": 829.81,
+      "vaultRate": 0.16755,
+      "stars": 1.71545,
+      "survival": 0.66705
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1140.35,
+      "storeLoot": 973.67,
+      "vaultRate": 0.20835,
+      "stars": 1.98855,
+      "survival": 0.83605
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 821.53,
+      "storeLoot": 722.09,
+      "vaultRate": 0.1243,
+      "stars": 1.39595,
+      "survival": 0.48885
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1350.79,
+      "storeLoot": 1150.27,
+      "vaultRate": 0.25065,
+      "stars": 2.25065,
+      "survival": 1
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 594.42,
+      "storeLoot": 541.54,
+      "vaultRate": 0.0661,
+      "stars": 0.87825,
+      "survival": 0.26965
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1355.68,
+      "storeLoot": 1150.96,
+      "vaultRate": 0.2559,
+      "stars": 2.2559,
+      "survival": 1
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 605.78,
+      "storeLoot": 547.5,
+      "vaultRate": 0.07285,
+      "stars": 0.8987,
+      "survival": 0.2739
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1346.94,
+      "storeLoot": 1150.38,
+      "vaultRate": 0.2457,
+      "stars": 2.2457,
+      "survival": 1
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 605.75,
+      "storeLoot": 553.43,
+      "vaultRate": 0.0654,
+      "stars": 0.90465,
+      "survival": 0.2803
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 940.83,
+      "storeLoot": 822.83,
+      "vaultRate": 0.1475,
+      "stars": 1.57105,
+      "survival": 0.5995
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 848.34,
+      "storeLoot": 748.82,
+      "vaultRate": 0.1244,
+      "stars": 1.443,
+      "survival": 0.50805
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1181.91,
+      "storeLoot": 1007.51,
+      "vaultRate": 0.218,
+      "stars": 2.08665,
+      "survival": 0.8908
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 781.03,
+      "storeLoot": 690.71,
+      "vaultRate": 0.1129,
+      "stars": 1.4068,
+      "survival": 0.4618
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1136.4,
+      "storeLoot": 969.68,
+      "vaultRate": 0.2084,
+      "stars": 1.98145,
+      "survival": 0.8314
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 818.04,
+      "storeLoot": 719.96,
+      "vaultRate": 0.1226,
+      "stars": 1.3963,
+      "survival": 0.488
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1162.65,
+      "storeLoot": 995.49,
+      "vaultRate": 0.20895,
+      "stars": 2.0098,
+      "survival": 0.84035
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1351.67,
+      "storeLoot": 1150.95,
+      "vaultRate": 0.2509,
+      "stars": 2.2509,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1347.47,
+      "storeLoot": 1149.51,
+      "vaultRate": 0.24745,
+      "stars": 2.24745,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1348.25,
+      "storeLoot": 1149.73,
+      "vaultRate": 0.24815,
+      "stars": 2.24815,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 973.47,
+      "storeLoot": 849.99,
+      "vaultRate": 0.15435,
+      "stars": 1.63955,
+      "survival": 0.6188
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1206.24,
+      "storeLoot": 1033.2,
+      "vaultRate": 0.2163,
+      "stars": 2.09175,
+      "survival": 0.8869
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1162.7,
+      "storeLoot": 992.22,
+      "vaultRate": 0.2131,
+      "stars": 2.0141,
+      "survival": 0.84185
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1203.49,
+      "storeLoot": 1023.81,
+      "vaultRate": 0.2246,
+      "stars": 2.076,
+      "survival": 0.879
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1355.35,
+      "storeLoot": 1150.15,
+      "vaultRate": 0.2565,
+      "stars": 2.2565,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1354.27,
+      "storeLoot": 1149.59,
+      "vaultRate": 0.25585,
+      "stars": 2.25585,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1347.74,
+      "storeLoot": 1149.66,
+      "vaultRate": 0.2476,
+      "stars": 2.2476,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1007.19,
+      "storeLoot": 879.03,
+      "vaultRate": 0.1602,
+      "stars": 1.6967,
+      "survival": 0.64355
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1226.72,
+      "storeLoot": 1046,
+      "vaultRate": 0.2259,
+      "stars": 2.13805,
+      "survival": 0.92135
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1193.05,
+      "storeLoot": 1019.89,
+      "vaultRate": 0.21645,
+      "stars": 2.0631,
+      "survival": 0.87495
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1166.21,
+      "storeLoot": 996.17,
+      "vaultRate": 0.21255,
+      "stars": 2.0229,
+      "survival": 0.84825
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1346.6,
+      "storeLoot": 1149.92,
+      "vaultRate": 0.24585,
+      "stars": 2.24585,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1346.79,
+      "storeLoot": 1150.31,
+      "vaultRate": 0.2456,
+      "stars": 2.2456,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1351.28,
+      "storeLoot": 1150.48,
+      "vaultRate": 0.251,
+      "stars": 2.251,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 972.01,
+      "storeLoot": 848.81,
+      "vaultRate": 0.154,
+      "stars": 1.64185,
+      "survival": 0.6168
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1200.53,
+      "storeLoot": 1024.09,
+      "vaultRate": 0.22055,
+      "stars": 2.09275,
+      "survival": 0.8837
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1167.35,
+      "storeLoot": 996.19,
+      "vaultRate": 0.21395,
+      "stars": 2.0222,
+      "survival": 0.8451
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1196.8,
+      "storeLoot": 1021.8,
+      "vaultRate": 0.21875,
+      "stars": 2.0682,
+      "survival": 0.87695
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1347.87,
+      "storeLoot": 1149.11,
+      "vaultRate": 0.24845,
+      "stars": 2.24845,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1349.96,
+      "storeLoot": 1149.96,
+      "vaultRate": 0.25,
+      "stars": 2.25,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1345.81,
+      "storeLoot": 1149.29,
+      "vaultRate": 0.24565,
+      "stars": 2.24565,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1032.04,
+      "storeLoot": 899.08,
+      "vaultRate": 0.1662,
+      "stars": 1.76035,
+      "survival": 0.6746
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1234.13,
+      "storeLoot": 1050.61,
+      "vaultRate": 0.2294,
+      "stars": 2.14975,
+      "survival": 0.9241
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1193.8,
+      "storeLoot": 1019.76,
+      "vaultRate": 0.21755,
+      "stars": 2.0638,
+      "survival": 0.87265
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1167.97,
+      "storeLoot": 996.65,
+      "vaultRate": 0.21415,
+      "stars": 2.01855,
+      "survival": 0.8445
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1350.19,
+      "storeLoot": 1149.91,
+      "vaultRate": 0.25035,
+      "stars": 2.25035,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1348.33,
+      "storeLoot": 1148.93,
+      "vaultRate": 0.24925,
+      "stars": 2.24925,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1350.28,
+      "storeLoot": 1149.8,
+      "vaultRate": 0.2506,
+      "stars": 2.2506,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 967.38,
+      "storeLoot": 845.98,
+      "vaultRate": 0.15175,
+      "stars": 1.62665,
+      "survival": 0.60895
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1207.03,
+      "storeLoot": 1032.99,
+      "vaultRate": 0.21755,
+      "stars": 2.0983,
+      "survival": 0.888
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1158.35,
+      "storeLoot": 993.15,
+      "vaultRate": 0.2065,
+      "stars": 2.00755,
+      "survival": 0.84075
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1195.19,
+      "storeLoot": 1018.39,
+      "vaultRate": 0.221,
+      "stars": 2.06445,
+      "survival": 0.87395
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1346.69,
+      "storeLoot": 1150.21,
+      "vaultRate": 0.2456,
+      "stars": 2.2456,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1349.42,
+      "storeLoot": 1150.06,
+      "vaultRate": 0.2492,
+      "stars": 2.2492,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1350.3,
+      "storeLoot": 1149.86,
+      "vaultRate": 0.25055,
+      "stars": 2.25055,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1024.18,
+      "storeLoot": 890.7,
+      "vaultRate": 0.16685,
+      "stars": 1.7472,
+      "survival": 0.67425
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1235.92,
+      "storeLoot": 1051.52,
+      "vaultRate": 0.2305,
+      "stars": 2.1395,
+      "survival": 0.9191
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1197.21,
+      "storeLoot": 1019.57,
+      "vaultRate": 0.22205,
+      "stars": 2.0657,
+      "survival": 0.8735
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1303.8,
+      "storeLoot": 973.88,
+      "vaultRate": 0.4124,
+      "stars": 2.195,
+      "survival": 0.83585
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1554.87,
+      "storeLoot": 1149.59,
+      "vaultRate": 0.5066,
+      "stars": 2.5066,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1547.92,
+      "storeLoot": 1149.76,
+      "vaultRate": 0.4977,
+      "stars": 2.4977,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1551.75,
+      "storeLoot": 1150.55,
+      "vaultRate": 0.5015,
+      "stars": 2.5015,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1066.59,
+      "storeLoot": 826.87,
+      "vaultRate": 0.29965,
+      "stars": 1.72375,
+      "survival": 0.5958
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1367.66,
+      "storeLoot": 1007.62,
+      "vaultRate": 0.45005,
+      "stars": 2.31935,
+      "survival": 0.8905
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1308.75,
+      "storeLoot": 972.79,
+      "vaultRate": 0.41995,
+      "stars": 2.19885,
+      "survival": 0.8336
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1305.76,
+      "storeLoot": 972.28,
+      "vaultRate": 0.41685,
+      "stars": 2.19645,
+      "survival": 0.8358
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1553.58,
+      "storeLoot": 1149.26,
+      "vaultRate": 0.5054,
+      "stars": 2.5054,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1546.18,
+      "storeLoot": 1149.1,
+      "vaultRate": 0.49635,
+      "stars": 2.49635,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1552.73,
+      "storeLoot": 1150.05,
+      "vaultRate": 0.50335,
+      "stars": 2.50335,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1073.19,
+      "storeLoot": 828.31,
+      "vaultRate": 0.3061,
+      "stars": 1.73295,
+      "survival": 0.6009
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1358.68,
+      "storeLoot": 1008.56,
+      "vaultRate": 0.43765,
+      "stars": 2.30525,
+      "survival": 0.8895
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1301.47,
+      "storeLoot": 968.75,
+      "vaultRate": 0.4159,
+      "stars": 2.18685,
+      "survival": 0.82995
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1304.53,
+      "storeLoot": 972.01,
+      "vaultRate": 0.41565,
+      "stars": 2.1937,
+      "survival": 0.83345
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1553.72,
+      "storeLoot": 1150.24,
+      "vaultRate": 0.50435,
+      "stars": 2.50435,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1552.21,
+      "storeLoot": 1149.13,
+      "vaultRate": 0.50385,
+      "stars": 2.50385,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1549.53,
+      "storeLoot": 1149.13,
+      "vaultRate": 0.5005,
+      "stars": 2.5005,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1061.97,
+      "storeLoot": 826.45,
+      "vaultRate": 0.2944,
+      "stars": 1.71515,
+      "survival": 0.59615
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1366.85,
+      "storeLoot": 1008.33,
+      "vaultRate": 0.44815,
+      "stars": 2.31985,
+      "survival": 0.8924
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1304.38,
+      "storeLoot": 969.14,
+      "vaultRate": 0.41905,
+      "stars": 2.191,
+      "survival": 0.83115
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1335.82,
+      "storeLoot": 992.86,
+      "vaultRate": 0.4287,
+      "stars": 2.24015,
+      "survival": 0.84925
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1552.7,
+      "storeLoot": 1148.86,
+      "vaultRate": 0.5048,
+      "stars": 2.5048,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1548.36,
+      "storeLoot": 1150.24,
+      "vaultRate": 0.49765,
+      "stars": 2.49765,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1551.1,
+      "storeLoot": 1150.66,
+      "vaultRate": 0.50055,
+      "stars": 2.50055,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1092.87,
+      "storeLoot": 847.99,
+      "vaultRate": 0.3061,
+      "stars": 1.7919,
+      "survival": 0.6207
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1386.15,
+      "storeLoot": 1024.67,
+      "vaultRate": 0.45185,
+      "stars": 2.34985,
+      "survival": 0.90815
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1333.7,
+      "storeLoot": 993.7,
+      "vaultRate": 0.425,
+      "stars": 2.2359,
+      "survival": 0.84785
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1302.48,
+      "storeLoot": 969.36,
+      "vaultRate": 0.4164,
+      "stars": 2.1886,
+      "survival": 0.83035
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1548.52,
+      "storeLoot": 1150.16,
+      "vaultRate": 0.49795,
+      "stars": 2.49795,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1553.3,
+      "storeLoot": 1149.7,
+      "vaultRate": 0.5045,
+      "stars": 2.5045,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1551.76,
+      "storeLoot": 1150.56,
+      "vaultRate": 0.5015,
+      "stars": 2.5015,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1059.04,
+      "storeLoot": 823.56,
+      "vaultRate": 0.29435,
+      "stars": 1.71315,
+      "survival": 0.5942
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1364.4,
+      "storeLoot": 1008.68,
+      "vaultRate": 0.44465,
+      "stars": 2.31275,
+      "survival": 0.891
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1301.57,
+      "storeLoot": 969.85,
+      "vaultRate": 0.41465,
+      "stars": 2.1882,
+      "survival": 0.8299
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1327.07,
+      "storeLoot": 992.55,
+      "vaultRate": 0.41815,
+      "stars": 2.23015,
+      "survival": 0.85005
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1547.45,
+      "storeLoot": 1149.81,
+      "vaultRate": 0.49705,
+      "stars": 2.49705,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1549.63,
+      "storeLoot": 1149.27,
+      "vaultRate": 0.50045,
+      "stars": 2.50045,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1546.85,
+      "storeLoot": 1150.45,
+      "vaultRate": 0.4955,
+      "stars": 2.4955,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1114.34,
+      "storeLoot": 859.86,
+      "vaultRate": 0.3181,
+      "stars": 1.82875,
+      "survival": 0.6331
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1383.76,
+      "storeLoot": 1026.88,
+      "vaultRate": 0.4461,
+      "stars": 2.3358,
+      "survival": 0.90235
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1331.44,
+      "storeLoot": 992.68,
+      "vaultRate": 0.42345,
+      "stars": 2.23655,
+      "survival": 0.8501
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1289.85,
+      "storeLoot": 1105.37,
+      "vaultRate": 0.2306,
+      "stars": 2.16385,
+      "survival": 0.93645
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1377.67,
+      "storeLoot": 1175.39,
+      "vaultRate": 0.25285,
+      "stars": 2.25285,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1373.71,
+      "storeLoot": 1175.19,
+      "vaultRate": 0.24815,
+      "stars": 2.24815,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1374.73,
+      "storeLoot": 1175.45,
+      "vaultRate": 0.2491,
+      "stars": 2.2491,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1230.82,
+      "storeLoot": 1064.34,
+      "vaultRate": 0.2081,
+      "stars": 2.03755,
+      "survival": 0.82945
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1311.67,
+      "storeLoot": 1116.59,
+      "vaultRate": 0.24385,
+      "stars": 2.21845,
+      "survival": 0.9746
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1291.65,
+      "storeLoot": 1104.89,
+      "vaultRate": 0.23345,
+      "stars": 2.1666,
+      "survival": 0.93645
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1400.68,
+      "storeLoot": 1199.88,
+      "vaultRate": 0.251,
+      "stars": 2.25095,
+      "survival": 0.99995
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1396.92,
+      "storeLoot": 1198.36,
+      "vaultRate": 0.2482,
+      "stars": 2.2482,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1402.6,
+      "storeLoot": 1200,
+      "vaultRate": 0.25325,
+      "stars": 2.25325,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1390.41,
+      "storeLoot": 1192.57,
+      "vaultRate": 0.2473,
+      "stars": 2.2473,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1398.96,
+      "storeLoot": 1200,
+      "vaultRate": 0.2487,
+      "stars": 2.2487,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1399.5,
+      "storeLoot": 1199.74,
+      "vaultRate": 0.2497,
+      "stars": 2.2497,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1400.93,
+      "storeLoot": 1199.85,
+      "vaultRate": 0.25135,
+      "stars": 2.2513,
+      "survival": 0.99995
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1340.31,
+      "storeLoot": 1066.19,
+      "vaultRate": 0.34265,
+      "stars": 2.25025,
+      "survival": 0.9183
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1547.41,
+      "storeLoot": 1149.89,
+      "vaultRate": 0.4969,
+      "stars": 2.4969,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1555.14,
+      "storeLoot": 1149.54,
+      "vaultRate": 0.507,
+      "stars": 2.507,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1549.78,
+      "storeLoot": 1150.14,
+      "vaultRate": 0.49955,
+      "stars": 2.49955,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1226.99,
+      "storeLoot": 1064.31,
+      "vaultRate": 0.20335,
+      "stars": 2.0314,
+      "survival": 0.82805
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1384.53,
+      "storeLoot": 1078.57,
+      "vaultRate": 0.38245,
+      "stars": 2.35905,
+      "survival": 0.9766
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1333.35,
+      "storeLoot": 1065.79,
+      "vaultRate": 0.33445,
+      "stars": 2.2413,
+      "survival": 0.9174
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1480.48,
+      "storeLoot": 1108.48,
+      "vaultRate": 0.465,
+      "stars": 2.4087,
+      "survival": 0.9483
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1570.09,
+      "storeLoot": 1175.17,
+      "vaultRate": 0.49365,
+      "stars": 2.49365,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1575.47,
+      "storeLoot": 1175.19,
+      "vaultRate": 0.50035,
+      "stars": 2.50035,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1578.59,
+      "storeLoot": 1174.35,
+      "vaultRate": 0.5053,
+      "stars": 2.5053,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1406.34,
+      "storeLoot": 1153.1,
+      "vaultRate": 0.31655,
+      "stars": 2.2613,
+      "survival": 0.94475
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1506.97,
+      "storeLoot": 1116.97,
+      "vaultRate": 0.4875,
+      "stars": 2.4652,
+      "survival": 0.9777
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1485.54,
+      "storeLoot": 1110.82,
+      "vaultRate": 0.4684,
+      "stars": 2.41305,
+      "survival": 0.94915
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1190.49,
+      "storeLoot": 1019.69,
+      "vaultRate": 0.2135,
+      "stars": 2.0485,
+      "survival": 0.86895
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1358.58,
+      "storeLoot": 1158.86,
+      "vaultRate": 0.24965,
+      "stars": 2.24965,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1357.43,
+      "storeLoot": 1157.51,
+      "vaultRate": 0.2499,
+      "stars": 2.2499,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1359.94,
+      "storeLoot": 1158.26,
+      "vaultRate": 0.2521,
+      "stars": 2.2521,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1055.66,
+      "storeLoot": 918.3,
+      "vaultRate": 0.1717,
+      "stars": 1.7493,
+      "survival": 0.6792
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1233.14,
+      "storeLoot": 1050.46,
+      "vaultRate": 0.22835,
+      "stars": 2.1468,
+      "survival": 0.92605
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1191.01,
+      "storeLoot": 1019.93,
+      "vaultRate": 0.21385,
+      "stars": 2.0479,
+      "survival": 0.8678
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1248.23,
+      "storeLoot": 1066.75,
+      "vaultRate": 0.22685,
+      "stars": 2.1201,
+      "survival": 0.90785
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1363.95,
+      "storeLoot": 1166.91,
+      "vaultRate": 0.2463,
+      "stars": 2.2463,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1370.62,
+      "storeLoot": 1165.46,
+      "vaultRate": 0.25645,
+      "stars": 2.25645,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1366.29,
+      "storeLoot": 1167.21,
+      "vaultRate": 0.24885,
+      "stars": 2.24885,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1147.65,
+      "storeLoot": 994.97,
+      "vaultRate": 0.19085,
+      "stars": 1.9014,
+      "survival": 0.74975
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1273.16,
+      "storeLoot": 1082.28,
+      "vaultRate": 0.2386,
+      "stars": 2.1891,
+      "survival": 0.9538
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1249.72,
+      "storeLoot": 1065.56,
+      "vaultRate": 0.2302,
+      "stars": 2.1206,
+      "survival": 0.9067
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1303.16,
+      "storeLoot": 970.92,
+      "vaultRate": 0.4153,
+      "stars": 2.19115,
+      "survival": 0.83245
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1545.12,
+      "storeLoot": 1150.2,
+      "vaultRate": 0.49365,
+      "stars": 2.49365,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1550.79,
+      "storeLoot": 1149.87,
+      "vaultRate": 0.50115,
+      "stars": 2.50115,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1543.3,
+      "storeLoot": 1149.98,
+      "vaultRate": 0.49165,
+      "stars": 2.49165,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1066.05,
+      "storeLoot": 827.45,
+      "vaultRate": 0.29825,
+      "stars": 1.72175,
+      "survival": 0.5969
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1358.13,
+      "storeLoot": 1007.97,
+      "vaultRate": 0.4377,
+      "stars": 2.3039,
+      "survival": 0.8887
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1307.05,
+      "storeLoot": 972.89,
+      "vaultRate": 0.4177,
+      "stars": 2.1974,
+      "survival": 0.8347
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1377.72,
+      "storeLoot": 1020.8,
+      "vaultRate": 0.44615,
+      "stars": 2.29175,
+      "survival": 0.87705
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1558.6,
+      "storeLoot": 1158.52,
+      "vaultRate": 0.5001,
+      "stars": 2.5001,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1559.71,
+      "storeLoot": 1158.95,
+      "vaultRate": 0.50095,
+      "stars": 2.50095,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1557.35,
+      "storeLoot": 1157.63,
+      "vaultRate": 0.49965,
+      "stars": 2.49965,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1180.01,
+      "storeLoot": 906.33,
+      "vaultRate": 0.3421,
+      "stars": 1.90995,
+      "survival": 0.6757
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1419.82,
+      "storeLoot": 1048.34,
+      "vaultRate": 0.46435,
+      "stars": 2.3841,
+      "survival": 0.9273
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1362.42,
+      "storeLoot": 1013.82,
+      "vaultRate": 0.43575,
+      "stars": 2.27035,
+      "survival": 0.87095
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1559.25,
+      "storeLoot": 1193.37,
+      "vaultRate": 0.45735,
+      "stars": 2.4541,
+      "survival": 0.997
+     },
+     "first": {
+      "n": 20000,
+      "loot": 1139.45,
+      "storeLoot": 973.57,
+      "vaultRate": 0.20735,
+      "stars": 1.98445,
+      "survival": 0.83475
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1594.72,
+      "storeLoot": 1200,
+      "vaultRate": 0.4934,
+      "stars": 2.4934,
+      "survival": 1
+     },
+     "first": {
+      "n": 20000,
+      "loot": 1346.04,
+      "storeLoot": 1150,
+      "vaultRate": 0.24505,
+      "stars": 2.24505,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1600.56,
+      "storeLoot": 1200,
+      "vaultRate": 0.5007,
+      "stars": 2.5007,
+      "survival": 1
+     },
+     "first": {
+      "n": 20000,
+      "loot": 1348.89,
+      "storeLoot": 1150.17,
+      "vaultRate": 0.2484,
+      "stars": 2.2484,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1598.8,
+      "storeLoot": 1200,
+      "vaultRate": 0.4985,
+      "stars": 2.4985,
+      "survival": 1
+     },
+     "first": {
+      "n": 20000,
+      "loot": 1347.41,
+      "storeLoot": 1149.45,
+      "vaultRate": 0.24745,
+      "stars": 2.24745,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1476.13,
+      "storeLoot": 1163.53,
+      "vaultRate": 0.39075,
+      "stars": 2.3531,
+      "survival": 0.96445
+     },
+     "first": {
+      "n": 20000,
+      "loot": 945.09,
+      "storeLoot": 825.57,
+      "vaultRate": 0.1494,
+      "stars": 1.5737,
+      "survival": 0.59415
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1581.72,
+      "storeLoot": 1200,
+      "vaultRate": 0.47715,
+      "stars": 2.47715,
+      "survival": 1
+     },
+     "first": {
+      "n": 20000,
+      "loot": 1189.96,
+      "storeLoot": 1009.12,
+      "vaultRate": 0.22605,
+      "stars": 2.0957,
+      "survival": 0.8914
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 281.8,
+      "storeLoot": 250.32,
+      "vaultRate": 0.03935,
+      "stars": 0.6407,
+      "survival": 0.1567
+     },
+     "first": {
+      "n": 20000,
+      "loot": 1137.73,
+      "storeLoot": 970.77,
+      "vaultRate": 0.2087,
+      "stars": 1.98095,
+      "survival": 0.8312
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    }
+   ],
+   "crewTable": [
+    {
+     "defender": "random",
+     "crews": [
+      {
+       "crew": "EFF",
+       "loot": 973.72
+      },
+      {
+       "crew": "IFF",
+       "loot": 972.15
+      },
+      {
+       "crew": "FFF",
+       "loot": 971.53
+      },
+      {
+       "crew": "EEF",
+       "loot": 970.36
+      },
+      {
+       "crew": "PFF",
+       "loot": 969.7
+      },
+      {
+       "crew": "IIF",
+       "loot": 969.3
+      },
+      {
+       "crew": "EEI",
+       "loot": 968.89
+      },
+      {
+       "crew": "III",
+       "loot": 968.75
+      },
+      {
+       "crew": "EEE",
+       "loot": 968.71
+      },
+      {
+       "crew": "EIF",
+       "loot": 968
+      },
+      {
+       "crew": "EII",
+       "loot": 966.89
+      },
+      {
+       "crew": "PEF",
+       "loot": 966.52
+      },
+      {
+       "crew": "PEE",
+       "loot": 964.33
+      },
+      {
+       "crew": "PIF",
+       "loot": 963.5
+      },
+      {
+       "crew": "PEI",
+       "loot": 963.35
+      },
+      {
+       "crew": "PII",
+       "loot": 961.67
+      },
+      {
+       "crew": "PPF",
+       "loot": 959.35
+      },
+      {
+       "crew": "PPE",
+       "loot": 958.81
+      },
+      {
+       "crew": "PPI",
+       "loot": 957.77
+      },
+      {
+       "crew": "PPP",
+       "loot": 943.63
+      }
+     ]
+    },
+    {
+     "defender": "stacker-ember",
+     "crews": [
+      {
+       "crew": "III",
+       "loot": 1347.18
+      },
+      {
+       "crew": "PII",
+       "loot": 1197.93
+      },
+      {
+       "crew": "EII",
+       "loot": 1197.93
+      },
+      {
+       "crew": "IIF",
+       "loot": 1091.79
+      },
+      {
+       "crew": "PPI",
+       "loot": 1032.15
+      },
+      {
+       "crew": "PEI",
+       "loot": 1032.15
+      },
+      {
+       "crew": "EEI",
+       "loot": 1032.15
+      },
+      {
+       "crew": "PIF",
+       "loot": 952.53
+      },
+      {
+       "crew": "EIF",
+       "loot": 952.53
+      },
+      {
+       "crew": "PPP",
+       "loot": 893.5
+      },
+      {
+       "crew": "PPE",
+       "loot": 893.5
+      },
+      {
+       "crew": "PEE",
+       "loot": 893.5
+      },
+      {
+       "crew": "EEE",
+       "loot": 893.5
+      },
+      {
+       "crew": "IFF",
+       "loot": 841.85
+      },
+      {
+       "crew": "PPF",
+       "loot": 813.68
+      },
+      {
+       "crew": "PEF",
+       "loot": 813.68
+      },
+      {
+       "crew": "EEF",
+       "loot": 813.68
+      },
+      {
+       "crew": "PFF",
+       "loot": 712.49
+      },
+      {
+       "crew": "EFF",
+       "loot": 712.49
+      },
+      {
+       "crew": "FFF",
+       "loot": 608.52
+      }
+     ]
+    },
+    {
+     "defender": "stacker-iron",
+     "crews": [
+      {
+       "crew": "FFF",
+       "loot": 1347.53
+      },
+      {
+       "crew": "PFF",
+       "loot": 1192.85
+      },
+      {
+       "crew": "IFF",
+       "loot": 1192.85
+      },
+      {
+       "crew": "PPF",
+       "loot": 1028.01
+      },
+      {
+       "crew": "PIF",
+       "loot": 1028.01
+      },
+      {
+       "crew": "IIF",
+       "loot": 1028.01
+      },
+      {
+       "crew": "EFF",
+       "loot": 961.53
+      },
+      {
+       "crew": "PPP",
+       "loot": 887.92
+      },
+      {
+       "crew": "PPI",
+       "loot": 887.92
+      },
+      {
+       "crew": "PII",
+       "loot": 887.92
+      },
+      {
+       "crew": "III",
+       "loot": 887.92
+      },
+      {
+       "crew": "PEF",
+       "loot": 879.64
+      },
+      {
+       "crew": "EIF",
+       "loot": 839.58
+      },
+      {
+       "crew": "PPE",
+       "loot": 804.45
+      },
+      {
+       "crew": "PEI",
+       "loot": 771.08
+      },
+      {
+       "crew": "EII",
+       "loot": 732.99
+      },
+      {
+       "crew": "EEF",
+       "loot": 732.7
+      },
+      {
+       "crew": "PEE",
+       "loot": 706.57
+      },
+      {
+       "crew": "EEI",
+       "loot": 646.26
+      },
+      {
+       "crew": "EEE",
+       "loot": 604
+      }
+     ]
+    },
+    {
+     "defender": "stacker-frost",
+     "crews": [
+      {
+       "crew": "EEE",
+       "loot": 1348.01
+      },
+      {
+       "crew": "EEF",
+       "loot": 1215.45
+      },
+      {
+       "crew": "PEE",
+       "loot": 1195.45
+      },
+      {
+       "crew": "EEI",
+       "loot": 1084.38
+      },
+      {
+       "crew": "EFF",
+       "loot": 1059.69
+      },
+      {
+       "crew": "PEF",
+       "loot": 1049.19
+      },
+      {
+       "crew": "PPE",
+       "loot": 1028.42
+      },
+      {
+       "crew": "PEI",
+       "loot": 944.35
+      },
+      {
+       "crew": "EIF",
+       "loot": 911.42
+      },
+      {
+       "crew": "PPP",
+       "loot": 887.49
+      },
+      {
+       "crew": "PPF",
+       "loot": 887.49
+      },
+      {
+       "crew": "PFF",
+       "loot": 887.49
+      },
+      {
+       "crew": "FFF",
+       "loot": 887.49
+      },
+      {
+       "crew": "EII",
+       "loot": 832.91
+      },
+      {
+       "crew": "PPI",
+       "loot": 805.47
+      },
+      {
+       "crew": "PIF",
+       "loot": 767.59
+      },
+      {
+       "crew": "IFF",
+       "loot": 735.52
+      },
+      {
+       "crew": "PII",
+       "loot": 704.26
+      },
+      {
+       "crew": "IIF",
+       "loot": 647.95
+      },
+      {
+       "crew": "III",
+       "loot": 605.84
+      }
+     ]
+    },
+    {
+     "defender": "spreader",
+     "crews": [
+      {
+       "crew": "EIF",
+       "loot": 909.08
+      },
+      {
+       "crew": "EFF",
+       "loot": 908.26
+      },
+      {
+       "crew": "PIF",
+       "loot": 907.2
+      },
+      {
+       "crew": "EEF",
+       "loot": 905.99
+      },
+      {
+       "crew": "EII",
+       "loot": 905.69
+      },
+      {
+       "crew": "PEF",
+       "loot": 905.57
+      },
+      {
+       "crew": "IIF",
+       "loot": 904.86
+      },
+      {
+       "crew": "PFF",
+       "loot": 904.84
+      },
+      {
+       "crew": "IFF",
+       "loot": 904.82
+      },
+      {
+       "crew": "PII",
+       "loot": 904.58
+      },
+      {
+       "crew": "PEI",
+       "loot": 903.68
+      },
+      {
+       "crew": "PEE",
+       "loot": 902.56
+      },
+      {
+       "crew": "EEI",
+       "loot": 902.31
+      },
+      {
+       "crew": "FFF",
+       "loot": 902.27
+      },
+      {
+       "crew": "III",
+       "loot": 901.69
+      },
+      {
+       "crew": "EEE",
+       "loot": 900.02
+      },
+      {
+       "crew": "PPF",
+       "loot": 896.8
+      },
+      {
+       "crew": "PPE",
+       "loot": 896.72
+      },
+      {
+       "crew": "PPI",
+       "loot": 895.1
+      },
+      {
+       "crew": "PPP",
+       "loot": 883.16
+      }
+     ]
+    },
+    {
+     "defender": "guard-heavy",
+     "crews": [
+      {
+       "crew": "IFF",
+       "loot": 981.23
+      },
+      {
+       "crew": "EFF",
+       "loot": 980.81
+      },
+      {
+       "crew": "EEF",
+       "loot": 979.88
+      },
+      {
+       "crew": "FFF",
+       "loot": 979.74
+      },
+      {
+       "crew": "EEE",
+       "loot": 979.16
+      },
+      {
+       "crew": "IIF",
+       "loot": 979.1
+      },
+      {
+       "crew": "EEI",
+       "loot": 978.99
+      },
+      {
+       "crew": "EIF",
+       "loot": 978.68
+      },
+      {
+       "crew": "III",
+       "loot": 977.31
+      },
+      {
+       "crew": "EII",
+       "loot": 976.28
+      },
+      {
+       "crew": "PFF",
+       "loot": 941.11
+      },
+      {
+       "crew": "PEE",
+       "loot": 938.8
+      },
+      {
+       "crew": "PEF",
+       "loot": 938.68
+      },
+      {
+       "crew": "PIF",
+       "loot": 938.31
+      },
+      {
+       "crew": "PEI",
+       "loot": 936.65
+      },
+      {
+       "crew": "PII",
+       "loot": 935.79
+      },
+      {
+       "crew": "PPF",
+       "loot": 920.76
+      },
+      {
+       "crew": "PPE",
+       "loot": 920.23
+      },
+      {
+       "crew": "PPI",
+       "loot": 918.44
+      },
+      {
+       "crew": "PPP",
+       "loot": 891.39
+      }
+     ]
+    }
+   ],
+   "l0": [
+    {
+     "raider": "manifest-L0",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1021.15,
+      "storeLoot": 871.83,
+      "vaultRate": 0.18665,
+      "stars": 1.86665,
+      "survival": 0.7494
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 901,
+      "storeLoot": 774.8,
+      "vaultRate": 0.15775,
+      "stars": 1.66725,
+      "survival": 0.62825
+     }
+    },
+    {
+     "raider": "manifest-L0",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 887.3,
+      "storeLoot": 760.86,
+      "vaultRate": 0.15805,
+      "stars": 1.67375,
+      "survival": 0.6301
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 887.3,
+      "storeLoot": 760.86,
+      "vaultRate": 0.15805,
+      "stars": 1.67375,
+      "survival": 0.6301
+     }
+    },
+    {
+     "raider": "manifest-L0",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 891.92,
+      "storeLoot": 764.16,
+      "vaultRate": 0.1597,
+      "stars": 1.6817,
+      "survival": 0.63295
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 601.71,
+      "storeLoot": 547.35,
+      "vaultRate": 0.06795,
+      "stars": 0.89395,
+      "survival": 0.2736
+     }
+    },
+    {
+     "raider": "manifest-L0",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1345.78,
+      "storeLoot": 1150.14,
+      "vaultRate": 0.24455,
+      "stars": 2.24455,
+      "survival": 1
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 884.95,
+      "storeLoot": 761.55,
+      "vaultRate": 0.15425,
+      "stars": 1.67415,
+      "survival": 0.63165
+     }
+    },
+    {
+     "raider": "manifest-L0",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 917.38,
+      "storeLoot": 796.9,
+      "vaultRate": 0.1506,
+      "stars": 1.5978,
+      "survival": 0.60035
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 877.24,
+      "storeLoot": 764.52,
+      "vaultRate": 0.1409,
+      "stars": 1.55145,
+      "survival": 0.56245
+     }
+    },
+    {
+     "raider": "manifest-L0",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1016.76,
+      "storeLoot": 864.04,
+      "vaultRate": 0.1909,
+      "stars": 1.914,
+      "survival": 0.7588
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 852.43,
+      "storeLoot": 730.87,
+      "vaultRate": 0.15195,
+      "stars": 1.67525,
+      "survival": 0.60205
+     }
+    },
+    {
+     "raider": "manifest-L0",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1023.89,
+      "storeLoot": 873.93,
+      "vaultRate": 0.18745,
+      "stars": 1.87405,
+      "survival": 0.75305
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 895.05,
+      "storeLoot": 770.65,
+      "vaultRate": 0.1555,
+      "stars": 1.6499,
+      "survival": 0.6191
+     }
+    }
+   ],
+   "seconds": 1306.078456692
+  },
+  {
+   "round": "round 4",
+   "why": "round 3 plus: the vault question costs both whiskers, so a raider picks the vault or two fork questions",
+   "cfg": {
+    "crewHp": 100,
+    "pieceDamage": 50,
+    "guardDamage": 35,
+    "weakMultiplier": 2,
+    "cost": {
+     "spike": 1,
+     "grate": 2,
+     "axe": 2,
+     "vent": 2,
+     "guardEmber": 3,
+     "guardIron": 3,
+     "guardFrost": 3
+    },
+    "baseBudget": 12,
+    "hitDropsSlice": true
+   },
+   "vaultCost": 2,
+   "variants": [
+    "A2",
+    "A3",
+    "A6",
+    "B",
+    "A3+B",
+    "A6+B",
+    "S",
+    "S+B"
+   ],
+   "exploratory": [
+    "C",
+    "C+B"
+   ],
+   "raids": 20000,
+   "pairs": [
+    {
+     "raider": "blind",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 958.1,
+      "storeLoot": 826.5,
+      "vaultRate": 0.1645,
+      "stars": 1.70725,
+      "survival": 0.6648
+     }
+    },
+    {
+     "raider": "blind",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 912.45,
+      "storeLoot": 792.65,
+      "vaultRate": 0.14975,
+      "stars": 1.5857,
+      "survival": 0.6086
+     }
+    },
+    {
+     "raider": "blind",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 920.44,
+      "storeLoot": 795.6,
+      "vaultRate": 0.15605,
+      "stars": 1.5995,
+      "survival": 0.61345
+     }
+    },
+    {
+     "raider": "blind",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 914.02,
+      "storeLoot": 793.78,
+      "vaultRate": 0.1503,
+      "stars": 1.5906,
+      "survival": 0.6099
+     }
+    },
+    {
+     "raider": "blind",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 900.83,
+      "storeLoot": 786.23,
+      "vaultRate": 0.14325,
+      "stars": 1.54745,
+      "survival": 0.57805
+     }
+    },
+    {
+     "raider": "blind",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 949.41,
+      "storeLoot": 817.57,
+      "vaultRate": 0.1648,
+      "stars": 1.74435,
+      "survival": 0.6665
+     }
+    },
+    {
+     "raider": "blind",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 966.14,
+      "storeLoot": 830.66,
+      "vaultRate": 0.16935,
+      "stars": 1.72185,
+      "survival": 0.67075
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1141.61,
+      "storeLoot": 973.05,
+      "vaultRate": 0.2107,
+      "stars": 1.983,
+      "survival": 0.83
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 820.68,
+      "storeLoot": 721.28,
+      "vaultRate": 0.12425,
+      "stars": 1.3997,
+      "survival": 0.48955
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1349.38,
+      "storeLoot": 1150.38,
+      "vaultRate": 0.24875,
+      "stars": 2.24875,
+      "survival": 1
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 608.86,
+      "storeLoot": 552.54,
+      "vaultRate": 0.0704,
+      "stars": 0.9079,
+      "survival": 0.28415
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1349.16,
+      "storeLoot": 1150.64,
+      "vaultRate": 0.24815,
+      "stars": 2.24815,
+      "survival": 1
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 601.18,
+      "storeLoot": 547.5,
+      "vaultRate": 0.0671,
+      "stars": 0.896,
+      "survival": 0.2754
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1348.09,
+      "storeLoot": 1149.09,
+      "vaultRate": 0.24875,
+      "stars": 2.24875,
+      "survival": 1
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 602.1,
+      "storeLoot": 547.54,
+      "vaultRate": 0.0682,
+      "stars": 0.8954,
+      "survival": 0.2754
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 943.29,
+      "storeLoot": 824.97,
+      "vaultRate": 0.1479,
+      "stars": 1.5739,
+      "survival": 0.6003
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 851.39,
+      "storeLoot": 751.43,
+      "vaultRate": 0.12495,
+      "stars": 1.4456,
+      "survival": 0.5079
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1181.11,
+      "storeLoot": 1006.07,
+      "vaultRate": 0.2188,
+      "stars": 2.08675,
+      "survival": 0.88895
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 773.34,
+      "storeLoot": 682.86,
+      "vaultRate": 0.1131,
+      "stars": 1.3876,
+      "survival": 0.45335
+     }
+    },
+    {
+     "raider": "manifest",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1138.26,
+      "storeLoot": 969.5,
+      "vaultRate": 0.21095,
+      "stars": 1.98215,
+      "survival": 0.83125
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 812.9,
+      "storeLoot": 715.34,
+      "vaultRate": 0.12195,
+      "stars": 1.385,
+      "survival": 0.4845
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1169.41,
+      "storeLoot": 997.89,
+      "vaultRate": 0.2144,
+      "stars": 2.02455,
+      "survival": 0.849
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1347.89,
+      "storeLoot": 1149.37,
+      "vaultRate": 0.24815,
+      "stars": 2.24815,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1345.64,
+      "storeLoot": 1149.24,
+      "vaultRate": 0.2455,
+      "stars": 2.2455,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1351.58,
+      "storeLoot": 1150.14,
+      "vaultRate": 0.2518,
+      "stars": 2.2518,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 977,
+      "storeLoot": 851.44,
+      "vaultRate": 0.15695,
+      "stars": 1.64755,
+      "survival": 0.62385
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1207.86,
+      "storeLoot": 1029.9,
+      "vaultRate": 0.22245,
+      "stars": 2.0932,
+      "survival": 0.88345
+     }
+    },
+    {
+     "raider": "sniff1-A2",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1166.08,
+      "storeLoot": 996.08,
+      "vaultRate": 0.2125,
+      "stars": 2.0174,
+      "survival": 0.84335
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1187.33,
+      "storeLoot": 1018.93,
+      "vaultRate": 0.2105,
+      "stars": 2.05285,
+      "survival": 0.87245
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1352.21,
+      "storeLoot": 1150.37,
+      "vaultRate": 0.2523,
+      "stars": 2.2523,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1351.38,
+      "storeLoot": 1150.66,
+      "vaultRate": 0.2509,
+      "stars": 2.2509,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1347.88,
+      "storeLoot": 1149.84,
+      "vaultRate": 0.24755,
+      "stars": 2.24755,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1006.87,
+      "storeLoot": 878.19,
+      "vaultRate": 0.16085,
+      "stars": 1.6948,
+      "survival": 0.64225
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1227.45,
+      "storeLoot": 1046.81,
+      "vaultRate": 0.2258,
+      "stars": 2.13715,
+      "survival": 0.9221
+     }
+    },
+    {
+     "raider": "sniff2-A2",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1195.65,
+      "storeLoot": 1020.81,
+      "vaultRate": 0.21855,
+      "stars": 2.0619,
+      "survival": 0.8713
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1162.39,
+      "storeLoot": 993.71,
+      "vaultRate": 0.21085,
+      "stars": 2.01695,
+      "survival": 0.84545
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1346.02,
+      "storeLoot": 1150.34,
+      "vaultRate": 0.2446,
+      "stars": 2.2446,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1351.87,
+      "storeLoot": 1149.19,
+      "vaultRate": 0.25335,
+      "stars": 2.25335,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1350.05,
+      "storeLoot": 1149.69,
+      "vaultRate": 0.25045,
+      "stars": 2.25045,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 972.88,
+      "storeLoot": 850.88,
+      "vaultRate": 0.1525,
+      "stars": 1.6464,
+      "survival": 0.6208
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1206.04,
+      "storeLoot": 1025.76,
+      "vaultRate": 0.22535,
+      "stars": 2.1046,
+      "survival": 0.8904
+     }
+    },
+    {
+     "raider": "sniff1-A3",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1162.14,
+      "storeLoot": 993.46,
+      "vaultRate": 0.21085,
+      "stars": 2.01655,
+      "survival": 0.84355
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1195.28,
+      "storeLoot": 1018.64,
+      "vaultRate": 0.2208,
+      "stars": 2.0658,
+      "survival": 0.8724
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1353.63,
+      "storeLoot": 1150.27,
+      "vaultRate": 0.2542,
+      "stars": 2.2542,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1348.57,
+      "storeLoot": 1149.21,
+      "vaultRate": 0.2492,
+      "stars": 2.2492,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1345.52,
+      "storeLoot": 1148.84,
+      "vaultRate": 0.24585,
+      "stars": 2.24585,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1032.34,
+      "storeLoot": 898.14,
+      "vaultRate": 0.16775,
+      "stars": 1.76185,
+      "survival": 0.6726
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1232.83,
+      "storeLoot": 1047.71,
+      "vaultRate": 0.2314,
+      "stars": 2.1518,
+      "survival": 0.92385
+     }
+    },
+    {
+     "raider": "sniff2-A3",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1193.6,
+      "storeLoot": 1022.12,
+      "vaultRate": 0.21435,
+      "stars": 2.0646,
+      "survival": 0.87605
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1161.65,
+      "storeLoot": 993.53,
+      "vaultRate": 0.21015,
+      "stars": 2.01325,
+      "survival": 0.8429
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1351.88,
+      "storeLoot": 1150.04,
+      "vaultRate": 0.2523,
+      "stars": 2.2523,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1347.9,
+      "storeLoot": 1150.22,
+      "vaultRate": 0.2471,
+      "stars": 2.2471,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1347.85,
+      "storeLoot": 1150.53,
+      "vaultRate": 0.24665,
+      "stars": 2.24665,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 963.72,
+      "storeLoot": 843.52,
+      "vaultRate": 0.15025,
+      "stars": 1.62285,
+      "survival": 0.60735
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1211.26,
+      "storeLoot": 1035.54,
+      "vaultRate": 0.21965,
+      "stars": 2.10415,
+      "survival": 0.891
+     }
+    },
+    {
+     "raider": "sniff1-A6",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1169.34,
+      "storeLoot": 995.38,
+      "vaultRate": 0.21745,
+      "stars": 2.02265,
+      "survival": 0.8447
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1196.32,
+      "storeLoot": 1022.92,
+      "vaultRate": 0.21675,
+      "stars": 2.07035,
+      "survival": 0.8787
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1353.6,
+      "storeLoot": 1149.88,
+      "vaultRate": 0.25465,
+      "stars": 2.25465,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1350.31,
+      "storeLoot": 1150.67,
+      "vaultRate": 0.24955,
+      "stars": 2.24955,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1348.92,
+      "storeLoot": 1150.32,
+      "vaultRate": 0.24825,
+      "stars": 2.24825,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1024.92,
+      "storeLoot": 889.64,
+      "vaultRate": 0.1691,
+      "stars": 1.74775,
+      "survival": 0.67545
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1236.17,
+      "storeLoot": 1050.17,
+      "vaultRate": 0.2325,
+      "stars": 2.1441,
+      "survival": 0.92185
+     }
+    },
+    {
+     "raider": "sniff2-A6",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1199.99,
+      "storeLoot": 1022.19,
+      "vaultRate": 0.22225,
+      "stars": 2.0726,
+      "survival": 0.8754
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1140.76,
+      "storeLoot": 972.88,
+      "vaultRate": 0.20985,
+      "stars": 1.98475,
+      "survival": 0.83395
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1347.6,
+      "storeLoot": 1150.76,
+      "vaultRate": 0.24605,
+      "stars": 2.24605,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1349.41,
+      "storeLoot": 1148.73,
+      "vaultRate": 0.25085,
+      "stars": 2.25085,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1353.85,
+      "storeLoot": 1149.69,
+      "vaultRate": 0.2552,
+      "stars": 2.2552,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 941.54,
+      "storeLoot": 822.38,
+      "vaultRate": 0.14895,
+      "stars": 1.57225,
+      "survival": 0.59475
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1184.34,
+      "storeLoot": 1007.02,
+      "vaultRate": 0.22165,
+      "stars": 2.08715,
+      "survival": 0.8878
+     }
+    },
+    {
+     "raider": "sniff1-B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1132.41,
+      "storeLoot": 970.65,
+      "vaultRate": 0.2022,
+      "stars": 1.9701,
+      "survival": 0.828
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1300.8,
+      "storeLoot": 970.28,
+      "vaultRate": 0.41315,
+      "stars": 2.18625,
+      "survival": 0.83035
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1545.2,
+      "storeLoot": 1149.88,
+      "vaultRate": 0.49415,
+      "stars": 2.49415,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1553.83,
+      "storeLoot": 1150.15,
+      "vaultRate": 0.5046,
+      "stars": 2.5046,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1553.38,
+      "storeLoot": 1149.94,
+      "vaultRate": 0.5043,
+      "stars": 2.5043,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1070.89,
+      "storeLoot": 827.41,
+      "vaultRate": 0.30435,
+      "stars": 1.73095,
+      "survival": 0.59855
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1368.29,
+      "storeLoot": 1008.85,
+      "vaultRate": 0.4493,
+      "stars": 2.3194,
+      "survival": 0.8911
+     }
+    },
+    {
+     "raider": "sniff2-B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1301.48,
+      "storeLoot": 970.76,
+      "vaultRate": 0.4134,
+      "stars": 2.1888,
+      "survival": 0.83225
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1162.99,
+      "storeLoot": 995.35,
+      "vaultRate": 0.20955,
+      "stars": 2.0133,
+      "survival": 0.84255
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1352.96,
+      "storeLoot": 1149.36,
+      "vaultRate": 0.2545,
+      "stars": 2.2545,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1352.77,
+      "storeLoot": 1150.49,
+      "vaultRate": 0.25285,
+      "stars": 2.25285,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1353.15,
+      "storeLoot": 1150.03,
+      "vaultRate": 0.2539,
+      "stars": 2.2539,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 976.39,
+      "storeLoot": 847.63,
+      "vaultRate": 0.16095,
+      "stars": 1.66925,
+      "survival": 0.64385
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1206.8,
+      "storeLoot": 1028.32,
+      "vaultRate": 0.2231,
+      "stars": 2.10735,
+      "survival": 0.89305
+     }
+    },
+    {
+     "raider": "sniff1-A3+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1166.87,
+      "storeLoot": 996.71,
+      "vaultRate": 0.2127,
+      "stars": 2.0198,
+      "survival": 0.8457
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1305.24,
+      "storeLoot": 976.12,
+      "vaultRate": 0.4114,
+      "stars": 2.193,
+      "survival": 0.836
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1550.31,
+      "storeLoot": 1149.83,
+      "vaultRate": 0.5006,
+      "stars": 2.5006,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1553.53,
+      "storeLoot": 1150.65,
+      "vaultRate": 0.5036,
+      "stars": 2.5036,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1550.38,
+      "storeLoot": 1150.58,
+      "vaultRate": 0.49975,
+      "stars": 2.49975,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1058.98,
+      "storeLoot": 841.06,
+      "vaultRate": 0.2724,
+      "stars": 1.7239,
+      "survival": 0.612
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1369.76,
+      "storeLoot": 1007.56,
+      "vaultRate": 0.45275,
+      "stars": 2.3205,
+      "survival": 0.88985
+     }
+    },
+    {
+     "raider": "sniff2-A3+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1302.81,
+      "storeLoot": 974.37,
+      "vaultRate": 0.41055,
+      "stars": 2.19285,
+      "survival": 0.8376
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1161.15,
+      "storeLoot": 995.07,
+      "vaultRate": 0.2076,
+      "stars": 2.01485,
+      "survival": 0.8442
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1348.15,
+      "storeLoot": 1149.19,
+      "vaultRate": 0.2487,
+      "stars": 2.2487,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1344.45,
+      "storeLoot": 1149.93,
+      "vaultRate": 0.24315,
+      "stars": 2.24315,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1350.28,
+      "storeLoot": 1149.4,
+      "vaultRate": 0.2511,
+      "stars": 2.2511,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 968.64,
+      "storeLoot": 849.56,
+      "vaultRate": 0.14885,
+      "stars": 1.63075,
+      "survival": 0.6076
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1208.46,
+      "storeLoot": 1031.34,
+      "vaultRate": 0.2214,
+      "stars": 2.11185,
+      "survival": 0.89885
+     }
+    },
+    {
+     "raider": "sniff1-A6+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1169.96,
+      "storeLoot": 998.6,
+      "vaultRate": 0.2142,
+      "stars": 2.0268,
+      "survival": 0.85025
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1300.64,
+      "storeLoot": 972.56,
+      "vaultRate": 0.4101,
+      "stars": 2.18665,
+      "survival": 0.8325
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1549.7,
+      "storeLoot": 1149.74,
+      "vaultRate": 0.49995,
+      "stars": 2.49995,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1550.71,
+      "storeLoot": 1150.43,
+      "vaultRate": 0.50035,
+      "stars": 2.50035,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1544.94,
+      "storeLoot": 1149.22,
+      "vaultRate": 0.49465,
+      "stars": 2.49465,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1028.2,
+      "storeLoot": 864.2,
+      "vaultRate": 0.205,
+      "stars": 1.70905,
+      "survival": 0.62705
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1367.98,
+      "storeLoot": 1009.82,
+      "vaultRate": 0.4477,
+      "stars": 2.31875,
+      "survival": 0.8929
+     }
+    },
+    {
+     "raider": "sniff2-A6+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1299.73,
+      "storeLoot": 970.73,
+      "vaultRate": 0.41125,
+      "stars": 2.1866,
+      "survival": 0.83225
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1291.35,
+      "storeLoot": 1105.67,
+      "vaultRate": 0.2321,
+      "stars": 2.16125,
+      "survival": 0.9328
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1376.6,
+      "storeLoot": 1175.44,
+      "vaultRate": 0.25145,
+      "stars": 2.25145,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1377.98,
+      "storeLoot": 1174.22,
+      "vaultRate": 0.2547,
+      "stars": 2.2547,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1372.62,
+      "storeLoot": 1175.3,
+      "vaultRate": 0.24665,
+      "stars": 2.24665,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1229.66,
+      "storeLoot": 1062.7,
+      "vaultRate": 0.2087,
+      "stars": 2.0386,
+      "survival": 0.8299
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1311.32,
+      "storeLoot": 1117.32,
+      "vaultRate": 0.2425,
+      "stars": 2.2179,
+      "survival": 0.9754
+     }
+    },
+    {
+     "raider": "sniff1-S",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1294.38,
+      "storeLoot": 1105.46,
+      "vaultRate": 0.23615,
+      "stars": 2.16785,
+      "survival": 0.9352
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1394.2,
+      "storeLoot": 1199.84,
+      "vaultRate": 0.24295,
+      "stars": 2.2429,
+      "survival": 0.99995
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1399.93,
+      "storeLoot": 1198.69,
+      "vaultRate": 0.25155,
+      "stars": 2.25155,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1398.48,
+      "storeLoot": 1200,
+      "vaultRate": 0.2481,
+      "stars": 2.2481,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1393.45,
+      "storeLoot": 1192.13,
+      "vaultRate": 0.25165,
+      "stars": 2.25165,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1403.8,
+      "storeLoot": 1200,
+      "vaultRate": 0.25475,
+      "stars": 2.25475,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1401.43,
+      "storeLoot": 1199.79,
+      "vaultRate": 0.25205,
+      "stars": 2.25205,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1398.5,
+      "storeLoot": 1199.86,
+      "vaultRate": 0.2483,
+      "stars": 2.24825,
+      "survival": 0.99995
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1286.56,
+      "storeLoot": 1103.48,
+      "vaultRate": 0.22885,
+      "stars": 2.16015,
+      "survival": 0.93755
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1378.58,
+      "storeLoot": 1175.82,
+      "vaultRate": 0.25345,
+      "stars": 2.25345,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1374.29,
+      "storeLoot": 1175.65,
+      "vaultRate": 0.2483,
+      "stars": 2.2483,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1375.12,
+      "storeLoot": 1175.32,
+      "vaultRate": 0.24975,
+      "stars": 2.24975,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1234.33,
+      "storeLoot": 1065.41,
+      "vaultRate": 0.21115,
+      "stars": 2.04435,
+      "survival": 0.8332
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1314.92,
+      "storeLoot": 1117.32,
+      "vaultRate": 0.247,
+      "stars": 2.2219,
+      "survival": 0.9749
+     }
+    },
+    {
+     "raider": "sniff1-S+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1296.41,
+      "storeLoot": 1104.89,
+      "vaultRate": 0.2394,
+      "stars": 2.1731,
+      "survival": 0.9392
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1411.61,
+      "storeLoot": 1197.81,
+      "vaultRate": 0.26725,
+      "stars": 2.267,
+      "survival": 0.99975
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1552.74,
+      "storeLoot": 1150.3,
+      "vaultRate": 0.50305,
+      "stars": 2.50305,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1545.1,
+      "storeLoot": 1150.06,
+      "vaultRate": 0.4938,
+      "stars": 2.4938,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1549.23,
+      "storeLoot": 1149.35,
+      "vaultRate": 0.49985,
+      "stars": 2.49985,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1395.2,
+      "storeLoot": 1200,
+      "vaultRate": 0.244,
+      "stars": 2.244,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1408.84,
+      "storeLoot": 1199.76,
+      "vaultRate": 0.26135,
+      "stars": 2.26135,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-S+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1404.98,
+      "storeLoot": 1197.58,
+      "vaultRate": 0.25925,
+      "stars": 2.2588,
+      "survival": 0.9996
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1196.15,
+      "storeLoot": 1020.95,
+      "vaultRate": 0.219,
+      "stars": 2.0551,
+      "survival": 0.8712
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1354.8,
+      "storeLoot": 1158.28,
+      "vaultRate": 0.24565,
+      "stars": 2.24565,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1359.91,
+      "storeLoot": 1159.11,
+      "vaultRate": 0.251,
+      "stars": 2.251,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1356.52,
+      "storeLoot": 1158.76,
+      "vaultRate": 0.2472,
+      "stars": 2.2472,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1049.45,
+      "storeLoot": 915.69,
+      "vaultRate": 0.1672,
+      "stars": 1.74015,
+      "survival": 0.67595
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1232.53,
+      "storeLoot": 1048.41,
+      "vaultRate": 0.23015,
+      "stars": 2.1464,
+      "survival": 0.9234
+     }
+    },
+    {
+     "raider": "sniff1-C",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1190.27,
+      "storeLoot": 1021.55,
+      "vaultRate": 0.2109,
+      "stars": 2.0463,
+      "survival": 0.8703
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1245.46,
+      "storeLoot": 1064.46,
+      "vaultRate": 0.22625,
+      "stars": 2.11545,
+      "survival": 0.90595
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1367.97,
+      "storeLoot": 1166.29,
+      "vaultRate": 0.2521,
+      "stars": 2.2521,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1360.79,
+      "storeLoot": 1166.31,
+      "vaultRate": 0.2431,
+      "stars": 2.2431,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1365.41,
+      "storeLoot": 1167.01,
+      "vaultRate": 0.248,
+      "stars": 2.248,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1142.03,
+      "storeLoot": 992.39,
+      "vaultRate": 0.18705,
+      "stars": 1.89365,
+      "survival": 0.74895
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1277.04,
+      "storeLoot": 1083.08,
+      "vaultRate": 0.24245,
+      "stars": 2.1932,
+      "survival": 0.9543
+     }
+    },
+    {
+     "raider": "sniff2-C",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1247.89,
+      "storeLoot": 1064.33,
+      "vaultRate": 0.22945,
+      "stars": 2.12285,
+      "survival": 0.90855
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1195.61,
+      "storeLoot": 1022.17,
+      "vaultRate": 0.2168,
+      "stars": 2.0544,
+      "survival": 0.872
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1358.61,
+      "storeLoot": 1157.69,
+      "vaultRate": 0.25115,
+      "stars": 2.25115,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1356.33,
+      "storeLoot": 1158.89,
+      "vaultRate": 0.2468,
+      "stars": 2.2468,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1356.73,
+      "storeLoot": 1157.73,
+      "vaultRate": 0.24875,
+      "stars": 2.24875,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1050.25,
+      "storeLoot": 918.09,
+      "vaultRate": 0.1652,
+      "stars": 1.7333,
+      "survival": 0.6695
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1235.36,
+      "storeLoot": 1049.08,
+      "vaultRate": 0.23285,
+      "stars": 2.152,
+      "survival": 0.9262
+     }
+    },
+    {
+     "raider": "sniff1-C+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1191.59,
+      "storeLoot": 1021.63,
+      "vaultRate": 0.21245,
+      "stars": 2.04755,
+      "survival": 0.86965
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1308.47,
+      "storeLoot": 1020.23,
+      "vaultRate": 0.3603,
+      "stars": 2.20865,
+      "survival": 0.8779
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1550.13,
+      "storeLoot": 1148.85,
+      "vaultRate": 0.5016,
+      "stars": 2.5016,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1546.29,
+      "storeLoot": 1148.57,
+      "vaultRate": 0.49715,
+      "stars": 2.49715,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1545.77,
+      "storeLoot": 1150.29,
+      "vaultRate": 0.49435,
+      "stars": 2.49435,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1138.43,
+      "storeLoot": 987.71,
+      "vaultRate": 0.1884,
+      "stars": 1.8924,
+      "survival": 0.7469
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1363.27,
+      "storeLoot": 1059.19,
+      "vaultRate": 0.3801,
+      "stars": 2.3282,
+      "survival": 0.95425
+     }
+    },
+    {
+     "raider": "sniff2-C+B",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1309.62,
+      "storeLoot": 1016.66,
+      "vaultRate": 0.3662,
+      "stars": 2.2107,
+      "survival": 0.87495
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1557.58,
+      "storeLoot": 1193.1,
+      "vaultRate": 0.4556,
+      "stars": 2.45215,
+      "survival": 0.9968
+     },
+     "first": {
+      "n": 20000,
+      "loot": 1135.38,
+      "storeLoot": 970.62,
+      "vaultRate": 0.20595,
+      "stars": 1.97675,
+      "survival": 0.82935
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 1602.28,
+      "storeLoot": 1200,
+      "vaultRate": 0.50285,
+      "stars": 2.50285,
+      "survival": 1
+     },
+     "first": {
+      "n": 20000,
+      "loot": 1350.83,
+      "storeLoot": 1149.39,
+      "vaultRate": 0.2518,
+      "stars": 2.2518,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 1599.64,
+      "storeLoot": 1200,
+      "vaultRate": 0.49955,
+      "stars": 2.49955,
+      "survival": 1
+     },
+     "first": {
+      "n": 20000,
+      "loot": 1348.16,
+      "storeLoot": 1149.24,
+      "vaultRate": 0.24865,
+      "stars": 2.24865,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1597.68,
+      "storeLoot": 1200,
+      "vaultRate": 0.4971,
+      "stars": 2.4971,
+      "survival": 1
+     },
+     "first": {
+      "n": 20000,
+      "loot": 1348.33,
+      "storeLoot": 1150.09,
+      "vaultRate": 0.2478,
+      "stars": 2.2478,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 1476.16,
+      "storeLoot": 1163.24,
+      "vaultRate": 0.39115,
+      "stars": 2.3537,
+      "survival": 0.9645
+     },
+     "first": {
+      "n": 20000,
+      "loot": 939.58,
+      "storeLoot": 821.86,
+      "vaultRate": 0.14715,
+      "stars": 1.57025,
+      "survival": 0.5966
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1574.72,
+      "storeLoot": 1200,
+      "vaultRate": 0.4684,
+      "stars": 2.4684,
+      "survival": 1
+     },
+     "first": {
+      "n": 20000,
+      "loot": 1186.73,
+      "storeLoot": 1005.81,
+      "vaultRate": 0.22615,
+      "stars": 2.0948,
+      "survival": 0.89085
+     }
+    },
+    {
+     "raider": "repeat",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 280.68,
+      "storeLoot": 248.64,
+      "vaultRate": 0.04005,
+      "stars": 0.6363,
+      "survival": 0.1568
+     },
+     "first": {
+      "n": 20000,
+      "loot": 1139.1,
+      "storeLoot": 972.5,
+      "vaultRate": 0.20825,
+      "stars": 1.98335,
+      "survival": 0.83195
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    },
+    {
+     "raider": "perfect",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 2000,
+      "storeLoot": 1200,
+      "vaultRate": 1,
+      "stars": 3,
+      "survival": 1
+     }
+    }
+   ],
+   "crewTable": [
+    {
+     "defender": "random",
+     "crews": [
+      {
+       "crew": "EII",
+       "loot": 977.51
+      },
+      {
+       "crew": "FFF",
+       "loot": 976.9
+      },
+      {
+       "crew": "EIF",
+       "loot": 976.64
+      },
+      {
+       "crew": "EEI",
+       "loot": 976.63
+      },
+      {
+       "crew": "EEF",
+       "loot": 976.23
+      },
+      {
+       "crew": "EFF",
+       "loot": 975.67
+      },
+      {
+       "crew": "EEE",
+       "loot": 975.03
+      },
+      {
+       "crew": "IFF",
+       "loot": 972.89
+      },
+      {
+       "crew": "III",
+       "loot": 972.33
+      },
+      {
+       "crew": "IIF",
+       "loot": 972.19
+      },
+      {
+       "crew": "PEF",
+       "loot": 971.48
+      },
+      {
+       "crew": "PIF",
+       "loot": 971.06
+      },
+      {
+       "crew": "PFF",
+       "loot": 970.91
+      },
+      {
+       "crew": "PII",
+       "loot": 970.56
+      },
+      {
+       "crew": "PEE",
+       "loot": 970.54
+      },
+      {
+       "crew": "PEI",
+       "loot": 970.3
+      },
+      {
+       "crew": "PPF",
+       "loot": 966.73
+      },
+      {
+       "crew": "PPE",
+       "loot": 964.18
+      },
+      {
+       "crew": "PPI",
+       "loot": 964.18
+      },
+      {
+       "crew": "PPP",
+       "loot": 950.67
+      }
+     ]
+    },
+    {
+     "defender": "stacker-ember",
+     "crews": [
+      {
+       "crew": "III",
+       "loot": 1343.91
+      },
+      {
+       "crew": "PII",
+       "loot": 1194.23
+      },
+      {
+       "crew": "EII",
+       "loot": 1194.23
+      },
+      {
+       "crew": "IIF",
+       "loot": 1082.28
+      },
+      {
+       "crew": "PPI",
+       "loot": 1025.09
+      },
+      {
+       "crew": "PEI",
+       "loot": 1025.09
+      },
+      {
+       "crew": "EEI",
+       "loot": 1025.09
+      },
+      {
+       "crew": "PIF",
+       "loot": 940.49
+      },
+      {
+       "crew": "EIF",
+       "loot": 940.49
+      },
+      {
+       "crew": "PPP",
+       "loot": 884.09
+      },
+      {
+       "crew": "PPE",
+       "loot": 884.09
+      },
+      {
+       "crew": "PEE",
+       "loot": 884.09
+      },
+      {
+       "crew": "EEE",
+       "loot": 884.09
+      },
+      {
+       "crew": "IFF",
+       "loot": 832.97
+      },
+      {
+       "crew": "PPF",
+       "loot": 801.76
+      },
+      {
+       "crew": "PEF",
+       "loot": 801.76
+      },
+      {
+       "crew": "EEF",
+       "loot": 801.76
+      },
+      {
+       "crew": "PFF",
+       "loot": 701.48
+      },
+      {
+       "crew": "EFF",
+       "loot": 701.48
+      },
+      {
+       "crew": "FFF",
+       "loot": 596.13
+      }
+     ]
+    },
+    {
+     "defender": "stacker-iron",
+     "crews": [
+      {
+       "crew": "FFF",
+       "loot": 1349.01
+      },
+      {
+       "crew": "PFF",
+       "loot": 1198.45
+      },
+      {
+       "crew": "IFF",
+       "loot": 1198.45
+      },
+      {
+       "crew": "PPF",
+       "loot": 1036.53
+      },
+      {
+       "crew": "PIF",
+       "loot": 1036.53
+      },
+      {
+       "crew": "IIF",
+       "loot": 1036.53
+      },
+      {
+       "crew": "EFF",
+       "loot": 970.16
+      },
+      {
+       "crew": "PPP",
+       "loot": 895.57
+      },
+      {
+       "crew": "PPI",
+       "loot": 895.57
+      },
+      {
+       "crew": "PII",
+       "loot": 895.57
+      },
+      {
+       "crew": "III",
+       "loot": 895.57
+      },
+      {
+       "crew": "PEF",
+       "loot": 886.89
+      },
+      {
+       "crew": "EIF",
+       "loot": 845.41
+      },
+      {
+       "crew": "PPE",
+       "loot": 810.56
+      },
+      {
+       "crew": "PEI",
+       "loot": 778.05
+      },
+      {
+       "crew": "EEF",
+       "loot": 740.64
+      },
+      {
+       "crew": "EII",
+       "loot": 739.81
+      },
+      {
+       "crew": "PEE",
+       "loot": 712.84
+      },
+      {
+       "crew": "EEI",
+       "loot": 653.3
+      },
+      {
+       "crew": "EEE",
+       "loot": 609.88
+      }
+     ]
+    },
+    {
+     "defender": "stacker-frost",
+     "crews": [
+      {
+       "crew": "EEE",
+       "loot": 1347.94
+      },
+      {
+       "crew": "EEF",
+       "loot": 1219.18
+      },
+      {
+       "crew": "PEE",
+       "loot": 1194.31
+      },
+      {
+       "crew": "EEI",
+       "loot": 1089.65
+      },
+      {
+       "crew": "EFF",
+       "loot": 1066.23
+      },
+      {
+       "crew": "PEF",
+       "loot": 1052.22
+      },
+      {
+       "crew": "PPE",
+       "loot": 1030.44
+      },
+      {
+       "crew": "PEI",
+       "loot": 946.26
+      },
+      {
+       "crew": "EIF",
+       "loot": 918.13
+      },
+      {
+       "crew": "PPP",
+       "loot": 891.23
+      },
+      {
+       "crew": "PPF",
+       "loot": 891.23
+      },
+      {
+       "crew": "PFF",
+       "loot": 891.23
+      },
+      {
+       "crew": "FFF",
+       "loot": 891.23
+      },
+      {
+       "crew": "EII",
+       "loot": 839.9
+      },
+      {
+       "crew": "PPI",
+       "loot": 807.5
+      },
+      {
+       "crew": "PIF",
+       "loot": 772.02
+      },
+      {
+       "crew": "IFF",
+       "loot": 735.56
+      },
+      {
+       "crew": "PII",
+       "loot": 708
+      },
+      {
+       "crew": "IIF",
+       "loot": 647.14
+      },
+      {
+       "crew": "III",
+       "loot": 604.59
+      }
+     ]
+    },
+    {
+     "defender": "spreader",
+     "crews": [
+      {
+       "crew": "PEE",
+       "loot": 906.68
+      },
+      {
+       "crew": "IFF",
+       "loot": 905.62
+      },
+      {
+       "crew": "PEI",
+       "loot": 905.4
+      },
+      {
+       "crew": "PEF",
+       "loot": 904.15
+      },
+      {
+       "crew": "FFF",
+       "loot": 903.72
+      },
+      {
+       "crew": "EEI",
+       "loot": 903.58
+      },
+      {
+       "crew": "EIF",
+       "loot": 903.12
+      },
+      {
+       "crew": "EEF",
+       "loot": 903.03
+      },
+      {
+       "crew": "PIF",
+       "loot": 902.83
+      },
+      {
+       "crew": "EFF",
+       "loot": 902.63
+      },
+      {
+       "crew": "IIF",
+       "loot": 902.44
+      },
+      {
+       "crew": "EEE",
+       "loot": 902.16
+      },
+      {
+       "crew": "EII",
+       "loot": 902.09
+      },
+      {
+       "crew": "PII",
+       "loot": 901.57
+      },
+      {
+       "crew": "PFF",
+       "loot": 901.26
+      },
+      {
+       "crew": "III",
+       "loot": 899.25
+      },
+      {
+       "crew": "PPE",
+       "loot": 896.75
+      },
+      {
+       "crew": "PPI",
+       "loot": 894.47
+      },
+      {
+       "crew": "PPF",
+       "loot": 892.3
+      },
+      {
+       "crew": "PPP",
+       "loot": 880.8
+      }
+     ]
+    },
+    {
+     "defender": "guard-heavy",
+     "crews": [
+      {
+       "crew": "IIF",
+       "loot": 986.29
+      },
+      {
+       "crew": "EIF",
+       "loot": 984.12
+      },
+      {
+       "crew": "FFF",
+       "loot": 983.18
+      },
+      {
+       "crew": "IFF",
+       "loot": 982.51
+      },
+      {
+       "crew": "EEE",
+       "loot": 982.01
+      },
+      {
+       "crew": "EEI",
+       "loot": 981.57
+      },
+      {
+       "crew": "EII",
+       "loot": 981.04
+      },
+      {
+       "crew": "EFF",
+       "loot": 980.6
+      },
+      {
+       "crew": "EEF",
+       "loot": 980.5
+      },
+      {
+       "crew": "III",
+       "loot": 980.21
+      },
+      {
+       "crew": "PIF",
+       "loot": 945.47
+      },
+      {
+       "crew": "PEF",
+       "loot": 944.5
+      },
+      {
+       "crew": "PEE",
+       "loot": 942.63
+      },
+      {
+       "crew": "PFF",
+       "loot": 942.58
+      },
+      {
+       "crew": "PEI",
+       "loot": 942.54
+      },
+      {
+       "crew": "PII",
+       "loot": 941.18
+      },
+      {
+       "crew": "PPE",
+       "loot": 924.82
+      },
+      {
+       "crew": "PPF",
+       "loot": 923.97
+      },
+      {
+       "crew": "PPI",
+       "loot": 920.67
+      },
+      {
+       "crew": "PPP",
+       "loot": 893.81
+      }
+     ]
+    }
+   ],
+   "l0": [
+    {
+     "raider": "manifest-L0",
+     "defender": "random",
+     "main": {
+      "n": 20000,
+      "loot": 1024.09,
+      "storeLoot": 874.81,
+      "vaultRate": 0.1866,
+      "stars": 1.8757,
+      "survival": 0.75665
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 894.08,
+      "storeLoot": 770.36,
+      "vaultRate": 0.15465,
+      "stars": 1.65425,
+      "survival": 0.6272
+     }
+    },
+    {
+     "raider": "manifest-L0",
+     "defender": "stacker-ember",
+     "main": {
+      "n": 20000,
+      "loot": 892.1,
+      "storeLoot": 763.06,
+      "vaultRate": 0.1613,
+      "stars": 1.68545,
+      "survival": 0.6327
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 892.1,
+      "storeLoot": 763.06,
+      "vaultRate": 0.1613,
+      "stars": 1.68545,
+      "survival": 0.6327
+     }
+    },
+    {
+     "raider": "manifest-L0",
+     "defender": "stacker-iron",
+     "main": {
+      "n": 20000,
+      "loot": 894.19,
+      "storeLoot": 766.79,
+      "vaultRate": 0.15925,
+      "stars": 1.68955,
+      "survival": 0.63795
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 604.77,
+      "storeLoot": 550.17,
+      "vaultRate": 0.06825,
+      "stars": 0.89915,
+      "survival": 0.2767
+     }
+    },
+    {
+     "raider": "manifest-L0",
+     "defender": "stacker-frost",
+     "main": {
+      "n": 20000,
+      "loot": 1352.07,
+      "storeLoot": 1150.55,
+      "vaultRate": 0.2519,
+      "stars": 2.2519,
+      "survival": 1
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 890.18,
+      "storeLoot": 762.54,
+      "vaultRate": 0.15955,
+      "stars": 1.6818,
+      "survival": 0.6321
+     }
+    },
+    {
+     "raider": "manifest-L0",
+     "defender": "spreader",
+     "main": {
+      "n": 20000,
+      "loot": 911.91,
+      "storeLoot": 795.95,
+      "vaultRate": 0.14495,
+      "stars": 1.5893,
+      "survival": 0.59625
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 869.53,
+      "storeLoot": 761.17,
+      "vaultRate": 0.13545,
+      "stars": 1.5397,
+      "survival": 0.55915
+     }
+    },
+    {
+     "raider": "manifest-L0",
+     "defender": "guard-heavy",
+     "main": {
+      "n": 20000,
+      "loot": 1012.27,
+      "storeLoot": 861.39,
+      "vaultRate": 0.1886,
+      "stars": 1.9035,
+      "survival": 0.75335
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 846.05,
+      "storeLoot": 726.69,
+      "vaultRate": 0.1492,
+      "stars": 1.6642,
+      "survival": 0.59605
+     }
+    },
+    {
+     "raider": "manifest-L0",
+     "defender": "adaptive",
+     "main": {
+      "n": 20000,
+      "loot": 1029.48,
+      "storeLoot": 875.96,
+      "vaultRate": 0.1919,
+      "stars": 1.8829,
+      "survival": 0.75955
+     },
+     "worstCrew": {
+      "n": 20000,
+      "loot": 901.47,
+      "storeLoot": 774.71,
+      "vaultRate": 0.15845,
+      "stars": 1.66,
+      "survival": 0.62485
+     }
+    }
+   ],
+   "seconds": 1217.230130597
   }
  ]
 }

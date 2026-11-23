@@ -17,7 +17,7 @@
 | — | UI revision ("Burrow Ops" HUD, light mode) | ✅ done (PR #1) |
 | M8 | Chain integration (contract + FhevmGameClient) | ✅ done on a local FHEVM chain, awaiting review; the Sepolia deploy is waiting on wallets |
 | P0 | Pivot: baseline on Sepolia | waiting on wallets |
-| P1 | Pivot: rules v2 + simulation | ✅ done, **stopped at the go / no-go gate**: G1 and G6 fail, G2–G5 pass |
+| P1 | Pivot: rules v2 + simulation | ✅ done, **stopped at the go / no-go gate**. With the rule changes (round 4): G1–G4 pass; G5 (+28.7%) and G6 (36.1%) fail narrowly |
 | P2–P7 | Pivot: contract v2, assets, screens, sniff + revenge, upgrades, Sepolia v2 | not started (after the gate) |
 | — | Feature freeze, Dec 10 | |
 | — | Demo + README, Dec 11–13 | |
@@ -79,28 +79,50 @@ Branch `claude/adoring-wright-xe7pji`. PIVOT §6 P1: v2 rules with tests, the Mo
 
 ### Gate result (20,000 raids per raider × defender pair, `docs/balance/report.md`)
 
-| Gate | Round 2 (final) | Result |
-|---|---|---|
-| G1 Does information pay? | Manifest +19.3% over blind ✅. Best sniff mix (A6+B): sniff 1 +13.3% ✅, **sniff 2 +1.2%** ❌ | ❌ |
-| G2 Does crew choice matter? | Best crew +54.3% over worst | ✅ |
-| G3 Any dominant strategy? | All-plain is best against 3 of 6 defender bots (50%, limit 60%); `spreader` is the best defence against 14 of 15 raider bots | ✅ (both close) |
-| G4 Does the defender have a game? | Adaptive defender cuts the repeat raider's second raid by 65% | ✅ |
-| G5 Snowball | Second raid of an unchanged layout +19.7% (+38.8% against `spreader`) | ✅ |
-| G6 Sanity | Blind vs random 1.73 stars ✅. Vault rate: manifest 22% ✅, **after a vault sniff 44–45%** ❌ | ❌ |
+Rounds 0–2 are PIVOT §2 as written plus its two constant-tuning rounds. Rounds 3–4 add the rule changes you asked for after the first gate.
 
-**By PIVOT §5's rule this is a no-go: G1 still fails after two tuning rounds.** It fails on one clause only, the second sniff. The decision is yours.
+| Round | What changed | G1 | G2 | G3 | G4 | G5 | G6 |
+|---|---|---|---|---|---|---|---|
+| 0 | PIVOT §2 starting values | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| 1 | damage 40 → 50, guards 30 → 35 | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| 2 | budget 10 → 12 | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| 3 | **a hit costs that fork's pantry slice**; scout sniffs available | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| 4 | **the vault sniff costs both whiskers** | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+
+Round 4 (final) in detail:
+
+| Gate | Measured | Result |
+|---|---|---|
+| G1 Does information pay? | Manifest +29.6% over blind. With scouts + the vault question: whisker 1 +9.6%, whisker 2 +10.9% | ✅ |
+| G2 Does crew choice matter? | Best crew +66.7% over worst | ✅ |
+| G3 Any dominant strategy? | No crew is best against more than 1 of 6 defender bots. `spreader` is the best defence against 17 of 19 raider bots | ✅ (defence side close) |
+| G4 Does the defender have a game? | Adaptive re-rig cuts the repeat raider's second raid by 82% | ✅ |
+| G5 Snowball | Second raid of an unchanged layout **+28.7%** (limit 25%); +57% against `spreader` | ❌ |
+| G6 Sanity | Blind vs random 1.71 stars ✅. Vault rate: manifest 22%, after 2 whiskers **36.1%** (limit 35%) | ❌ |
+
+**G1 and G2 pass on round 4, so by PIVOT §5's rule the pivot is not a no-go.** G5 and G6 fail, both by a small margin. The go / no-go decision is yours.
 
 ### What the numbers say
-- **The manifest and crew choice work.** Knowing the mix and picking a crew for it is worth +19% over blind play, and the right crew is worth +54% over the wrong one. Against a one-element stack the matching crew counters almost everything (+105%), so stacking is a bad defence once the manifest is public.
-- **Element sniffs (family A) are worth about 1% each, at every range width (2, 3 or 6 forks) and every damage value tried.** The raider never learns lanes, and a hazard covers only one lane in four. So moving a weak mouse off a fork that holds its nemesis saves only about a quarter of a hit. The manifest-chosen crew already captures nearly all the value.
-- **The vault sniff (family B) is worth +13%, but only once.** It doubles the odds at the back door (25% → 50%), which also pushes the informed vault rate to 45%, over G6's 35% cap. A second sniff has nothing left to ask that pays.
-- **An exploratory lane family**, "does anything at fork *j* cover lane *l*?" (not in PIVOT §2.5; PIVOT's no-go fallback mentions lane questions), **is worth 2–3% per sniff.** It is in the report as data and is not used by the gates.
-- **Tuning moved what it could.** Round 0 was too safe: blind crews survived all six forks 81% of the time. Raising damage 40 → 50 (guards 30 → 35) fixed the manifest clause of G1. Raising the budget 10 → 12 widened G2. No constant moves the sniff clauses, so it's the question design, not the numbers.
+- **Why information didn't pay before.** With the manifest alone, a raider already took 1136 of the 1200 pantry gold: the first hit cost HP but no gold, and 88% of crews survived. So everything a fork question could win was 64 gold, and nearly all the remaining gold sat behind one vault guess.
+- **Hits costing gold fixes that.** Each avoided hit is now worth a pantry slice (200 gold at these stakes). The manifest is worth +30% over blind (was +19%), and the right crew +67% over the wrong one (was +54%).
+- **The scout is the question that pays.** "Send a scout down lane *L* through F1–F3 (or F4–F6): which forks block it?" is worth +9.5% for the first whisker and +5.8% for the second on its own. Element sniffs still add about 1–2% each, so they can go.
+- **The two-whisker vault question turns sniffing into a choice.** At 1 whisker it was the obvious first buy (+15%) and pushed the vault rate to 46%. At 2 whiskers, raiders weigh it against two scouts: the vault rate drops to 36%, and both whiskers are worth about +10%.
+- **G5 is the snowball risk I expected.** When hazard positions are worth gold, a repeat raider who learned them on raid 1 gains more on raid 2: +29% on average, +57% against `spreader`. The adaptive defender wipes that out (−82%), so re-rigging matters, but an idle defender is punished hard.
+- **The lane family C** ("does anything at fork *j* cover lane *l*?") is worth about 3% per sniff. A scout asks the same thing about three forks at once, so C is dominated.
 
 ### Options (your call)
-1. **No-go, per PIVOT §5:** ship `v0-baseline` + sniff + revenge raid. The data says a lane question pays little (2–3%), and only a vault question pays much.
-2. **Go, with G1 amended to "the first sniff adds ≥ 5%":** ship one vault sniff per seal (B), drop element sniffs, and deal with the vault rate. Options: cap B at once per seal; make it cost more whiskers; or accept ~45% for sniffers, and note that G6 as written was meant for unsniffed raids. Everything else (kinds, elements, crew, manifest, guards, revenge) passes.
-3. **Change the question design and re-run** (outside PIVOT's two tuning rounds): for example, element questions that also name a lane half. That's a rules change, and it would need another simulation pass before P2.
+1. **Go on round 4's rules, and fix G5 and G6 in P2–P6.** Both fail narrowly. Candidates:
+   - G5: a re-rig fee discount or free re-rig right after being raided; the existing shutters after a raid already keep a repeat raider out for a while (the sim doesn't model shutters).
+   - G6: make the vault answer cover lanes {0, 2} vs {1, 3} on alternate seals, or pay a third of the vault instead of half when the raider sniffed it.
+   - Re-run the sim in P6 as PIVOT already plans.
+2. **Go, and amend G5 and G6.** G5 as written assumes an idle defender; with shutters and re-rigs in the real game, an unchanged second raid is rare. G6's 35% may have been meant for unsniffed raids (22% here).
+3. **No-go, per PIVOT §5's original reading** (G1 failed on PIVOT's own question families in rounds 0–2): ship `v0-baseline` + sniff + revenge raid. If so, the data says to ship the scout and the 2-whisker vault question as that sniff.
+
+### What adopting round 4 adds to the plan
+- **Rules:** `hitDropsSlice` is already in `resolveRaid` (on in `DEFAULT_RULES`). The scout question lives in the simulator (`sim/questions.ts`) and moves into `src/v2/sniff.ts` in P5. Its answer is a 3-bit mask, not a yes/no.
+- **Privacy rule:** a scout reveals cells the route may never walk. That's deliberate (a paid question, answered to the asker only), but PIVOT §3.2's rule needs an "except what a sniff answers" clause.
+- **Contract (P2):** a hit dropping the slice is one more `select` per fork. The scout is three `covers` checks in P5.
+- **Art (P3):** a scout mouse and a "blocked" marker go into the asset packs.
 
 ### Done
 - **Rules v2** at `@squeakeasy/rules/v2` (`packages/rules/src/v2/`), beside v1, which stays the default export until the gate passes:
@@ -110,8 +132,8 @@ Branch `claude/adoring-wright-xe7pji`. PIVOT §6 P1: v2 rules with tests, the Mo
   - Sniffs: `answerSniff`, `isValidSniff` and `describeSniff`.
   - Packing (PIVOT §3.1): `packLayout` (`euint32`: 6 × (2 lane + 3 kind bits) + vault in bits 30–31), `packRoute` (route + crew, 20 bits), `packForkEvents` (12 bits) and `packManifest` (21 bits of calldata).
   - Derive: `reached`, `eventAt`, `damageAt`, `hitSource` (guard vs piece by damage) and `revealedCells`.
-  - Constants: `src/v2/constants.ts`. Damage 50, guards 35 and budget 12 are the round-2 values; HP 100, weak ×2 and costs 1/2/3 are as in PIVOT §2. There are also the v2 upgrade tracks (costs and times are placeholders until P6), whiskers, sniff limits and the revenge TTL.
-- **Tests: 59 new** (86 rules tests in total). They cover every `resolveRaid` branch and pack round-trips on random layouts and 32-bit words, plus manifest, budget, unlock and sniff checks. The **privacy property test** shows the outcome is a function of what the walked lanes held only: 20,000 twin layouts that differ on unwalked lanes, on forks after the fall, or on which of its two lanes a guard stands, all give identical outcomes. A mutation check (not zeroing events after the fall) fails it as it should. Sim tests check the fast evaluator against `resolveRaid`, and that the belief always admits the true layout.
+  - Constants: `src/v2/constants.ts` holds round 4's rules: damage 50, guards 35, budget 12, `hitDropsSlice` on, and the vault sniff at 2 whiskers (`WHISKERS_PER_VAULT_SNIFF`). HP 100, weak ×2 and costs 1/2/3 are as in PIVOT §2. There are also the v2 upgrade tracks (costs and times are placeholders until P6), whiskers, sniff limits and the revenge TTL.
+- **Tests: 61 new** (88 rules tests in total). They cover every `resolveRaid` branch and pack round-trips on random layouts and 32-bit words, plus manifest, budget, unlock and sniff checks. The **privacy property test** shows the outcome is a function of what the walked lanes held only: 20,000 twin layouts that differ on unwalked lanes, on forks after the fall, or on which of its two lanes a guard stands, all give identical outcomes. A mutation check (not zeroing events after the fall) fails it as it should. Sim tests check the fast evaluator against `resolveRaid`, and that the belief always admits the true layout.
 - **Simulation** (`packages/rules/sim/`, `pnpm --filter @squeakeasy/rules sim`, see its README):
   - Raider bots: blind, manifest, 1 and 2 sniffs (per family variant), repeat and perfect.
   - Defender bots: random, stacker × 3 elements, spreader, guard-heavy and adaptive.
@@ -120,7 +142,7 @@ Branch `claude/adoring-wright-xe7pji`. PIVOT §6 P1: v2 rules with tests, the Mo
   - Writes `docs/balance/report.md` and `results.json`. Deterministic: every decision is seeded by its key.
 
 ### Quality gates (2026-11-23)
-- `pnpm check` passes: 86 rules tests (59 new) and 337 web tests.
+- `pnpm check` passes: 88 rules tests (61 new) and 337 web tests.
 - `pnpm build` and the bundle check pass.
 - **Playwright could not be verified in the cloud container.** Nothing under `apps/web` changed, and the web app doesn't import v2, but the run still has no verdict here:
   - On Chromium's default GL path, every spec trips its no-console-warnings check on a Linux driver message ("GPU stall due to ReadPixels"; `playwright.config.ts` works around it on macOS only).

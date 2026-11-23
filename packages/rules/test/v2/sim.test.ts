@@ -12,14 +12,15 @@ import { randomCrew, randomLayout, randomRoute } from './helpers';
 const stakes = { store: 1600, vault: 1600 };
 
 describe('simulator', () => {
-  it('fast evaluator matches resolveRaid loot', () => {
+  it.each([false, true])('fast evaluator matches resolveRaid loot (hitDropsSlice %s)', (hitDropsSlice) => {
     const rand = rng(0x51);
-    const ctx = evalCtx(DEFAULT_RULES, stakes);
+    const cfg = { ...DEFAULT_RULES, hitDropsSlice };
+    const ctx = evalCtx(cfg, stakes);
     for (let i = 0; i < 3000; i++) {
       const layout = randomLayout(rand);
       const route = randomRoute(rand);
       const crew = randomCrew(rand);
-      const o = resolveRaid(route, crew, layout, stakes.store, stakes.vault);
+      const o = resolveRaid(route, crew, layout, stakes.store, stakes.vault, 'rival', cfg);
       expect(evalPlan(ctx, toParticles([layout]), crew, route)).toBe(o.storeLoot + o.vaultLoot);
     }
   });
@@ -34,7 +35,7 @@ describe('simulator', () => {
         expect(spent).toBeLessThanOrEqual(DEFAULT_RULES.baseBudget);
 
         const b = new Belief(m);
-        const pool = [...questionPool('A6+B'), ...questionPool('C')];
+        const pool = [...questionPool('A6+B'), ...questionPool('C'), ...questionPool('S')];
         const q = pool[Math.floor(rand() * pool.length)] ?? { family: 'vaultUpper' as const };
         b.observeSniff(q, answer(layout, q));
         const route = randomRoute(rand);

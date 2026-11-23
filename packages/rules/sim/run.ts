@@ -74,6 +74,11 @@ export interface RoundResult {
   round: string;
   why: string;
   cfg: RulesConfig;
+  /** Whiskers the vault question costs (absent in results saved before rounds 3–4: 1). */
+  vaultCost?: number;
+  /** Gate-eligible and exploratory sniff variants this round ran (absent in older results: derived from pairs). */
+  variants?: SniffVariant[];
+  exploratory?: SniffVariant[];
   raids: number;
   pairs: PairResult[];
   /** Mean loot of each crew composition (fixed, random route) per defender: G3. */
@@ -127,19 +132,22 @@ function raidersFor(): RaiderBot[] {
 
 function runRound(round: Round, raids: number, log: (s: string) => void): RoundResult {
   const t0 = performance.now();
-  const brain = new Brain(round.cfg, STAKES);
+  const brain = new Brain(round.cfg, STAKES, ELEMENTS, round.vaultCost);
   const pairs: PairResult[] = [];
   for (const raider of raidersFor()) {
     const t = performance.now();
     for (const d of DEFENDERS) pairs.push(runPair(round, raider, d, brain, raids));
     log(`  ${raider.name.padEnd(12)} ${((performance.now() - t) / 1000).toFixed(1)} s`);
   }
-  const l0Brain = new Brain(round.cfg, STAKES, unlockedElements(0));
+  const l0Brain = new Brain(round.cfg, STAKES, unlockedElements(0), round.vaultCost);
   const l0 = DEFENDERS.map((d) => runPair(round, { ...manifestBot, name: 'manifest-L0' }, d, l0Brain, raids));
   return {
     round: round.name,
     why: round.why,
     cfg: round.cfg,
+    vaultCost: round.vaultCost,
+    variants: SNIFF_VARIANTS,
+    exploratory: EXPLORATORY_VARIANTS,
     raids,
     pairs,
     crewTable: crewTable(round, raids),
@@ -175,7 +183,7 @@ function main(): void {
     return;
   }
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(resolve(outDir, 'results.json'), JSON.stringify({ stakes: STAKES, sniffVariants: SNIFF_VARIANTS as SniffVariant[], exploratoryVariants: EXPLORATORY_VARIANTS, rounds: results }, null, 1) + '\n');
+  writeFileSync(resolve(outDir, 'results.json'), JSON.stringify({ stakes: STAKES, rounds: results }, null, 1) + '\n');
   writeFileSync(resolve(outDir, 'report.md'), writeReport(results, STAKES));
   console.log(`wrote ${outDir}/report.md`);
 }

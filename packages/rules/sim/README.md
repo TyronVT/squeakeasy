@@ -14,16 +14,18 @@ pnpm --filter @squeakeasy/rules exec tsx sim/run.ts --rounds "round 0" --save /t
 pnpm --filter @squeakeasy/rules exec tsx sim/run.ts --from /tmp/r0.json,/tmp/r1.json,/tmp/r2.json
 ```
 
+Rounds 0–2 in `docs/balance/` were run before rounds 3–4 existed and are reported from their saved results; re-running them gives the same numbers plus the S variants.
+
 Results are deterministic: every decision is seeded from its own key, so parallel and serial runs give the same report.
 
 | File | What |
 |---|---|
-| `rounds.ts` | Constants per round (round 0 = PIVOT §2; at most two tuning rounds) |
+| `rounds.ts` | Rules per round: round 0 = PIVOT §2; rounds 1–2 tune constants; rounds 3–4 change rules (hits cost gold; the vault question costs 2 whiskers) |
 | `defenders.ts` | Defender bots |
 | `raiders.ts` | Raider bots and their decisions (cached per manifest and sniff answers) |
 | `belief.ts` | Exact posterior over piece positions given the manifest, sniffs and a raid's result |
 | `plan.ts` | Fast loot evaluator (checked against `resolveRaid` in `test/v2/sim.test.ts`) and the crew/route planner |
-| `questions.ts` | Sniff questions, including the exploratory lane family C |
+| `questions.ts` | Sniff questions: PIVOT's A (element) and B (vault), the scout S, and the exploratory lane family C |
 | `report.ts` | Gates G1–G6 and `docs/balance/report.md` |
 
 Imported constants are copied to module-local `const`s in the hot files: under `tsx`, imported bindings are getters, which made the planner 14× slower.

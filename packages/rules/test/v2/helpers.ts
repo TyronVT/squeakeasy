@@ -34,7 +34,7 @@ export function randomCrew(rand: () => number): Crew {
 }
 
 /** Fixed numbers for tests (PIVOT §2's starting values), so tests do not move when balance constants do. */
-export const T: RulesConfig = { ...DEFAULT_RULES, crewHp: 100, pieceDamage: 40, guardDamage: 30, weakMultiplier: 2, baseBudget: 10 };
+export const T: RulesConfig = { ...DEFAULT_RULES, crewHp: 100, pieceDamage: 40, guardDamage: 30, weakMultiplier: 2, baseBudget: 10, hitDropsSlice: false };
 
 export const raid = (route: Route, crew: Crew, layout: Layout, store: number, vault: number, kind: TargetKind = 'rival', cfg: RulesConfig = T) =>
   resolveRaid(route, crew, layout, store, vault, kind, cfg);

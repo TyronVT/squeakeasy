@@ -74,6 +74,8 @@ export interface EvalCtx {
   dmg: Int32Array;
   slice: number;
   vaultLoot: number;
+  /** A hit costs that fork's slice (RulesConfig.hitDropsSlice). */
+  hitDrops: boolean;
 }
 
 export function evalCtx(cfg: RulesConfig, stakes: Stakes): EvalCtx {
@@ -88,6 +90,7 @@ export function evalCtx(cfg: RulesConfig, stakes: Stakes): EvalCtx {
     dmg,
     slice: Math.floor(stakes.store / STORE_SLICE_DIV),
     vaultLoot: Math.floor(stakes.vault / VAULT_LOOT_DIV),
+    hitDrops: cfg.hitDropsSlice,
   };
 }
 
@@ -100,8 +103,12 @@ function lootOne(ctx: EvalCtx, P: Particles, p: number, lead: number[], route: A
   for (let j = 0; j < FORKS; j++) {
     const k = P.cov[base + j * LANES + (route[ro + j] ?? 0)] ?? -1;
     if (k >= 0) {
-      hp -= ctx.dmg[(lead[j % 3] ?? 0) * 8 + k] ?? 0;
-      if (hp <= 0) return loot;
+      const d = ctx.dmg[(lead[j % 3] ?? 0) * 8 + k] ?? 0;
+      if (d > 0) {
+        hp -= d;
+        if (hp <= 0) return loot;
+        if (ctx.hitDrops) continue;
+      }
     }
     loot += ctx.slice;
   }
