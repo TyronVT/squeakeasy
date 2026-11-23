@@ -1,0 +1,122 @@
+/* Workshop crew (WorkshopCrew.tsx): two SVG stages, each the full backdrop height, pinned to the
+   left and right edges. Poses live in the TSX; this file only moves them. The un-animated state is
+   the moment of the hammer's impact (sparks out, mid-haul), so reduced motion still reads. */
+.left,
+.right { top: 0; height: 100%; }
+.left { left: 0; aspect-ratio: 120 / 240; }
+.right { right: 0; aspect-ratio: 90 / 240; }
+/* Forge-lit rim, like the cogs': keeps the crew separable from the dark wall under the menu dim. */
+.left,
+.right { filter: drop-shadow(0 0 16px rgba(255, 170, 80, 0.3)); }
+:root[data-theme='light'] .left,
+:root[data-theme='light'] .right { filter: drop-shadow(0 6px 0 rgba(var(--shadow-rgb), 0.28)); }
+
+/* ---------- smith: one strike every 1.3 s ---------- */
+.hammerArm { animation: strike 1.3s infinite; }
+@keyframes strike {
+  0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  8% { transform: rotate(-14deg); animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  52% { transform: rotate(-108deg); animation-timing-function: ease-in-out; }
+  76% { transform: rotate(-116deg); animation-timing-function: cubic-bezier(0.6, 0, 0.95, 0.5); }
+  100% { transform: rotate(0deg); }
+}
+.smithBody { animation: smith-body 1.3s infinite; }
+@keyframes smith-body {
+  0% { transform: rotate(3deg); animation-timing-function: ease-out; }
+  50%, 76% { transform: rotate(-4deg); animation-timing-function: cubic-bezier(0.6, 0, 0.95, 0.5); }
+  100% { transform: rotate(3deg); }
+}
+.smithHead { animation: smith-head 1.3s infinite; }
+@keyframes smith-head {
+  0% { transform: rotate(5deg); animation-timing-function: ease-out; }
+  50%, 76% { transform: rotate(-3deg); animation-timing-function: ease-in; }
+  100% { transform: rotate(5deg); }
+}
+/* sparks fly out of the strike point and die; the white flash is the first instant */
+.sparks { animation: sparks 1.3s ease-out infinite; }
+@keyframes sparks {
+  0% { opacity: 1; transform: scale(0.45); }
+  24% { opacity: 0; transform: scale(1.45) translateY(1.5px); }
+  100% { opacity: 0; transform: scale(1.45) translateY(1.5px); }
+}
+.flash { animation: flash 1.3s ease-out infinite; }
+@keyframes flash {
+  0% { opacity: 1; transform: scale(1.25); }
+  14%, 100% { opacity: 0; transform: scale(0.6); }
+}
+.glow { animation: glow 1.3s ease-out infinite; }
+@keyframes glow {
+  0% { opacity: 1; transform: scale(1.2); }
+  60%, 100% { opacity: 0.55; transform: scale(0.92); }
+}
+.pool { animation: pool 1.3s ease-out infinite; }
+@keyframes pool {
+  0% { opacity: 0.32; }
+  60%, 100% { opacity: 0.16; }
+}
+
+/* ---------- hauler: hand over the rope every 1.8 s, the cog rising on each pull ---------- */
+.pullFront { animation: pull 1.8s infinite; }
+@keyframes pull {
+  0% { transform: rotate(-20deg); animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1); }
+  58% { transform: rotate(25deg); animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1); }
+  100% { transform: rotate(-20deg); }
+}
+.pullBack { animation: pull-back 1.8s infinite; }
+@keyframes pull-back {
+  0% { transform: rotate(16deg); animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1); }
+  58% { transform: rotate(-12deg); animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1); }
+  100% { transform: rotate(16deg); }
+}
+.haulerBody { animation: haul-body 1.8s infinite; }
+@keyframes haul-body {
+  0% { transform: rotate(2deg); animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1); }
+  58% { transform: rotate(-4deg); animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1); }
+  100% { transform: rotate(2deg); }
+}
+.haulerHead { animation: haul-head 1.8s infinite; }
+@keyframes haul-head {
+  0% { transform: rotate(3deg); animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1); }
+  58% { transform: rotate(-7deg); animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1); }
+  100% { transform: rotate(3deg); }
+}
+.load { animation: load 1.8s infinite; }
+@keyframes load {
+  0% { transform: translateY(2px); animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1); }
+  58% { transform: translateY(-5px); animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1); }
+  100% { transform: translateY(2px); }
+}
+.loadSwing { animation: swing 3.6s ease-in-out infinite alternate; }
+@keyframes swing {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+
+/* the apprentice on the load waves its spanner */
+.wave { animation: wave 0.9s ease-in-out infinite alternate; }
+@keyframes wave {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(12deg); }
+}
+.riderHead { animation: rider-head 1.8s ease-in-out infinite alternate; }
+@keyframes rider-head {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(5deg); }
+}
+
+.tail { animation: tail 2.4s ease-in-out infinite alternate; }
+@keyframes tail {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(6deg); }
+}
+
+:root[data-power='low'] .a { animation: none; }
+:root[data-power='low'] .left,
+:root[data-power='low'] .right { filter: none; }
+
+/* Phones: the panel spans the width, so only the bottom strip shows. Keep a smaller smith and his
+   sparks peeking under the panel; the hoist has no gutter to live in. */
+@media (max-width: 759.98px) {
+  .left { top: auto; bottom: 0; height: 62%; filter: none; }
+  .right { display: none; }
+}

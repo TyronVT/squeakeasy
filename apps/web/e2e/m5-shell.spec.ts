@@ -145,7 +145,7 @@ test('chain log lists calls with teal handle chips', async ({ page }) => {
   await expect(page.getByTestId('builder')).toContainText('Building');
   await page.getByRole('button', { name: 'Sleep 8h' }).click();
   await expect(page.getByTestId('raid-notice')).toBeVisible();
-  // The top bar's quick nav ("Main"); the menu tabs carry a second "Chain log" link.
+  // The top bar's quick nav ("Main") is the only way between menus (no tab row on the panel).
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Chain log' }).click();
   await expect(page).toHaveURL(/\/log$/);
   await expect(page).toHaveTitle('Squeakeasy · Chain log');

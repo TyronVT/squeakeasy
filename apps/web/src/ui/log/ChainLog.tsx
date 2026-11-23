@@ -8,7 +8,7 @@ import { LOG_LEDE } from '@/copy';
 import { useGame, useGameReady } from '@/store/useGame';
 import { HandleText, LockGlyph } from '@/ui/common';
 import { LoadingMice, useFeedback } from '@/ui/kit';
-import { MenuRibbon, MenuShade } from '@/ui/upgrades/MenuTabs';
+import { MenuRibbon, MenuShade } from '@/ui/upgrades/MenuChrome';
 import { callKind, type CallKind } from './callKind';
 import styles from './log.module.css';
 

@@ -10,7 +10,7 @@ import { useGame, useGameReady } from '@/store/useGame';
 import { CoinIcon, HeartIcon, PadlockIcon } from '@/ui/icons';
 import { ClockIcon, Handle, PickIcon, TrapIcon, VaultIcon, focusLost, gold, goldNum } from '@/ui/common';
 import { HudButton, LoadingMice, shake } from '@/ui/kit';
-import { MenuRibbon, MenuShade } from './MenuTabs';
+import { MenuRibbon, MenuShade } from './MenuChrome';
 import { UPGRADE_BLURB, upgradeEffect, upgradeNow } from './effects';
 import { burst, popCard } from './fx';
 import styles from './upgrades.module.css';

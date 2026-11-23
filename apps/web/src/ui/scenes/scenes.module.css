@@ -1,0 +1,8 @@
+/* Shared helpers for the backdrop crews (SceneMouse). Each scene keeps its own module for poses. */
+
+/* Every animated group in SceneMouse rotates/translates around its own local origin (feet, hips,
+   neck, shoulder), so the class only needs a view-box origin of 0 0. */
+.pivot { transform-box: view-box; transform-origin: 0 0; }
+
+/* The SVG that holds a crew: absolutely placed by the scene, never catches the pointer. */
+.stage { position: absolute; pointer-events: none; overflow: visible; }
