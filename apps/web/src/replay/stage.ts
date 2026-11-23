@@ -1,7 +1,7 @@
 // Contract between the replay compiler and the scene (SPEC §9.2, §9.3).
 // The compiler only talks to the scene through this interface, so it can be unit-tested
 // with a recording fake, and the scene can change without touching beat logic.
-import type { Lane } from '@squeakeasy/rules';
+import type { Lane } from '@squeakeasy/rules/v2';
 import type { Squad } from '@/art/Squad';
 import type { ReplayInput, ReplayTrapType } from './types';
 
@@ -17,8 +17,8 @@ export interface ReplayStage {
   /**
    * Build the board for this replay, before the timeline is compiled:
    * - raider: every cell sealed (fog + glyphs + padlock), nothing behind the fog yet;
-   * - defender: no fog; their own traps (`layout[j]`) armed, and a closed door on every gate
-   *   chamber (the real vault is behind `layout[6]`);
+   * - defender: no fog; their own pieces (`layout.forks[j]`) armed, and a closed door on every gate
+   *   chamber (the real vault is behind `layout.vault`);
    * - squad placed at `start()`, restored, facing into the burrow.
    * Every object a beat will need is created here (hidden), so the timeline only tweens
    * existing objects and stays seekable.

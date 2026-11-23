@@ -2,10 +2,10 @@
 // Replay compiler (SPEC §9.2): one paused master timeline with labels col0..col5, gate, outro.
 // `plan.ts` decides what happens and when; this file only maps beats onto the stage and squad.
 import gsap from 'gsap';
-import type { Lane } from '@squeakeasy/rules';
+import type { Lane } from '@squeakeasy/rules/v2';
 import type { SfxName } from '@/audio/names';
 import { COIN_PITCH_STEP, JUICE } from '@/scene/juice';
-import { planReplay } from './plan';
+import { lowHp, planReplay } from './plan';
 import { ReplayController, type ControllerOptions, type SoundCue } from './ReplayController';
 import type { ReplayStage, StagePoint } from './stage';
 import type { ReplayInput, ReplayPlan } from './types';
@@ -113,7 +113,7 @@ export function compilePlan(plan: ReplayPlan, stage: ReplayStage, opts: CompileO
       case 'forkPause':
         tl.add(squad.lookAround(), at);
         cue(at + 0.15, 'hmm', { volume: 0.7 });
-        if (beat.hpBefore <= input.outcome.trapDamage) tl.add(squad.leader.sweat(), at + AT.sweat);
+        if (lowHp(beat.hpBefore)) tl.add(squad.leader.sweat(), at + AT.sweat);
         break;
 
       case 'commit':
@@ -138,8 +138,11 @@ export function compilePlan(plan: ReplayPlan, stage: ReplayStage, opts: CompileO
           revealed = true;
         } else {
           const r = revealAt.get(col);
-          if (r && r.lane === lane && (r.kind === 'trap' || r.kind === 'safe')) {
-            tl.add(stage.revealCell(col, lane, r.kind, input.trapTypes[col] ?? 'spike'), landing - 0.05);
+          if (r && r.lane === lane && r.kind !== 'vault' && r.kind !== 'empty') {
+            // P4 foundation: hits open as a trap, clear and countered forks as safe. The v2 beats
+            // (counter, weak hit, guard fight) replace this in the replay piece.
+            const shown = r.kind === 'hit' || r.kind === 'weak' ? 'trap' : 'safe';
+            tl.add(stage.revealCell(col, lane, shown, input.trapTypes?.[col] ?? 'spike'), landing - 0.05);
             revealed = true;
           }
         }
@@ -152,10 +155,10 @@ export function compilePlan(plan: ReplayPlan, stage: ReplayStage, opts: CompileO
       }
 
       case 'resolve': {
-        const hit = beat.hpAfter < beat.hpBefore;
+        const hit = beat.event === 'hit' || beat.event === 'weak';
         if (hit) {
           const impact = at + AT.hurt;
-          const trapType = input.trapTypes[col] ?? 'spike';
+          const trapType = input.trapTypes?.[col] ?? 'spike';
           tl.add(stage.triggerTrap(col, lane), at);
           tl.add(squad.hurtFront(squad.planned.facing), impact);
           tl.add(stage.shake(JUICE.hit.trauma, squad.planned.facing), impact);

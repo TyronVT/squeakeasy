@@ -3,24 +3,27 @@
 // chunky item card per track, the spendable balance in a footer strip. Paying fires a card flash,
 // a coin burst and the store's toast; a finished build stamps "Level up!" on its card.
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { UPGRADE_KEYS, UPGRADES, type UpgradeKey } from '@squeakeasy/rules';
+import { UPGRADE_KEYS, UPGRADES, type UpgradeKey } from '@squeakeasy/rules/v2';
 import { clockLabel, durationLabel, type PlayerState } from '@/client';
 import { UPGRADES_INFO, UPGRADES_LEDE } from '@/copy';
 import { useGame, useGameReady } from '@/store/useGame';
-import { CoinIcon, HeartIcon, PadlockIcon } from '@/ui/icons';
+import { CoinIcon, PadlockIcon } from '@/ui/icons';
 import { ClockIcon, Handle, PickIcon, TrapIcon, VaultIcon, focusLost, gold, goldNum } from '@/ui/common';
 import { HudButton, InfoTip, LoadingMice, shake } from '@/ui/kit';
+import { ElementIcon, PawGlyph, TackGlyph } from '@/ui/v2';
 import { MenuRibbon, MenuShade } from './MenuChrome';
 import { UPGRADE_BLURB, upgradeEffect, upgradeNow } from './effects';
 import { burst, popCard } from './fx';
 import styles from './upgrades.module.css';
 
 const ART: Record<UpgradeKey, ReactElement> = {
-  trap: <TrapIcon size={88} />,
-  hp: <HeartIcon size={88} />,
   cap: <CoinIcon size={88} />,
   prod: <PickIcon size={88} />,
   slot: <PadlockIcon size={88} />,
+  kinds: <TrapIcon size={88} />,
+  crew: <ElementIcon element="ember" size={88} />,
+  budget: <TackGlyph size={88} />,
+  nose: <PawGlyph size={88} />,
 };
 
 const builderEl = () => document.querySelector<HTMLElement>('[data-testid="builder"]');

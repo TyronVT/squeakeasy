@@ -3,7 +3,10 @@
 //      pnpm --filter @squeakeasy/contracts deploy:local
 //      CHAIN_IT=1 NEXT_PUBLIC_CHAIN_MODE=fhevm pnpm vitest run src/client/chain/FhevmGameClient.it.test.ts
 import { describe, expect, it } from 'vitest';
-import { packColumns, type Lane } from '@squeakeasy/rules';
+import { packColumns } from '@squeakeasy/rules';
+import { manifestOf, type Lane } from '@squeakeasy/rules/v2';
+import { PLAIN_CREW } from '../GameClient';
+import { layoutFromLanes } from '../layouts';
 import { FhevmGameClient } from './FhevmGameClient';
 
 describe.skipIf(!process.env.CHAIN_IT)('FhevmGameClient on a local chain', () => {
@@ -23,10 +26,11 @@ describe.skipIf(!process.env.CHAIN_IT)('FhevmGameClient on a local chain', () =>
     expect(st.storeCap).toBe(2000);
 
     // Seal a layout and read it back (owner decrypts their own deck).
-    const layout = [0, 1, 2, 3, 0, 1, 2] as Lane[];
-    expect((await c.sealLayout(0, layout)).ok).toBe(true);
+    // P4 bridge: the v1 contract seals one spike per fork (see CHAIN_V2_PENDING).
+    const layout = layoutFromLanes([0, 1, 2, 3, 0, 1, 2] as Lane[]);
+    expect((await c.sealLayout(0, layout, manifestOf(layout))).ok).toBe(true);
     st = await c.getState();
-    expect(st.deck[0]).toEqual({ lanes: layout, saved: true });
+    expect(st.deck[0]).toEqual({ layout, manifest: manifestOf(layout), saved: true });
     expect(st.checklist.rig).toBe(true);
 
     // Bank to the vault.
@@ -39,7 +43,7 @@ describe.skipIf(!process.env.CHAIN_IT)('FhevmGameClient on a local chain', () =>
     const camp = (await c.listTargets()).find((t) => t.kind === 'camp' && !t.cleared)!;
     expect(camp).toBeTruthy();
     const stages: string[] = [];
-    const res = await c.raid(camp.id, [1, 1, 1, 1, 1, 1, 1] as Lane[], (x) => stages.push(x));
+    const res = await c.raid(camp.id, [1, 1, 1, 1, 1, 1, 1] as Lane[], PLAIN_CREW, (x) => stages.push(x));
     expect(stages).toEqual(['encrypting', 'submitted', 'computing', 'decrypting', 'done']);
     expect(res.outcome.hpAfter).toHaveLength(6);
     expect(res.outcome.stars).toBeGreaterThanOrEqual(0);
@@ -49,7 +53,7 @@ describe.skipIf(!process.env.CHAIN_IT)('FhevmGameClient on a local chain', () =>
     // Sleep 8h: a dev rival raids us; the report decrypts as the defender.
     const report = await c.sleep();
     expect(report).not.toBeNull();
-    expect(report!.layout).toHaveLength(7);
+    expect(report!.layout.forks).toHaveLength(6);
     expect(packColumns(report!.route)).toBeGreaterThanOrEqual(0);
     st = await c.getState();
     expect(st.reportUnseen).toBe(true);

@@ -29,6 +29,16 @@ export function damageAt(o: RaidOutcome, j: number): number {
 }
 
 /**
+ * Pantry gold the crew picked up at fork j: the store slice when the crew still stands after it and,
+ * with `hitDropsSlice`, passed it clean or countered it. 0 for unreached forks. Sums to `storeLoot`.
+ */
+export function lootAt(o: RaidOutcome, j: number, cfg: RulesConfig = DEFAULT_RULES): number {
+  if (j >= FORKS || !reached(o, j) || (o.hpAfter[j] ?? 0) <= 0) return 0;
+  if (cfg.hitDropsSlice && damageAt(o, j) > 0) return 0;
+  return o.storeSlice;
+}
+
+/**
  * Whether a hit came from a guard mouse, told apart by its damage (guards hit softer).
  * HP saturates at 0, so a killing blow may not say; then and for clear or countered forks it is `unknown`.
  */

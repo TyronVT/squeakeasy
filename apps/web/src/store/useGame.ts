@@ -3,7 +3,7 @@
 // refreshes the snapshot the UI renders. Client components only.
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import type { Layout, Route, UpgradeKey } from '@squeakeasy/rules';
+import type { Crew, Layout, Manifest, Route, UpgradeKey } from '@squeakeasy/rules/v2';
 import {
   getClient,
   MockGameClient,
@@ -125,14 +125,15 @@ export interface GameStore {
   advance(minutes: number): Promise<void>;
   sleep(): Promise<DefenseReport | null>;
   simulateIncomingRaid(): Promise<DefenseReport | null>;
-  seal(slot: number, layout: Layout): Promise<TxReceipt>;
+  /** Seal a layout with its public manifest (PIVOT §2.3). */
+  seal(slot: number, layout: Layout, manifest: Manifest): Promise<TxReceipt>;
   bank(dir: 'toVault' | 'toStore', amount: number): Promise<TxReceipt>;
   upgrade(key: UpgradeKey): Promise<TxReceipt>;
   /**
    * Runs the raid; the caller shows the stage stepper from `onProgress`. Throws with a
    * player-facing message. Holds the HUD's gold and trophies until `releaseHud()`.
    */
-  raid(targetId: string, route: Route, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
+  raid(targetId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
   /** Show the settled numbers in the HUD (the replay ended, or the player left it). */
   releaseHud(): void;
   setPhase(phase: LoopPhase): Promise<void>;
@@ -326,15 +327,15 @@ export const useGame = create<GameStore>((set, get) => {
       });
     },
 
-    seal: (slot, layout) => tx(() => getClient().sealLayout(slot, layout), `Layout ${slot + 1} encrypted and sealed`),
+    seal: (slot, layout, manifest) => tx(() => getClient().sealLayout(slot, layout, manifest), `Layout ${slot + 1} encrypted and sealed`),
     bank: (dir, amount) => tx(() => getClient().bank(dir, amount), dir === 'toVault' ? 'Gold moved into your vault' : 'Gold moved to your pantry'),
     upgrade: (key) => tx(() => getClient().startUpgrade(key), 'Upgrade started'),
 
-    async raid(targetId, route, onProgress) {
+    async raid(targetId, route, crew, onProgress) {
       const s = get().state;
       if (s) set({ hudHold: { store: s.store, vault: s.vault, trophies: s.trophies, league: s.league, handles: s.handles } });
       try {
-        return await run(() => getClient().raid(targetId, route, onProgress));
+        return await run(() => getClient().raid(targetId, route, crew, onProgress));
       } catch (err) {
         set({ hudHold: null });
         throw err;

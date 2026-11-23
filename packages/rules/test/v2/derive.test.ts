@@ -6,11 +6,14 @@ import {
   PIECE_KINDS,
   covers,
   damageAt,
+  DEFAULT_RULES,
+  lootAt,
+  resolveRaid,
   eventAt,
   gateReached,
   hitSource,
   reached,
-    revealedCells,
+  revealedCells,
   type ForkPiece,
   type Lane,
   type Layout,
@@ -124,6 +127,21 @@ describe('privacy property v2 (PIVOT §3.2)', () => {
         } else {
           expect(cell.kind !== 'clear').toBe(covers(layout.forks[cell.col] as ForkPiece, cell.lane));
         }
+      }
+    }
+  });
+});
+
+describe('v2 lootAt', () => {
+  it('sums to storeLoot on random raids, for both slice rules', () => {
+      const r = rng(0x10a7);
+    for (const cfg of [DEFAULT_RULES, T]) {
+      for (let i = 0; i < 2000; i++) {
+        const route = randomRoute(r);
+        const o = resolveRaid(route, randomCrew(r), randomLayout(r), Math.floor(r() * 3000), Math.floor(r() * 3000), 'rival', cfg);
+        let sum = 0;
+        for (let j = 0; j < FORKS; j++) sum += lootAt(o, j, cfg);
+        expect(sum).toBe(o.storeLoot);
       }
     }
   });

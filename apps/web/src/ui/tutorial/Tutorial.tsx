@@ -12,7 +12,7 @@
 // bar, chapter pips, and Skip always on screen. Everything runs in a local sandbox
 // (src/tutorial/sandbox.ts): no wallet, no transactions, same in mock and chain mode.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { GATE, gateReached, type Lane } from '@squeakeasy/rules';
+import { GATE, gateReached, type Lane } from '@squeakeasy/rules/v2';
 import type { DefenseReport, LoopPhase, RaidResult, RaidStage } from '@/client/GameClient';
 import { useMusic } from '@/audio/music';
 import { sfx } from '@/audio/sfx';

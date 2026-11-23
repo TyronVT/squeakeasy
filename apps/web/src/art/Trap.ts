@@ -3,17 +3,12 @@ import { Container, Graphics, type DestroyOptions } from 'pixi.js';
 import gsap from 'gsap';
 import type { ArtKit, PartSprite } from './ArtKit';
 import { BOULDER_FLOOR_Y, BOULDER_HANG_Y, TRAP_GEO } from './parts/traps';
-import { hashSeed, rng } from './rng';
+import { rng } from './rng';
 
-export type TrapType = 'spike' | 'trapdoor' | 'boulder';
+import type { TrapType } from './trapType';
+
+export { TRAP_TYPES, trapTypeFor, type TrapType } from './trapType';
 export type TrapState = 'sealed' | 'armed' | 'triggered';
-
-export const TRAP_TYPES: readonly TrapType[] = ['spike', 'trapdoor', 'boulder'];
-
-/** Cosmetic trap type per fork, deterministic in (defenderId, forkIndex) (SPEC §7.4). */
-export function trapTypeFor(defenderId: string, forkIndex: number): TrapType {
-  return TRAP_TYPES[hashSeed(`${defenderId}#${forkIndex}`) % TRAP_TYPES.length]!;
-}
 
 // ---------------------------------------------------------------------------
 // Sealed cell (fog + faint hex glyphs + padlock). Reused by scene/fog.ts in M4.

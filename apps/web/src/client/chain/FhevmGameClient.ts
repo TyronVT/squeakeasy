@@ -3,6 +3,12 @@
 // types the mock returns, so the UI doesn't know which client it's talking to.
 //
 // Loaded lazily (see ./lazy.ts), so mock mode never ships viem or the SDK.
+//
+// P4 bridge: the GameClient speaks rules v2, but this client still talks to the v1 contract
+// (`SqueakeasyGame`); P5 moves it to `SqueakeasyGameV2`. Until then reads are mapped onto v2 shapes
+// (every v1 trap is a spike, a hit is a `hit` event, a raid's crew is plain), and the v2-only
+// choices the v1 contract cannot express fail with `CHAIN_V2_PENDING`: sealing anything but one
+// spike per fork, a crew with an element, and the new upgrade tracks.
 import {
   BaseError,
   ContractFunctionRevertedError,
@@ -31,21 +37,32 @@ import {
   packColumns,
   PRODUCTION_PER_HOUR,
   raiderTrophyDelta,
-  reached,
   STORE_CAP,
-  TRAP_DMG,
-  trapped,
   unpackColumns,
+  UPGRADE_KEYS as V1_UPGRADE_KEYS,
+} from '@squeakeasy/rules';
+import {
+  budgetFor,
+  emptyManifest,
+  FORKS,
+  manifestOf,
+  revealedCells,
+  unlockedElements,
+  unlockedKinds,
   UPGRADE_KEYS,
+  type Crew,
+  type ForkEvent,
   type Lane,
   type Layout,
+  type Manifest,
   type RaidOutcome,
   type Route,
   type Stars,
   type UpgradeKey,
-} from '@squeakeasy/rules';
+} from '@squeakeasy/rules/v2';
 import {
   CHECKLIST,
+  PLAIN_CREW,
   type ChainLogEntry,
   type ChainSession,
   type ChecklistKey,
@@ -62,9 +79,46 @@ import {
   type WalletKind,
 } from '../GameClient';
 import { shortHandle } from '../handles';
+import { lanesOf, layoutFromLanes } from '../layouts';
 import { chainConfig, CLEARTEXT_GATEWAY, DEV_ACCOUNTS, SEPOLIA_KEY_CONTRACTS, type ChainConfig } from './config';
 
 type Address = `0x${string}`;
+
+/** Why a v2-only choice fails in chain mode until P5 moves this client to contract v2. */
+export const CHAIN_V2_PENDING = 'Chain mode moves to contract v2 in P5.';
+
+/** A v1 layout (7 lanes) as a v2 layout: the v1 contract rigs one spike per fork. */
+export function v1Layout(packed: number): Layout {
+  return layoutFromLanes(unpackColumns(packed & 0x3fff));
+}
+
+/** Public manifest of any v1 burrow: one trap (a spike) on every fork. */
+export function v1Manifest(): Manifest {
+  return { ...emptyManifest(), spike: FORKS };
+}
+
+/** v1 per-fork HP → v2 fork events: a drop is a hit, nothing after the crew fell. */
+export function v1ForkEvents(hpStart: number, hpAfter: readonly number[]): ForkEvent[] {
+  return Array.from({ length: FORKS }, (_, j) => {
+    const before = j === 0 ? hpStart : (hpAfter[j - 1] ?? 0);
+    return before > 0 && (hpAfter[j] ?? 0) < before ? 'hit' : 'clear';
+  });
+}
+
+/** v1 contract level slots (trap, hp, cap, prod, slot) → v2 tracks; the new tracks read level 0. */
+export function v1Levels(levels: readonly (number | bigint)[]): Record<UpgradeKey, number> {
+  const out = Object.fromEntries(UPGRADE_KEYS.map((k) => [k, 0])) as Record<UpgradeKey, number>;
+  V1_UPGRADE_KEYS.forEach((k, i) => {
+    if (k in out) out[k as UpgradeKey] = Number(levels[i] ?? 0);
+  });
+  return out;
+}
+
+/** A v1 builder key index as a v2 track, or null for the removed `trap` / `hp` tracks. */
+function v2Key(v1Index: number): UpgradeKey | null {
+  const k = V1_UPGRADE_KEYS[v1Index];
+  return k && (UPGRADE_KEYS as readonly string[]).includes(k) ? (k as UpgradeKey) : null;
+}
 type PlayerView = Awaited<ReturnType<FhevmGameClient['readPlayer']>>;
 type RaidView = Awaited<ReturnType<FhevmGameClient['readRaid']>>;
 
@@ -429,21 +483,22 @@ export class FhevmGameClient implements GameClient {
     const deckSize = Number(p.deckSize);
     const deckHandles = p.deck.slice(0, deckSize) as Hex[];
     const dec = await this.decrypt([p.store as Hex, p.vault as Hex, ...deckHandles]);
-    const levels = Object.fromEntries(UPGRADE_KEYS.map((k, i) => [k, Number(p.levels[i] ?? 0)])) as Record<UpgradeKey, number>;
+    const levels = v1Levels(p.levels);
     // A build past its finish time counts as done (the contract levels up lazily on the next action).
     const building = Number(p.builderState) === 2;
     const finished = building && Number(p.builderDone) <= now.ts;
-    if (finished) levels[UPGRADE_KEYS[Number(p.builderKey)]!] += 1;
+    const buildKey = v2Key(Number(p.builderKey));
+    if (finished && buildKey) levels[buildKey] += 1;
     if (Number(p.builderState) === 1) void this.confirmPendingUpgrade();
 
     const cap = STORE_CAP[levels.cap] ?? STORE_CAP[0];
     const rawStore = FhevmGameClient.num(dec, p.store as Hex);
     this.lastStore = Math.min(cap, rawStore + Number(p.pendingProduction));
     this.lastCap = cap;
-    const deck: LayoutSlot[] = deckHandles.map((h, i) => ({
-      lanes: unpackColumns(FhevmGameClient.num(dec, h) & 0x3fff),
-      saved: !!p.saved[i],
-    }));
+    const deck: LayoutSlot[] = deckHandles.map((h, i) => {
+      const layout = v1Layout(FhevmGameClient.num(dec, h));
+      return { layout, manifest: manifestOf(layout), saved: !!p.saved[i] };
+    });
 
     const mine = evs.filter((e) => {
       const a = e.args as Record<string, unknown>;
@@ -476,12 +531,15 @@ export class FhevmGameClient implements GameClient {
       league: `${leagueFor(Number(p.trophies))} league`,
       shieldUntil: this.minutesAt(Number(p.shieldUntil)),
       levels,
+      rigBudget: budgetFor(levels.budget),
+      unlockedKinds: unlockedKinds(levels.kinds),
+      crewElements: unlockedElements(levels.crew),
       deck,
       nextSlot: Number(p.next),
       builder:
-        building && !finished
+        building && !finished && buildKey
           ? {
-              key: UPGRADE_KEYS[Number(p.builderKey)]!,
+              key: buildKey,
               start: this.minutesAt(Number(p.builderStart)),
               done: this.minutesAt(Number(p.builderDone)),
             }
@@ -508,12 +566,16 @@ export class FhevmGameClient implements GameClient {
     const r = await this.readRaid(a.raidId);
     const { outcome, route } = await this.decryptRaid(r, 'defender');
     const layoutVal = FhevmGameClient.num(await this.decrypt([r.layout as Hex]), r.layout as Hex);
+    const layout = v1Layout(layoutVal);
     return {
       id: a.raidId,
       report: {
         attacker: await this.nameOf(a.raider),
         route,
-        layout: unpackColumns(layoutVal & 0x3fff),
+        // The v1 contract has no crews: every v1 raid is a plain crew.
+        crew: PLAIN_CREW,
+        layout,
+        manifest: manifestOf(layout),
         slot: Number(a.slot),
         autoFilled: a.autoFilled,
         outcome: { ...outcome, trophyDelta: -outcome.trophyDelta },
@@ -530,12 +592,14 @@ export class FhevmGameClient implements GameClient {
     const stars = r.settled ? (Number(r.clearStars) as Stars) : await this.publicStars(r.stars as Hex);
     const kind = r.camp ? 'camp' : 'rival';
     void as;
+    const hpStart = Number(r.hpStart);
+    const hpAfter = [...r.hpAfter].map((h) => FhevmGameClient.num(dec, h as Hex));
     return {
       route: unpackColumns(FhevmGameClient.num(dec, r.route as Hex) & 0x3fff),
       outcome: {
-        hpStart: Number(r.hpStart),
-        hpAfter: [...r.hpAfter].map((h) => FhevmGameClient.num(dec, h as Hex)),
-        trapDamage: Number(r.trapDamage),
+        hpStart,
+        hpAfter,
+        forkEvents: v1ForkEvents(hpStart, hpAfter),
         storeSlice: FhevmGameClient.num(dec, r.storeSlice as Hex),
         storeLoot: FhevmGameClient.num(dec, r.storeLoot as Hex),
         vaulted: FhevmGameClient.num(dec, r.vaulted as Hex) === 1,
@@ -570,8 +634,7 @@ export class FhevmGameClient implements GameClient {
       name: p.name,
       kind: 'rival',
       trophies: Number(p.trophies),
-      trapLevel: Number(p.levels[0]),
-      trapDamage: TRAP_DMG[Number(p.levels[0])] ?? TRAP_DMG[0],
+      manifest: v1Manifest(),
       deckSize: Number(p.deckSize),
       shieldUntil: this.minutesAt(Number(p.shieldUntil)),
       cleared: false,
@@ -584,8 +647,7 @@ export class FhevmGameClient implements GameClient {
         name: CAMP_NAMES[i]!,
         kind: 'camp',
         trophies: 0,
-        trapLevel: Number(c.trapLevel),
-        trapDamage: TRAP_DMG[i === 2 ? 1 : 0]!,
+        manifest: v1Manifest(),
         deckSize: 1,
         shieldUntil: 0,
         cleared: c.clearedByCaller,
@@ -646,13 +708,13 @@ export class FhevmGameClient implements GameClient {
           out.push({ at, call: `settle(raid #${String(a.raidId)}, stars, kmsProof)`, publicData: `${Number(a.stars)} stars · trophies ${Number(a.raiderTrophyDelta) >= 0 ? '+' : ''}${Number(a.raiderTrophyDelta)}`, encrypted: '—', whoCanDecrypt: 'public' });
           break;
         case 'UpgradeStarted':
-          out.push({ at, call: `startUpgrade(${UPGRADE_KEYS[Number(a.key)]})`, publicData: 'paid? → public decrypt', encrypted: 'debit from pantry + vault (euint32)', whoCanDecrypt: 'you' });
+          out.push({ at, call: `startUpgrade(${V1_UPGRADE_KEYS[Number(a.key)]})`, publicData: 'paid? → public decrypt', encrypted: 'debit from pantry + vault (euint32)', whoCanDecrypt: 'you' });
           break;
         case 'UpgradeConfirmed':
           out.push({ at, call: `confirmUpgrade(paid, kmsProof)`, publicData: a.paid ? 'paid → building' : 'not enough gold', encrypted: '—', whoCanDecrypt: 'public' });
           break;
         case 'UpgradeFinished':
-          out.push({ at, call: `finishUpgrade(${UPGRADE_KEYS[Number(a.key)]})`, publicData: `level ${Number(a.level) + 1}`, encrypted: '—', whoCanDecrypt: 'public' });
+          out.push({ at, call: `finishUpgrade(${V1_UPGRADE_KEYS[Number(a.key)]})`, publicData: `level ${Number(a.level) + 1}`, encrypted: '—', whoCanDecrypt: 'public' });
           break;
         case 'CampsRefreshed':
           out.push({ at, call: 'refreshCamps()', publicData: '3 new bandit camps', encrypted: 'layouts and gold drawn with FHE.rand', whoCanDecrypt: 'nobody' });
@@ -676,12 +738,9 @@ export class FhevmGameClient implements GameClient {
     if (!last) return [];
     const r = await this.readRaid((last.args as { raidId: bigint }).raidId);
     const { outcome, route } = await this.decryptRaid(r, 'raider');
-    const dots: IntelDot[] = [];
-    for (let j = 0; j < COLUMNS; j++) {
-      if (!reached(outcome, j)) break;
-      dots.push({ col: j, lane: route[j]!, bad: j < COLUMNS - 1 ? trapped(outcome, j) : !outcome.vaulted });
-    }
-    return dots;
+    return revealedCells(outcome, route).map(
+      (c): IntelDot => ({ col: c.col, lane: c.lane, kind: c.kind, bad: c.col < FORKS ? c.kind !== 'clear' : !outcome.vaulted }),
+    );
   }
 
   async markReportSeen(): Promise<void> {
@@ -698,10 +757,14 @@ export class FhevmGameClient implements GameClient {
   // Transactions
   // ---------------------------------------------------------------------------
 
-  async sealLayout(slot: number, layout: Layout): Promise<TxReceipt> {
+  async sealLayout(slot: number, layout: Layout, manifest: Manifest): Promise<TxReceipt> {
+    // The v1 contract seals 7 lanes: one spike per fork. Anything else needs contract v2.
+    if (layout.forks.some((f) => f.kind !== 'spike') || manifest.spike !== FORKS) {
+      return { ok: false, tx: '', error: `For now the chain seals one spike per fork. ${CHAIN_V2_PENDING}` };
+    }
     let packed: number;
     try {
-      packed = packColumns(layout);
+      packed = packColumns(lanesOf(layout));
     } catch {
       return { ok: false, tx: '', error: 'A layout needs one lane per fork and one for the back door.' };
     }
@@ -715,7 +778,8 @@ export class FhevmGameClient implements GameClient {
   }
 
   async startUpgrade(key: UpgradeKey): Promise<TxReceipt> {
-    const k = UPGRADE_KEYS.indexOf(key);
+    const k = (V1_UPGRADE_KEYS as readonly string[]).indexOf(key);
+    if (k < 0) return { ok: false, tx: '', error: `That upgrade isn't on the chain yet. ${CHAIN_V2_PENDING}` };
     const r = await this.send('startUpgrade', [k]);
     if (!r.ok) return r;
     return this.confirmPendingUpgrade();
@@ -741,7 +805,8 @@ export class FhevmGameClient implements GameClient {
     return this.confirming;
   }
 
-  async raid(targetId: string, route: Route, onProgress?: (s: RaidStage) => void): Promise<RaidResult> {
+  async raid(targetId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult> {
+    if (crew.some((e) => e !== 'plain')) throw new Error(`For now the chain raids with a plain crew. ${CHAIN_V2_PENDING}`);
     const me = this.me;
     const camp = targetId.startsWith('camp:') ? Number(targetId.split(':')[2]) : null;
     const storeBefore = this.lastStore;
@@ -780,6 +845,7 @@ export class FhevmGameClient implements GameClient {
     onProgress?.('done');
     return {
       route: [...route],
+      crew: PLAIN_CREW,
       outcome,
       handles: {
         route: shortHandle(raw.route),

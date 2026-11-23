@@ -87,7 +87,7 @@ test('upgrade: builder bar runs, +1h finishes it, the home checklist ticks', asy
   await cap.getByRole('button', { name: 'Upgrade' }).click();
   await expect(page.getByTestId('builder')).toContainText('Building: Pantry size → level 2');
   await expect(pantry(page)).toHaveText('400');
-  await expect(page.locator('[data-track="trap"]').getByRole('button')).toHaveText('Builder busy');
+  await expect(page.locator('[data-track="kinds"]').getByRole('button')).toHaveText('Builder busy');
 
   await page.getByRole('button', { name: '+1h' }).click();
   await expect(clock(page)).toHaveText('Day 1 · 09:00');
@@ -148,7 +148,7 @@ test('home: hero, loop ring with the phase highlighted, keyboard links', async (
 test('chain log lists calls with teal handle chips', async ({ page }) => {
   const problems = collectConsole(page);
   await open(page, '/upgrades');
-  await page.locator('[data-track="trap"]').getByRole('button', { name: 'Upgrade' }).click();
+  await page.locator('[data-track="kinds"]').getByRole('button', { name: 'Upgrade' }).click();
   await expect(page.getByTestId('builder')).toContainText('Building');
   await page.getByRole('button', { name: 'Sleep 8h' }).click();
   await expect(page.getByTestId('raid-notice')).toBeVisible();
@@ -159,8 +159,8 @@ test('chain log lists calls with teal handle chips', async ({ page }) => {
   const table = page.getByTestId('chain-log');
   await expect(table.locator('tbody tr')).toHaveCount(4);
   await expect(table).toContainText('createBurrow()');
-  await expect(table).toContainText('startUpgrade(trap)');
-  await expect(table).toContainText('finishUpgrade(trap)');
+  await expect(table).toContainText('startUpgrade(kinds)');
+  await expect(table).toContainText('finishUpgrade(kinds)');
   await expect(table).toContainText(/raid\(you, encRoute\) by /);
   await expect(table.locator('[data-handle]').first()).toContainText(/0x[0-9a-f]{4}…[0-9a-f]{2}/);
   await toastGone(page);

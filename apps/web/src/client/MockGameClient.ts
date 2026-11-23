@@ -3,36 +3,46 @@
 // Pure TS (no React, no Pixi), so it runs in Vitest with an in-memory storage and no delays.
 import {
   BASE_DECK,
-  COLUMNS,
   DAY_MIN,
   defenderTrophyDelta,
   ENERGY_MAX,
   ENERGY_REGEN_MIN,
-  INCOMING_RAIDER_HP,
-  LANES,
   leagueFor,
-  packColumns,
   PRODUCTION_PER_HOUR,
-  reached,
   RERIG_FEE,
-  resolveRaid,
   RIVAL_PRODUCTION_PER_HOUR,
   RIVAL_RERIG_CHANCE,
   RIVAL_STORE_CAP,
   SHIELD_MIN,
   SLEEP_SPLIT,
-  SQUAD_HP,
   STORE_CAP,
-  trapped,
-  TRAP_DMG,
+} from '@squeakeasy/rules';
+import {
+  budgetFor,
+  crewAllowed,
+  DEFAULT_RULES,
+  effectiveLayout,
+  ELEMENTS,
+  FORKS,
+  LANES,
+  manifestProblem,
+  packLayout,
+  packRoute,
+  resolveRaid,
+  revealedCells,
+  unlockedElements,
+  unlockedKinds,
   UPGRADE_KEYS,
   UPGRADES,
+  type Crew,
+  type Element,
   type Lane,
   type Layout,
+  type Manifest,
   type Route,
   type TargetKind,
   type UpgradeKey,
-} from '@squeakeasy/rules';
+} from '@squeakeasy/rules/v2';
 import {
   CHECKLIST,
   STAGE_DELAY_MS,
@@ -51,9 +61,13 @@ import {
   type TargetSummary,
   type TxReceipt,
 } from './GameClient';
+import { cloneLayout, manifestText, randomRig, type LayoutLevels, type LayoutStyle } from './layouts';
 import { fakeHandle, shortHandle } from './handles';
 
-export const STORAGE_KEY = 'squeakeasy.mock.v1';
+/** v2 since P4 (rules v2 layouts, manifests and crews). A v1 save is dropped on load. */
+export const STORAGE_KEY = 'squeakeasy.mock.v2';
+/** Keys of older schemas, removed on first load so they don't linger in storage. */
+const OLD_STORAGE_KEYS = ['squeakeasy.mock.v1'] as const;
 /**
  * Fault switch for e2e: set this storage key to `raid` and the next raid() fails mid-transaction
  * (after `submitted`), like a chain revert. Read live on each raid, so a test can flip it after
@@ -65,13 +79,24 @@ const PLAYER_NAME = 'you';
 const START_MINUTE = 480; // Day 1 · 08:00
 const ATTACKERS = ['kaito.eth', 'bayani.sol', 'r1ckroll', 'mayumi.base'] as const;
 
+/** One sealed layout of a mock rival or camp. */
+interface MockRig {
+  layout: Layout;
+  manifest: Manifest;
+}
+
 interface MockTarget {
   id: string;
   name: string;
   kind: TargetKind;
   trophies: number;
-  trapLevel: number;
-  deck: Layout[];
+  /** `kinds` and `budget` upgrade levels: what their layouts may hold. */
+  levels: LayoutLevels;
+  /** Rig points (camps get less than a player's budget). */
+  budget: number;
+  /** How they rig (and re-rig) their layouts. */
+  style: LayoutStyle;
+  deck: MockRig[];
   next: number;
   store: number;
   vault: number;
@@ -81,7 +106,7 @@ interface MockTarget {
 
 /** Everything the mock persists. Bump `v` on breaking changes (old saves are dropped). */
 export interface MockWorld {
-  v: 1;
+  v: 2;
   /** RNG state (mulberry32). */
   rng: number;
   t: GameMinutes;
@@ -152,10 +177,11 @@ export function durationLabel(minutes: number): string {
 
 export function createWorld(seed = 0x5eed): MockWorld {
   const w = { rng: seed >>> 0 } as MockWorld;
-  const rndL = (): Layout => Array.from({ length: COLUMNS }, () => Math.floor(nextRandom(w) * LANES) as Lane);
+  const rand = () => nextRandom(w);
   const levels = Object.fromEntries(UPGRADE_KEYS.map((k) => [k, 0])) as Record<UpgradeKey, number>;
+  const mine: LayoutLevels = { kinds: levels.kinds, budget: levels.budget };
   Object.assign(w, {
-    v: 1,
+    v: 2,
     t: START_MINUTE,
     store: 600,
     vault: 400,
@@ -163,7 +189,7 @@ export function createWorld(seed = 0x5eed): MockWorld {
     eAcc: 0,
     trophies: 120,
     levels,
-    deck: Array.from({ length: BASE_DECK + 1 }, () => ({ lanes: rndL(), saved: false })),
+    deck: Array.from({ length: BASE_DECK + 1 }, () => ({ ...randomRig(rand, mine), saved: false })),
     next: 0,
     shieldUntil: 0,
     builder: null,
@@ -176,41 +202,69 @@ export function createWorld(seed = 0x5eed): MockWorld {
     reportUnseen: false,
     seq: 0,
   } satisfies Omit<MockWorld, 'rng'>);
-  const rival = (id: string, name: string, trophies: number, trapLevel: number, store: number, vault: number): MockTarget => ({
-    id,
-    name,
-    kind: 'rival',
-    trophies,
-    trapLevel,
-    deck: [rndL(), rndL(), rndL()],
-    next: 0,
-    store,
-    vault,
-    shieldUntil: 0,
-    cleared: false,
-  });
+  const rival = (
+    id: string,
+    name: string,
+    trophies: number,
+    lv: LayoutLevels,
+    style: LayoutStyle,
+    store: number,
+    vault: number,
+  ): MockTarget => {
+    const budget = budgetFor(lv.budget);
+    // Three layouts: their style twice, and one plain random one, so rotation keeps raiders guessing.
+    const styles: LayoutStyle[] = [style, 'random', style];
+    return {
+      id,
+      name,
+      kind: 'rival',
+      trophies,
+      levels: lv,
+      budget,
+      style,
+      deck: styles.map((st) => randomRig(rand, lv, st, budget)),
+      next: 0,
+      store,
+      vault,
+      shieldUntil: 0,
+      cleared: false,
+    };
+  };
   w.targets = [
-    rival('p1', 'nyx.eth', 160, 1, 900, 700),
-    rival('p2', 'tala.base', 95, 0, 650, 500),
-    rival('p3', '0xmarites', 230, 2, 1300, 1100),
+    // Stacks one element (up to frost vents): a crew that counters it walks through.
+    rival('p1', 'nyx.eth', 160, { kinds: 2, budget: 1 }, 'stacker', 900, 700),
+    // A new player: spikes and ember grates only.
+    rival('p2', 'tala.base', 95, { kinds: 0, budget: 0 }, 'random', 650, 500),
+    // Guards on every layout, the biggest budget.
+    rival('p3', '0xmarites', 230, { kinds: 3, budget: 2 }, 'guards', 1300, 1100),
     ...makeCamps(w),
   ];
   pushLog(w, 'createBurrow()', 'new burrow · 3 empty layout slots', 'pantry and vault initialised as euint32', 'you');
   return w;
 }
 
+/** Today's bandit camps: small budgets, few kinds; camp C carries an axe or two. */
+const CAMPS: readonly { tag: 'A' | 'B' | 'C'; levels: LayoutLevels; budget: number; style: LayoutStyle }[] = [
+  { tag: 'A', levels: { kinds: 0, budget: 0 }, budget: 6, style: 'random' },
+  { tag: 'B', levels: { kinds: 0, budget: 0 }, budget: 8, style: 'spreader' },
+  { tag: 'C', levels: { kinds: 1, budget: 0 }, budget: 10, style: 'stacker' },
+];
+
 function makeCamps(w: MockWorld): MockTarget[] {
   const day = Math.floor(w.t / DAY_MIN) + 1;
-  return (['A', 'B', 'C'] as const).map((c, i) => ({
-    id: `c${day}${c}`,
-    name: `Bandit camp ${c}`,
+  const rand = () => nextRandom(w);
+  return CAMPS.map((c) => ({
+    id: `c${day}${c.tag}`,
+    name: `Bandit camp ${c.tag}`,
     kind: 'camp' as const,
     trophies: 0,
-    trapLevel: i === 2 ? 1 : 0,
-    deck: [Array.from({ length: COLUMNS }, () => Math.floor(nextRandom(w) * LANES) as Lane)],
+    levels: c.levels,
+    budget: c.budget,
+    style: c.style,
+    deck: [randomRig(rand, c.levels, c.style, c.budget)],
     next: 0,
-    store: 250 + Math.floor(nextRandom(w) * 450),
-    vault: 150 + Math.floor(nextRandom(w) * 350),
+    store: 250 + Math.floor(rand() * 450),
+    vault: 150 + Math.floor(rand() * 350),
     shieldUntil: 0,
     cleared: false,
   }));
@@ -257,10 +311,11 @@ export class MockGameClient implements GameClient {
 
   private load(): MockWorld | null {
     try {
+      for (const k of OLD_STORAGE_KEYS) if (this.storage?.getItem(k) != null) this.storage.removeItem(k);
       const raw = this.storage?.getItem(STORAGE_KEY);
       if (!raw) return null;
       const w = JSON.parse(raw) as MockWorld;
-      return w && w.v === 1 ? w : null;
+      return w && w.v === 2 ? w : null;
     } catch {
       return null;
     }
@@ -316,8 +371,20 @@ export class MockGameClient implements GameClient {
     return BASE_DECK + this.w.levels.slot;
   }
 
-  private rndLayout(): Layout {
-    return Array.from({ length: COLUMNS }, () => Math.floor(nextRandom(this.w) * LANES) as Lane);
+  private rand = (): number => nextRandom(this.w);
+
+  /** The player's `kinds` and `budget` levels (what an auto-filled layout may hold). */
+  private myLevels(): LayoutLevels {
+    return { kinds: this.w.levels.kinds, budget: this.w.levels.budget };
+  }
+
+  /** A random attacker crew (mock rivals have every element). */
+  private rndCrew(): Crew {
+    return [0, 1, 2].map(() => ELEMENTS[Math.floor(this.rand() * ELEMENTS.length)] as Element) as unknown as Crew;
+  }
+
+  private rndRoute(): Route {
+    return Array.from({ length: FORKS + 1 }, () => Math.floor(this.rand() * LANES) as Lane);
   }
 
   // ---------------------------------------------------------------------------
@@ -341,6 +408,9 @@ export class MockGameClient implements GameClient {
       league: `${leagueFor(w.trophies)} league`,
       shieldUntil: w.shieldUntil,
       levels: w.levels,
+      rigBudget: budgetFor(w.levels.budget),
+      unlockedKinds: unlockedKinds(w.levels.kinds),
+      crewElements: unlockedElements(w.levels.crew),
       deck: w.deck.slice(0, n),
       nextSlot: w.next,
       builder: w.builder,
@@ -351,7 +421,7 @@ export class MockGameClient implements GameClient {
       handles: {
         store: shortHandle(fakeHandle(w.store, 'store')),
         vault: shortHandle(fakeHandle(w.vault, 'vault')),
-        layouts: w.deck.slice(0, n).map((s, i) => shortHandle(fakeHandle(packColumns(s.lanes), `layout${i}`))),
+        layouts: w.deck.slice(0, n).map((s, i) => shortHandle(fakeHandle(packLayout(s.layout), `layout${i}`))),
       },
     });
   }
@@ -362,8 +432,7 @@ export class MockGameClient implements GameClient {
       name: t.name,
       kind: t.kind,
       trophies: t.trophies,
-      trapLevel: t.trapLevel,
-      trapDamage: TRAP_DMG[t.trapLevel] ?? TRAP_DMG[0],
+      manifest: { ...t.deck[t.next]!.manifest },
       deckSize: t.deck.length,
       shieldUntil: t.shieldUntil,
       cleared: t.cleared,
@@ -425,7 +494,7 @@ export class MockGameClient implements GameClient {
     }
     if (Math.floor(w.t / DAY_MIN) !== day0) {
       w.targets = w.targets.filter((t) => t.kind !== 'camp').concat(makeCamps(w));
-      pushLog(w, 'refreshCamps()', '3 new bandit camps', 'layouts drawn with FHE.randEuint16', 'nobody');
+      pushLog(w, 'refreshCamps()', '3 new bandit camps · manifests public', 'layouts drawn with FHE.randEuint32', 'nobody');
     }
   }
 
@@ -455,10 +524,11 @@ export class MockGameClient implements GameClient {
     const slot = w.next;
     const sl = w.deck[slot]!;
     const autoFilled = !sl.saved;
-    const layout = autoFilled ? this.rndLayout() : [...sl.lanes];
-    const route = this.rndLayout();
-    const dmg = TRAP_DMG[w.levels.trap] ?? TRAP_DMG[0];
-    const outcome = resolveRaid(route, layout, INCOMING_RAIDER_HP, dmg, w.store, w.vault, 'rival');
+    // An unsealed slot auto-fills with a random layout that is valid at your levels.
+    const rig = autoFilled ? randomRig(this.rand, this.myLevels()) : { layout: cloneLayout(sl.layout), manifest: { ...sl.manifest } };
+    const route = this.rndRoute();
+    const crew = this.rndCrew();
+    const outcome = resolveRaid(route, crew, effectiveLayout(rig.layout, rig.manifest), w.store, w.vault, 'rival', DEFAULT_RULES);
     w.store -= outcome.storeLoot;
     w.vault -= outcome.vaultLoot;
     const trophyDelta = defenderTrophyDelta(outcome.stars);
@@ -466,7 +536,18 @@ export class MockGameClient implements GameClient {
     w.next = (w.next + 1) % this.deckSize();
     w.shieldUntil = w.t + SHIELD_MIN;
     w.done.raided = true;
-    const report: DefenseReport = { attacker, route, layout, slot, autoFilled, outcome, at: w.t, trophyDelta };
+    const report: DefenseReport = {
+      attacker,
+      route,
+      crew,
+      layout: rig.layout,
+      manifest: rig.manifest,
+      slot,
+      autoFilled,
+      outcome,
+      at: w.t,
+      trophyDelta,
+    };
     w.report = report;
     w.reportUnseen = true;
     const sign = signed(trophyDelta);
@@ -474,7 +555,7 @@ export class MockGameClient implements GameClient {
       w,
       `raid(you, encRoute) by ${attacker}`,
       `${outcome.stars} stars · your trophies ${sign}`,
-      `route ${h(w, 'route', packColumns(route))} · loot ${h(w, 'loot', outcome.storeLoot + outcome.vaultLoot)}`,
+      `route + crew ${h(w, 'route', packRoute(route, crew))} · loot ${h(w, 'loot', outcome.storeLoot + outcome.vaultLoot)}`,
       `${attacker} + you`,
     );
     return clone(report);
@@ -488,27 +569,37 @@ export class MockGameClient implements GameClient {
     return { ok: false, tx: '', error };
   }
 
-  async sealLayout(slot: number, layout: Layout): Promise<TxReceipt> {
+  async sealLayout(slot: number, layout: Layout, manifest: Manifest): Promise<TxReceipt> {
     const w = this.w;
     if (!Number.isInteger(slot) || slot < 0 || slot >= this.deckSize()) return this.fail('That layout slot is locked');
     let packed: number;
     try {
-      packed = packColumns(layout);
+      packed = packLayout(layout);
     } catch {
-      return this.fail('A layout needs one lane per fork and one for the back door');
+      return this.fail('A layout needs a piece (or nothing) per fork and a lane for the back door');
     }
+    // Plaintext checks on the manifest, like the contract's `rig` (the layout itself is checked
+    // against it under encryption: a mismatch is accepted but defends nothing, see effectiveLayout).
+    let problem: string | null;
+    try {
+      problem = manifestProblem(manifest, { kinds: w.levels.kinds, budget: w.levels.budget });
+    } catch {
+      problem = 'That manifest does not add up.';
+    }
+    if (problem) return this.fail(problem);
     const sl = w.deck[slot]!;
     const free = !sl.saved || w.t < w.shieldUntil;
     if (!free && w.store < RERIG_FEE) return this.fail(`Need ${RERIG_FEE} gold in your pantry`);
     if (!free) w.store -= RERIG_FEE;
-    sl.lanes = [...layout];
+    sl.layout = cloneLayout(layout);
+    sl.manifest = { ...manifest };
     sl.saved = true;
     w.done.rig = true;
     w.phase = 'rig';
     pushLog(
       w,
-      `rig(${slot}, encLayout, proof)`,
-      `layout slot ${slot + 1} replaced${free ? '' : ` · fee ${RERIG_FEE}`}`,
+      `rig(${slot}, encLayout, manifest, proof)`,
+      `layout slot ${slot + 1} replaced · manifest ${manifestText(manifest)}${free ? '' : ` · fee ${RERIG_FEE}`}`,
       shortHandle(fakeHandle(packed, `layout${slot}`)),
       'nobody (the contract computes on it)',
     );
@@ -566,10 +657,11 @@ export class MockGameClient implements GameClient {
     return null;
   }
 
-  async raid(targetId: string, route: Route, onProgress?: (s: RaidStage) => void): Promise<RaidResult> {
+  async raid(targetId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult> {
     const blocker = this.raidBlocker(targetId);
     if (blocker) throw new Error(blocker);
-    packColumns(route); // validates
+    const packedRoute = packRoute(route, crew); // validates both
+    if (!crewAllowed(crew, this.w.levels.crew)) throw new Error('That crew element is still locked.');
     const ms = STAGE_DELAY_MS[this.latency];
     if (this.fault() === 'raid') {
       this.clearFault();
@@ -584,11 +676,9 @@ export class MockGameClient implements GameClient {
 
     // Resolve against the layout that defends next, then rotate the deck (the contract does this in one tx).
     const slot = t.next;
-    const layout = [...t.deck[slot]!];
+    const rig = t.deck[slot]!;
     t.next = (t.next + 1) % t.deck.length;
-    const hp = SQUAD_HP[w.levels.hp] ?? SQUAD_HP[0];
-    const dmg = TRAP_DMG[t.trapLevel] ?? TRAP_DMG[0];
-    const outcome = resolveRaid([...route], layout, hp, dmg, t.store, t.vault, t.kind);
+    const outcome = resolveRaid([...route], crew, effectiveLayout(rig.layout, rig.manifest), t.store, t.vault, t.kind, DEFAULT_RULES);
     w.energy--;
     w.phase = 'raid';
     this.save();
@@ -610,34 +700,32 @@ export class MockGameClient implements GameClient {
     else {
       t.shieldUntil = w.t + SHIELD_MIN;
       t.trophies = Math.max(0, t.trophies - outcome.trophyDelta);
-      if (nextRandom(w) < RIVAL_RERIG_CHANCE) t.deck[slot] = this.rndLayout();
+      if (nextRandom(w) < RIVAL_RERIG_CHANCE) t.deck[slot] = randomRig(this.rand, t.levels, t.style, t.budget);
     }
-    // Intel: only lanes the crew walked, in columns it reached (SPEC §9.3/§9.4).
-    const intel: IntelDot[] = [];
-    for (let j = 0; j < COLUMNS; j++) {
-      if (!reached(outcome, j)) break;
-      intel.push({ col: j, lane: route[j]!, bad: j < COLUMNS - 1 ? trapped(outcome, j) : !outcome.vaulted });
-    }
-    w.intel[t.id] = intel;
+    // Intel: only lanes the crew walked, in columns it reached (SPEC §9.3/§9.4, rules v2 revealedCells).
+    w.intel[t.id] = revealedCells(outcome, route).map(
+      (c): IntelDot => ({ col: c.col, lane: c.lane, kind: c.kind, bad: c.col < FORKS ? c.kind !== 'clear' : !outcome.vaulted }),
+    );
     w.done.raid = true;
     w.phase = 'loot';
     const sign = signed(outcome.trophyDelta);
     const handles = {
-      route: shortHandle(fakeHandle(`${packColumns(route)}#${w.seq}`, 'route')),
+      route: shortHandle(fakeHandle(`${packedRoute}#${w.seq}`, 'route')),
       loot: shortHandle(fakeHandle(`${total}#${w.seq}`, 'loot')),
       hpAfter: shortHandle(fakeHandle(`${outcome.hpAfter.join(',')}#${w.seq}`, 'hp')),
+      forkEvents: shortHandle(fakeHandle(`${outcome.forkEvents.join(',')}#${w.seq}`, 'events')),
       vaulted: shortHandle(fakeHandle(`${outcome.vaulted}#${w.seq}`, 'vaulted')),
     };
     pushLog(
       w,
       `raid(${t.name}, encRoute, proof)`,
       `${outcome.stars} stars · trophies ${sign} · ≈4.5M HCU (est.)`,
-      `route ${handles.route} · loot ${handles.loot}`,
+      `route + crew ${handles.route} · loot ${handles.loot} · events ${handles.forkEvents}`,
       `you + ${t.kind === 'camp' ? 'contract' : t.name}`,
     );
     this.save();
     onProgress?.('done');
-    return clone({ route: [...route], outcome, handles, toStore, toVault: total - toStore });
+    return clone({ route: [...route], crew: [...crew] as unknown as Crew, outcome, handles, toStore, toVault: total - toStore });
   }
 }
 

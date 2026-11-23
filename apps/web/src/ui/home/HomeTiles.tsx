@@ -3,7 +3,7 @@
 // then My burrow, Upgrades, Chain log and How it works. Each tile sits in a `slot` that adds the
 // home-only idle glint and the fly-in from the right (home.module.css); hover, press, ripple and
 // sound come from the kit's HudTile.
-import { UPGRADES } from '@squeakeasy/rules';
+import { UPGRADES } from '@squeakeasy/rules/v2';
 import { useSyncExternalStore, type CSSProperties, type ReactElement } from 'react';
 import { durationLabel } from '@/client';
 import { useGame } from '@/store/useGame';

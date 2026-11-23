@@ -1,6 +1,6 @@
 // Loads FhevmGameClient (viem + @zama-fhe/sdk) on first use, so mock mode never ships them.
 // Every GameClient call waits for the module; `session()` answers synchronously from config until then.
-import type { Layout, Route, UpgradeKey } from '@squeakeasy/rules';
+import type { Crew, Layout, Manifest, Route, UpgradeKey } from '@squeakeasy/rules/v2';
 import type {
   ChainLogEntry,
   ChainSession,
@@ -72,8 +72,8 @@ export class LazyChainClient implements GameClient {
   async getState(): Promise<PlayerState> {
     return (await this.c).getState();
   }
-  async sealLayout(slot: number, layout: Layout): Promise<TxReceipt> {
-    return (await this.c).sealLayout(slot, layout);
+  async sealLayout(slot: number, layout: Layout, manifest: Manifest): Promise<TxReceipt> {
+    return (await this.c).sealLayout(slot, layout, manifest);
   }
   async bank(dir: 'toVault' | 'toStore', amount: number): Promise<TxReceipt> {
     return (await this.c).bank(dir, amount);
@@ -81,8 +81,8 @@ export class LazyChainClient implements GameClient {
   async listTargets(): Promise<TargetSummary[]> {
     return (await this.c).listTargets();
   }
-  async raid(targetId: string, route: Route, onProgress?: (s: RaidStage) => void): Promise<RaidResult> {
-    return (await this.c).raid(targetId, route, onProgress);
+  async raid(targetId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult> {
+    return (await this.c).raid(targetId, route, crew, onProgress);
   }
   async startUpgrade(key: UpgradeKey): Promise<TxReceipt> {
     return (await this.c).startUpgrade(key);

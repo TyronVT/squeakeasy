@@ -1,42 +1,49 @@
 // The tutorial's practice world. It never touches the GameClient: no wallet, no transactions, the
 // same in mock and chain mode. Outcomes still come from the real rules (`resolveRaid`), exactly
 // like the replay scenarios, so the tutorial shows how the game really plays. Pure: no React, no Pixi.
+// P4: on rules v2 with the smallest change (every trap is a spike, both crews are plain). The
+// tutorial's v2 chapters (manifest, crew, budget) come in P6.
+import { COLUMNS, defenderTrophyDelta, SHIELD_MIN, TRAP_DMG, UPGRADES } from '@squeakeasy/rules';
 import {
-  COLUMNS,
-  defenderTrophyDelta,
+  CREW_HP as RULES_CREW_HP,
+  DEFAULT_RULES,
   FORKS,
   GATE,
   LANES,
+  manifestOf,
+  PIECE_DAMAGE,
   resolveRaid,
-  SHIELD_MIN,
-  SQUAD_HP,
-  TRAP_DMG,
-  UPGRADES,
   type Lane,
-  type Layout,
   type RaidOutcome,
   type Route,
-} from '@squeakeasy/rules';
-import type { DefenseReport, RaidResult } from '@/client/GameClient';
+} from '@squeakeasy/rules/v2';
+import { PLAIN_CREW, type DefenseReport, type RaidResult } from '@/client/GameClient';
+import { layoutFromLanes } from '@/client/layouts';
 
 /** The sleeping rival. Cosmetic id (trap art), display name, and their hidden layout. */
 export const RIVAL = {
   id: 'tutorial:nyx',
   name: 'Nyx',
-  /** Traps per fork F1..F6, then the vault's back door. Fixed: the tutorial is the same for everyone. */
-  layout: [1, 3, 0, 2, 1, 3, 2] as Layout,
+  /** Spike lane per fork F1..F6, then the vault's back door. Fixed: the tutorial is the same for everyone. */
+  lanes: [1, 3, 0, 2, 1, 3, 2] as Lane[],
   store: 1600,
   vault: 900,
 } as const;
 
-/** Your crew and the rival's crew are both fresh: level 1 HP, level 1 traps. */
-export const CREW_HP = SQUAD_HP[0];
-export const TRAP_DAMAGE = TRAP_DMG[0];
+/** Nyx's sealed layout as the rules see it: a spike on every fork. */
+export const RIVAL_LAYOUT = layoutFromLanes(RIVAL.lanes);
+
+/** Crew HP and spike damage are rules constants in v2. */
+export const CREW_HP = RULES_CREW_HP;
+export const TRAP_DAMAGE = PIECE_DAMAGE;
 
 /** The new player's starting gold (matches a freshly registered burrow). */
 export const START = { store: 600, vault: 400, trophies: 0 } as const;
 
-/** The upgrade the tutorial buys: trap damage, level 1 → 2. */
+/**
+ * The upgrade the tutorial buys: trap damage, level 1 → 2. v1 numbers, practice only: v2 removed
+ * this track, and P6 replaces it with a v2 one.
+ */
 export const TUTORIAL_UPGRADE = {
   key: 'trap' as const,
   name: UPGRADES.trap.name,
@@ -51,18 +58,18 @@ export const SHUTTER_MINUTES = SHIELD_MIN;
 
 /** The player's raid on Nyx: the real rules on Nyx's fixed layout. */
 export function raidNyx(route: Route): RaidResult {
-  const outcome = resolveRaid(route, RIVAL.layout, CREW_HP, TRAP_DAMAGE, RIVAL.store, RIVAL.vault, 'rival');
+  const outcome = resolveRaid(route, PLAIN_CREW, RIVAL_LAYOUT, RIVAL.store, RIVAL.vault, 'rival', DEFAULT_RULES);
   const loot = outcome.storeLoot + outcome.vaultLoot;
-  return { route, outcome, handles: {}, toStore: loot, toVault: 0 };
+  return { route, crew: PLAIN_CREW, outcome, handles: {}, toStore: loot, toVault: 0 };
 }
 
 /**
- * Nyx's counter-raid while you sleep: walks straight into your first three traps (so the defense
- * replay shows your traps working and Nyx going down at F3), and would have picked the wrong
- * back door. Columns after F3 are never reached, so their lanes don't matter.
+ * Nyx's counter-raid while you sleep: walks straight into your first traps (so the defense replay
+ * shows your traps working; at 50 damage a spike, Nyx goes down at F2), and would have picked the
+ * wrong back door. Columns after F3 are never reached, so their lanes don't matter.
  */
-export function counterRoute(layout: Layout): Route {
-  const route = layout.map((lane, col) => {
+export function counterRoute(lanes: readonly Lane[]): Route {
+  const route = lanes.map((lane, col) => {
     if (col === GATE) return ((lane + 1) % LANES) as Lane;
     if (col < 3) return lane;
     return ((lane + 2) % LANES) as Lane;
@@ -70,14 +77,17 @@ export function counterRoute(layout: Layout): Route {
   return route;
 }
 
-/** The defense report for Nyx's counter-raid on `layout`, with your pantry and vault at that moment. */
-export function counterRaid(layout: Layout, store: number, vault: number, at: number): DefenseReport {
-  const route = counterRoute(layout);
-  const outcome: RaidOutcome = resolveRaid(route, layout, CREW_HP, TRAP_DAMAGE, store, vault, 'rival');
+/** The defense report for Nyx's counter-raid on your `lanes` (spikes), with your pantry and vault at that moment. */
+export function counterRaid(lanes: readonly Lane[], store: number, vault: number, at: number): DefenseReport {
+  const route = counterRoute(lanes);
+  const layout = layoutFromLanes(lanes);
+  const outcome: RaidOutcome = resolveRaid(route, PLAIN_CREW, layout, store, vault, 'rival', DEFAULT_RULES);
   return {
     attacker: RIVAL.name,
     route,
+    crew: PLAIN_CREW,
     layout,
+    manifest: manifestOf(layout),
     slot: 0,
     autoFilled: false,
     outcome,
@@ -95,8 +105,8 @@ export function placed(draft: Draft, forksOnly = false): number {
   return draft.filter((l, col) => l !== null && (!forksOnly || col < FORKS)).length;
 }
 
-/** The full layout, or null while a column is still empty. */
-export function completeDraft(draft: Draft): Layout | null {
+/** The full set of lanes, or null while a column is still empty. */
+export function completeDraft(draft: Draft): Lane[] | null {
   return draft.every((l): l is Lane => l !== null) ? [...draft] : null;
 }
 

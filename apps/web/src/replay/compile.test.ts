@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import gsap from 'gsap';
-import { reached, resolveRaid, trapped, type Lane } from '@squeakeasy/rules';
+import { ELEMENTS, eventAt, PIECE_KINDS, reached, resolveRaid, type Crew, type Lane, type Layout, type RaidOutcome } from '@squeakeasy/rules/v2';
 import type { Squad } from '@/art/Squad';
 import { FLASH_MIN_GAP } from '@/scene/juice';
 import { compileReplay } from './compile';
@@ -8,6 +8,24 @@ import { planReplay } from './plan';
 import { SCENARIOS, scenarioById } from './scenarios';
 import type { ReplayStage } from './stage';
 import type { ReplayInput } from './types';
+
+/** A random v2 raid (any pieces, guards, crew). */
+function randomRaid(rand: () => number): { route: Lane[]; crew: Crew; layout: Layout; outcome: RaidOutcome } {
+  const lane = () => Math.floor(rand() * 4) as Lane;
+  const route = Array.from({ length: 7 }, lane);
+  const layout: Layout = {
+    forks: Array.from({ length: 6 }, () => ({ kind: PIECE_KINDS[Math.floor(rand() * PIECE_KINDS.length)]!, lane: lane() })),
+    vault: lane(),
+  };
+  const crew = [0, 1, 2].map(() => ELEMENTS[Math.floor(rand() * 4)]!) as unknown as Crew;
+  return { route, crew, layout, outcome: resolveRaid(route, crew, layout, 1600, 900) };
+}
+
+/** A hit or weak hit at fork j. */
+const trapped = (o: RaidOutcome, j: number) => {
+  const e = eventAt(o, j);
+  return e === 'hit' || e === 'weak';
+};
 
 interface Call {
   method: string;
@@ -150,14 +168,12 @@ describe('compileReplay', () => {
   it('NO-REVEAL RULE: never touches a cell off the route or past where the crew fell (SPEC §9.4)', () => {
     const rand = rng(2026);
     for (let i = 0; i < 1500; i++) {
-      const lanes = () => Array.from({ length: 7 }, () => Math.floor(rand() * 4) as Lane);
-      const route = lanes();
-      const layout = lanes();
-      const outcome = resolveRaid(route, layout, 100 + Math.floor(rand() * 5) * 20, 40 + Math.floor(rand() * 5) * 10, 1600, 900);
+      const { route, crew, layout, outcome } = randomRaid(rand);
       const perspective = rand() < 0.5 ? 'raider' : 'defender';
       const input: ReplayInput = {
         perspective,
         route,
+        crew,
         outcome,
         layout: perspective === 'defender' ? layout : undefined,
         attackerName: 'a',
@@ -333,13 +349,11 @@ describe('flashes (WCAG 2.3.1, SPEC §11)', () => {
     const rand = rng(334);
     let checked = 0;
     for (let i = 0; i < 2000; i++) {
-      const lanes = () => Array.from({ length: 7 }, () => Math.floor(rand() * 4) as Lane);
-      const route = lanes();
-      const layout = lanes();
-      const outcome = resolveRaid(route, layout, 100 + Math.floor(rand() * 5) * 20, 40 + Math.floor(rand() * 5) * 10, 1600, 900);
+      const { route, crew, outcome } = randomRaid(rand);
       const input: ReplayInput = {
         perspective: 'raider',
         route,
+        crew,
         outcome,
         attackerName: 'a',
         defenderName: 'd',

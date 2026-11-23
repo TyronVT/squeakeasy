@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
  * Run: `PW_DEV=1 npx playwright test e2e/m5-raid.spec.ts` (or against a production build).
  */
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
-const STORAGE_KEY = 'squeakeasy.mock.v1';
+const STORAGE_KEY = 'squeakeasy.mock.v2';
 /** MockGameClient's fault switch: `raid` makes the next raid() revert after `submitted`. */
 const FAULT_KEY = 'squeakeasy.mock.fault';
 
@@ -111,7 +111,7 @@ test.describe('/raid', () => {
     const cards = page.getByTestId('target-card');
     expect(await cards.count()).toBe(6);
     await expect(card(page, 'p1')).toContainText('Rival');
-    await expect(card(page, 'p1')).toContainText(/\d+ trophies · 3 rotating layouts · trap level 2/);
+    await expect(card(page, 'p1')).toContainText(/\d+ trophies · 3 rotating layouts · \d+ pieces?, \d+ rig points/);
     await expect(card(page, 'c1A')).toContainText('Bandit camp');
     await expect(card(page, 'c1A')).toContainText('Contract-run · 1 random layout');
     await expect(page.getByText(/choose on trophies and level, not on wealth/)).toBeVisible();

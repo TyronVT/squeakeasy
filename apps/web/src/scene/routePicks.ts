@@ -53,7 +53,7 @@ export interface IntelPlacement {
  * Where to draw intel dots: exactly the cells in the intel list (valid ones, first entry wins per
  * cell), nothing else. Forks: trapped / clear. The back door: no vault there / the vault was there.
  */
-export function intelPlacements(intel: readonly IntelDot[]): IntelPlacement[] {
+export function intelPlacements(intel: readonly Pick<IntelDot, 'col' | 'lane' | 'bad'>[]): IntelPlacement[] {
   const seen = new Set<string>();
   const out: IntelPlacement[] = [];
   for (const d of intel) {

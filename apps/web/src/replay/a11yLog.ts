@@ -20,10 +20,12 @@ export function narrate(beat: Beat, plan: ReplayPlan): string | null {
 
     case 'resolve': {
       const who = defender ? `${attackerName} walked lane ${lane} at fork ${fork}` : `Fork ${fork}, lane ${lane}`;
-      if (beat.hpAfter < beat.hpBefore) {
-        return `${who}: trap. Crew HP ${beat.hpAfter} of ${o.hpStart}.`;
+      if (beat.event === 'hit' || beat.event === 'weak') {
+        const weak = beat.event === 'weak' ? ' It hit the lead mouse’s weak side.' : '';
+        return `${who}: trap.${weak} Crew HP ${beat.hpAfter} of ${o.hpStart}.`;
       }
-      return `${who}: clear.${beat.loot > 0 ? ` +${gold(beat.loot)}.` : ''}`;
+      const what = beat.event === 'countered' ? 'countered' : 'clear';
+      return `${who}: ${what}.${beat.loot > 0 ? ` +${gold(beat.loot)}.` : ''}`;
     }
 
     case 'down':

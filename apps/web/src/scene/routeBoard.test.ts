@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLUMNS, LANES, reached, resolveRaid, trapped, type Lane, type Layout } from '@squeakeasy/rules';
+import { COLUMNS, LANES, PIECE_KINDS, resolveRaid, revealedCells, type Crew, type Lane, type Layout } from '@squeakeasy/rules/v2';
 import { rng } from '@/art/rng';
 import { C } from '@/art/tokens';
 import type { IntelDot } from '@/client/GameClient';
@@ -17,14 +17,9 @@ import {
 } from './routeBoard';
 
 /** Intel exactly as the mock client builds it: walked lanes in reached columns only. */
-function intelFor(route: Lane[], layout: Layout, hp: number, dmg: number): IntelDot[] {
-  const o = resolveRaid(route, layout, hp, dmg, 800, 600, 'rival');
-  const out: IntelDot[] = [];
-  for (let j = 0; j < COLUMNS; j++) {
-    if (!reached(o, j)) break;
-    out.push({ col: j, lane: route[j]!, bad: j < COLUMNS - 1 ? trapped(o, j) : !o.vaulted });
-  }
-  return out;
+function intelFor(route: Lane[], crew: Crew, layout: Layout): IntelDot[] {
+  const o = resolveRaid(route, crew, layout, 800, 600, 'rival');
+  return revealedCells(o, route).map((c) => ({ col: c.col, lane: c.lane, kind: c.kind, bad: c.col < COLUMNS - 1 ? c.kind !== 'clear' : !o.vaulted }));
 }
 
 describe('route picks', () => {
@@ -81,8 +76,13 @@ describe('intel dots', () => {
     const lane = () => Math.floor(r() * LANES) as Lane;
     for (let i = 0; i < 2000; i++) {
       const route = Array.from({ length: COLUMNS }, lane);
-      const layout = Array.from({ length: COLUMNS }, lane);
-      const intel = intelFor(route, layout, 100 + 20 * Math.floor(r() * 5), 40 + 10 * Math.floor(r() * 5));
+      const layout: Layout = {
+        forks: Array.from({ length: COLUMNS - 1 }, () => ({ kind: PIECE_KINDS[Math.floor(r() * PIECE_KINDS.length)]!, lane: lane() })),
+        vault: lane(),
+      };
+      const els = ['plain', 'ember', 'iron', 'frost'] as const;
+      const crew = [0, 1, 2].map(() => els[Math.floor(r() * 4)]!) as unknown as Crew;
+      const intel = intelFor(route, crew, layout);
       const dots = intelPlacements(intel);
       expect(dots).toHaveLength(intel.length);
       const allowed = new Set(intel.map((d) => `${d.col}:${d.lane}`));

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { reached, trapped, type Lane } from '@squeakeasy/rules';
+import { eventAt, reached, type RaidOutcome } from '@squeakeasy/rules/v2';
+import { layoutFromLanes } from '@/client/layouts';
 import { SCENARIOS } from '../replay/scenarios';
 import { cellRect, computeLayout, floorPoint, GATE_COL, hollowRect } from './layout';
 import { columnRect, contentScale, gateSpots, pushPose, SQUAD_SPAN, squadScale, stageBuild } from './replayStage';
@@ -11,6 +12,12 @@ const SIZES: [number, number][] = [
   [375, 812],
   [390, 700],
 ];
+
+/** A hit or weak hit at fork j (v2 events). */
+const trapped = (o: RaidOutcome, j: number) => {
+  const e = eventAt(o, j);
+  return e === 'hit' || e === 'weak';
+};
 
 describe('stageBuild', () => {
   for (const s of SCENARIOS) {
@@ -42,7 +49,7 @@ describe('stageBuild', () => {
         const layout = input.layout!;
         expect(build.fog).toBe(false);
         expect(build.traps.map((t) => [t.col, t.lane, t.visible])).toEqual(
-          [0, 1, 2, 3, 4, 5].map((j) => [j, layout[j], true]),
+          layout.forks.flatMap((f, j) => (f.kind === 'empty' ? [] : [[j, f.lane, true]])),
         );
         expect(build.doors.map((d) => [d.lane, d.visible])).toEqual([
           [0, true],
@@ -50,14 +57,18 @@ describe('stageBuild', () => {
           [2, true],
           [3, true],
         ]);
-        for (const c of build.safes) expect(c.lane).not.toBe(layout[c.col]);
+        // A safe mark sits on a walked lane that did not hit: bare, or a countered piece.
+        for (const c of build.safes) {
+          const ev = eventAt(input.outcome, c.col);
+          if (layout.forks[c.col]!.lane === c.lane && layout.forks[c.col]!.kind !== 'empty') expect(ev).toBe('countered');
+        }
       });
     }
   }
 
   it('a raider input that carries a layout by mistake still gets no defender objects', () => {
     const s = SCENARIOS.find((x) => x.input.perspective === 'raider')!;
-    const build = stageBuild({ ...s.input, layout: [0, 1, 2, 3, 0, 1, 2] as Lane[] });
+    const build = stageBuild({ ...s.input, layout: layoutFromLanes([0, 1, 2, 3, 0, 1, 2]) });
     expect(build.fog).toBe(true);
     expect(build.traps.every((t) => t.lane === s.input.route[t.col])).toBe(true);
   });

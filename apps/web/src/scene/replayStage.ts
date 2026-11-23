@@ -10,7 +10,7 @@
 //   and restores it whenever the playhead moves back before it.
 import { Container, Text } from 'pixi.js';
 import gsap from 'gsap';
-import { reached, trapped, type Lane } from '@squeakeasy/rules';
+import { eventAt, type Lane } from '@squeakeasy/rules/v2';
 import { PartSprite, type ArtKit } from '../art/ArtKit';
 import { Emote } from '../art/Emote';
 import { TRAP_GEO } from '../art/parts/traps';
@@ -96,15 +96,18 @@ export function stageBuild(input: ReplayInput): StageBuild {
   const traps: StageBuild['traps'] = [];
   const safes: BuildCell[] = [];
   for (let j = 0; j < FORK_COLS; j++) {
-    const type = input.trapTypes[j] ?? 'spike';
+    const type = input.trapTypes?.[j] ?? 'spike';
     const walked = route[j];
+    // v2: null for unreached forks; a hit (or weak hit) opens a trap, clear and countered open safe.
+    const ev = eventAt(outcome, j);
+    const hit = ev === 'hit' || ev === 'weak';
     if (defender) {
-      const at = layout[j];
-      if (at !== undefined) traps.push({ col: j, lane: at, type, visible: true });
-    } else if (walked !== undefined && trapped(outcome, j)) {
+      const f = layout.forks[j];
+      if (f && f.kind !== 'empty') traps.push({ col: j, lane: f.lane, type, visible: true });
+    } else if (walked !== undefined && hit) {
       traps.push({ col: j, lane: walked, type, visible: false });
     }
-    if (walked !== undefined && reached(outcome, j) && !trapped(outcome, j)) safes.push({ col: j, lane: walked });
+    if (walked !== undefined && ev !== null && !hit) safes.push({ col: j, lane: walked });
   }
   const gateLane = route[GATE_COL];
   const doors: StageBuild['doors'] = defender

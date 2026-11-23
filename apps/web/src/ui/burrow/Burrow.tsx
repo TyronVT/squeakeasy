@@ -4,14 +4,17 @@
 // Application: the scene hosts either the EditBoard or the replay stage, never both.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement } from 'react';
 import { COLUMNS, LANES, RERIG_FEE, packColumns, type Lane, type Layout } from '@squeakeasy/rules';
+import { manifestOf } from '@squeakeasy/rules/v2';
 import { durationLabel, type DefenseReport } from '@/client';
 import { fakeHandle, shortHandle } from '@/client/handles';
+import { lanesOf, layoutFromLanes, sameLayout } from '@/client/layouts';
 import { trapTypeFor, type TrapType } from '@/art/Trap';
 import { replayAudio, resultTrack, useMusic } from '@/audio/music';
 import { sfx } from '@/audio/sfx';
 import { compileReplay } from '@/replay/compile';
 import type { ReplayController } from '@/replay/ReplayController';
 import type { ReplayStage } from '@/replay/stage';
+import { defenderReplayInput } from '@/replay/inputs';
 import type { ReplayInput } from '@/replay/types';
 import { EditBoard } from '@/scene/editBoard';
 import { GATE_COL } from '@/scene/layout';
@@ -83,15 +86,16 @@ function randomLayout(not: Layout): Layout {
 }
 
 function replayInput(r: DefenseReport): ReplayInput {
-  return {
-    perspective: 'defender',
-    layout: r.layout,
-    route: r.route,
-    outcome: r.outcome,
-    attackerName: r.attacker,
-    defenderName: 'you',
-    trapTypes: TRAP_TYPES,
-  };
+  return defenderReplayInput(r, { id: OWNER, name: 'you' });
+}
+
+/**
+ * P4 foundation: this editor still places one trap lane per fork (v1 `Layout` = 7 lanes), and seals
+ * it as one spike per fork with its manifest. The piece palette replaces this in the /burrow piece.
+ */
+function sealable(lanes: readonly Lane[]) {
+  const layout = layoutFromLanes(lanes);
+  return { layout, manifest: manifestOf(layout) };
 }
 
 function cellFromEvent(target: EventTarget | null): { col: number; lane: number } | null {
@@ -153,7 +157,7 @@ export default function Burrow(): ReactElement {
   const deck = state?.deck ?? [];
   const current = slot !== null ? deck[slot] : undefined;
   const saved = current?.saved ?? false;
-  const dirty = !!current && !!draft && (!saved || !sameLanes(draft, current.lanes));
+  const dirty = !!current && !!draft && (!saved || !sameLayout(layoutFromLanes(draft), current.layout));
   const sealedLook = !!current && saved && !dirty;
   const shuttersDown = !!state && state.now < state.shieldUntil;
   const fee = saved && !shuttersDown;
@@ -171,7 +175,8 @@ export default function Burrow(): ReactElement {
     if (!state || slot !== null) return;
     const first = Math.min(state.nextSlot, state.deck.length - 1);
     setSlot(first);
-    setDraft([...(state.deck[first]?.lanes ?? [])]);
+    const firstSlot = state.deck[first];
+    setDraft(firstSlot ? lanesOf(firstSlot.layout) : []);
     if (state.phase !== 'rig' && state.phase !== 'bank') void setPhase('rig');
   }, [state, slot, setPhase]);
 
@@ -344,7 +349,7 @@ export default function Burrow(): ReactElement {
 
   const discard = () => {
     if (!current || locked) return;
-    setDraft([...current.lanes]);
+    setDraft(lanesOf(current.layout));
     setChip({ phase: 'none' });
   };
 
@@ -353,7 +358,7 @@ export default function Burrow(): ReactElement {
     if (!s || locked || i === slot) return;
     sfx.play('uiClick');
     setSlot(i);
-    setDraft([...s.lanes]);
+    setDraft(lanesOf(s.layout));
     setChip({ phase: 'none' });
   };
 
@@ -375,7 +380,8 @@ export default function Burrow(): ReactElement {
       committed = true;
       finishSeal.current = null;
       setStatus('committing');
-      void sealTx(target, lanes).then((r) => {
+      const rig = sealable(lanes);
+      void sealTx(target, rig.layout, rig.manifest).then((r) => {
         if (gen !== sealGen.current) return;
         if (!r.ok) setChip({ phase: 'none' });
         else celebrateSeal();

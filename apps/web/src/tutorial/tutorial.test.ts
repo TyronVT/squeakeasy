@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLUMNS, GATE, LANES, revealedCells, type Lane, type Layout } from '@squeakeasy/rules';
+import { COLUMNS, GATE, LANES, revealedCells, type Lane } from '@squeakeasy/rules/v2';
 import { CHAPTERS, STEPS, chapterIndex, nextStep, stageViewFor } from './script';
 import {
   counterRaid,
@@ -15,7 +15,7 @@ import {
 } from './sandbox';
 import { ONBOARDING_GATE_SCRIPT, safeNext } from './onboarded';
 
-const allLayouts = function* (): Generator<Layout> {
+const allLayouts = function* (): Generator<Lane[]> {
   // Every gate lane × a spread of fork layouts (all 4^7 would be 16k; walk a deterministic subset).
   for (let n = 0; n < LANES ** COLUMNS; n += 37) {
     const l: Lane[] = [];
@@ -66,23 +66,24 @@ describe('tutorial sandbox', () => {
   });
 
   it('a perfect route cracks the vault', () => {
-    const route = RIVAL.layout.map((l, c) => (c === GATE ? l : (((l + 1) % LANES) as Lane)));
+    const route = RIVAL.lanes.map((l, c) => (c === GATE ? l : (((l + 1) % LANES) as Lane)));
     const r = raidNyx(route);
     expect(r.outcome.vaulted).toBe(true);
     expect(r.outcome.stars).toBe(3);
   });
 
-  it('the counter-raid always walks into three traps, goes down at F3 and misses the vault', () => {
+  it('the counter-raid always walks into your traps, goes down at F2 and misses the vault', () => {
     for (const layout of allLayouts()) {
       const route = counterRoute(layout);
       expect(route[GATE]).not.toBe(layout[GATE]);
       const rep = counterRaid(layout, 1000, 1000, 0);
-      expect(rep.outcome.hpAfter.slice(0, 3)).toEqual([60, 20, 0]);
+      expect(rep.outcome.hpAfter.slice(0, 3)).toEqual([50, 0, 0]);
+      expect(rep.outcome.forkEvents.slice(0, 2)).toEqual(['hit', 'hit']);
       expect(rep.outcome.stars).toBe(0);
       expect(rep.outcome.vaulted).toBe(false);
       expect(rep.trophyDelta).toBeGreaterThan(0);
-      // Two slices of the pantry go before Nyx falls; the vault is untouched.
-      expect(rep.outcome.storeLoot).toBe(2 * Math.floor(1000 / 8));
+      // A hit drops the fork's slice (round 4): Nyx takes nothing; the vault is untouched.
+      expect(rep.outcome.storeLoot).toBe(0);
     }
   });
 

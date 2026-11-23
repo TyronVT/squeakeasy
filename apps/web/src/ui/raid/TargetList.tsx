@@ -4,7 +4,7 @@
 // slab: it zooms and opens its dossier. Balances stay sealed (SPEC §7.2: cipher teal handle chip),
 // so you choose on trophies and level.
 import { useState, type CSSProperties, type ReactElement } from 'react';
-import { SQUAD_HP } from '@squeakeasy/rules';
+import { budgetOf, CREW_HP, PIECE_DAMAGE, pieceCount } from '@squeakeasy/rules/v2';
 import { css } from '@/art/tokens';
 import type { PlayerState, TargetSummary } from '@/client/GameClient';
 import { BoltIcon, PadlockIcon, PlayIcon, TrophyIcon } from '@/ui/icons';
@@ -78,7 +78,7 @@ function stampFor(label: string): string | null {
 export function TargetList({ state, targets, intel, busy, onRaid }: TargetListProps): ReactElement {
   const { lo, hi } = trophyBand(state.trophies);
   const [selected, setSelected] = useState<string | null>(null);
-  const hp = SQUAD_HP[state.levels.hp] ?? SQUAD_HP[0];
+  const hp = CREW_HP;
 
   return (
     <section className={styles.select} aria-labelledby="raid-targets-title" data-testid="raid-targets">
@@ -112,7 +112,11 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
           const action = targetAction(t, state.energy, state.now);
           const stamp = stampFor(action.label);
           const titleId = `target-${t.id}`;
-          const hits = survivableHits(hp, t.trapDamage);
+          const hits = survivableHits(hp, PIECE_DAMAGE);
+          // P4 foundation: the public manifest's size stands in for the old trap level.
+          const points = budgetOf(t.manifest);
+          const pieces = pieceCount(t.manifest);
+          const tier = Math.min(3, Math.max(1, Math.ceil(points / 5)));
           const pick = () => setSelected(t.id);
           return (
             <li
@@ -158,8 +162,8 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
                   <span className={styles.bigStat}>
                     {camp ? (
                       <>
-                        <span className={styles.bigNum}>Lv {t.trapLevel + 1}</span>
-                        <span className={styles.bigCap}>camp tier</span>
+                        <span className={styles.bigNum}>{points} pts</span>
+                        <span className={styles.bigCap}>rig points</span>
                       </>
                     ) : (
                       <>
@@ -170,16 +174,16 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
                       </>
                     )}
                   </span>
-                  <span className={styles.pips} title={`Trap level ${t.trapLevel + 1}`}>
+                  <span className={styles.pips} title={`${points} rig points`}>
                     {[0, 1, 2].map((k) => (
-                      <Spike key={k} on={k <= t.trapLevel} />
+                      <Spike key={k} on={k < tier} />
                     ))}
                   </span>
                 </div>
 
                 <p className={styles.meta}>
-                  {camp ? 'Contract-run · 1 random layout' : `${t.trophies} trophies · ${plural(t.deckSize, 'rotating layout')}`} · trap level{' '}
-                  {t.trapLevel + 1}
+                  {camp ? 'Contract-run · 1 random layout' : `${t.trophies} trophies · ${plural(t.deckSize, 'rotating layout')}`} ·{' '}
+                  {plural(pieces, 'piece')}, {points} rig points
                 </p>
                 <p className={styles.goldRow}>
                   <span className={styles.goldLabel}>Gold:</span>
@@ -196,7 +200,7 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
                 <div className={styles.dossier}>
                   <div className={styles.dossierIn}>
                     <span>
-                      Traps hit for <b>{t.trapDamage}</b>
+                      Traps hit for <b>{PIECE_DAMAGE}</b>
                     </span>
                     <span>
                       Crew survives <b>{Number.isFinite(hits) ? plural(hits, 'hit') : 'every hit'}</b>

@@ -5,12 +5,12 @@
 // Wide screens pin everything to the viewport; phones and narrow windows keep a scrolling column
 // (portrait "dig down", SPEC §8.2) with a sticky command deck.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { packColumns, SQUAD_HP } from '@squeakeasy/rules';
+import { CREW_HP, packRoute, PIECE_DAMAGE } from '@squeakeasy/rules/v2';
 import { hashSeed } from '@/art/rng';
 import { resultTrack, useMusic } from '@/audio/music';
 import { css } from '@/art/tokens';
 import { getClient } from '@/client';
-import type { IntelDot, RaidStage, TargetSummary } from '@/client/GameClient';
+import { PLAIN_CREW, type IntelDot, type RaidStage, type TargetSummary } from '@/client/GameClient';
 import { fakeHandle, shortHandle } from '@/client/handles';
 import type { ReplayController } from '@/replay/ReplayController';
 import { completeRoute, EMPTY_PICKS, intelPlacements, intelWords, pickedCount, pickLane, randomRoute, type RoutePicks } from '@/scene/routePicks';
@@ -225,7 +225,8 @@ export default function RaidPage(): ReactElement {
     shake(undefined, 5);
     setView({ kind: 'running', target: t, stage: null });
     try {
-      const result = await useGame.getState().raid(t.id, route, (stage) => {
+      // P4 foundation: a plain crew until the crew picker lands.
+      const result = await useGame.getState().raid(t.id, route, PLAIN_CREW, (stage) => {
         if (!mounted.current) return;
         setView((v) => (v.kind === 'running' && v.target.id === t.id ? { ...v, stage } : v));
       });
@@ -339,12 +340,12 @@ export default function RaidPage(): ReactElement {
     );
   }
 
-  const hp = SQUAD_HP[state.levels.hp] ?? SQUAD_HP[0];
-  const dmg = target.trapDamage;
+  const hp = CREW_HP;
+  const dmg = PIECE_DAMAGE;
   const hits = survivableHits(hp, dmg);
   const camp = target.kind === 'camp';
   const sceneMode = view.kind === 'replay' ? 'replay' : view.kind === 'running' ? 'running' : 'route';
-  const routeHandle = route ? shortHandle(fakeHandle(`${packColumns(route)}#${nonce}`, 'route')) : null;
+  const routeHandle = route ? shortHandle(fakeHandle(`${packRoute(route, PLAIN_CREW)}#${nonce}`, 'route')) : null;
   const isRoute = view.kind === 'route';
 
   return frame(

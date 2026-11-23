@@ -1,8 +1,24 @@
 // SPEC §5: the one interface the UI talks to. MockGameClient now, FhevmGameClient in M8.
+// v2 since P4 (docs/PIVOT.md §3.3): layouts carry piece kinds and a public manifest, raids carry a
+// crew, outcomes carry fork events. Types come from @squeakeasy/rules/v2.
 // Pure types: no React, no Pixi.
-import type { Layout, RaidOutcome, Route, TargetKind, UpgradeKey } from '@squeakeasy/rules';
+import type {
+  Crew,
+  Element,
+  Layout,
+  Manifest,
+  PlacedKind,
+  RaidOutcome,
+  RevealKind,
+  Route,
+  TargetKind,
+  UpgradeKey,
+} from '@squeakeasy/rules/v2';
 
-export type { UpgradeKey } from '@squeakeasy/rules';
+export type { Crew, Element, Layout, Manifest, PlacedKind, RaidOutcome, Route, UpgradeKey } from '@squeakeasy/rules/v2';
+
+/** Three plain mice: always unlocked, never countered and never weak (PIVOT §2.1). */
+export const PLAIN_CREW: Crew = ['plain', 'plain', 'plain'];
 
 export type RaidStage = 'encrypting' | 'submitted' | 'computing' | 'decrypting' | 'done';
 export const RAID_STAGES: readonly RaidStage[] = ['encrypting', 'submitted', 'computing', 'decrypting', 'done'];
@@ -20,7 +36,10 @@ export interface TxReceipt {
 
 /** One of the owner's layout slots. The owner keeps a local copy of what they rigged. */
 export interface LayoutSlot {
-  lanes: Layout;
+  /** Pieces per fork and the vault lane (decrypted for the owner). */
+  layout: Layout;
+  /** The public piece counts sealed with it (what raiders see on the target card). */
+  manifest: Manifest;
   /** Sealed on chain. An unsealed slot auto-fills with a random layout when it has to defend. */
   saved: boolean;
 }
@@ -61,8 +80,14 @@ export interface PlayerState {
   league: string;
   /** Shutters (shield) end; ≤ now means down. */
   shieldUntil: GameMinutes;
-  /** Upgrade level index per track (0 = level 1). */
+  /** Upgrade level index per track (0 = level 1). v2 tracks: cap, prod, slot, kinds, crew, budget, nose. */
   levels: Record<UpgradeKey, number>;
+  /** Rig points per layout at the `budget` level (rules v2 `budgetFor`). */
+  rigBudget: number;
+  /** Pieces the editor may place at the `kinds` level (rules v2 `unlockedKinds`). */
+  unlockedKinds: PlacedKind[];
+  /** Elements the crew picker may use at the `crew` level (rules v2 `unlockedElements`). */
+  crewElements: Element[];
   /** Layout slots: `BASE_DECK`, +1 with the slot upgrade. */
   deck: LayoutSlot[];
   /** Slot that defends the next incoming raid. */
@@ -83,9 +108,11 @@ export interface TargetSummary {
   name: string;
   kind: TargetKind;
   trophies: number;
-  /** Defender trap level index (0 = level 1). */
-  trapLevel: number;
-  trapDamage: number;
+  /**
+   * Public piece counts of the layout that defends this target's next raid (PIVOT §2.3).
+   * Positions, lanes and the vault stay sealed.
+   */
+  manifest: Manifest;
   deckSize: number;
   shieldUntil: GameMinutes;
   /** Camps: raided today. */
@@ -98,12 +125,17 @@ export interface TargetSummary {
 export interface IntelDot {
   col: number;
   lane: number;
-  /** Fork: trapped. Gate: no vault there. */
+  /** Fork: a piece is there (hit, weak hit or countered). Gate: no vault there. */
   bad: boolean;
+  /** What the replay showed in that cell (rules v2 `revealedCells`). */
+  kind: RevealKind;
 }
 
 export interface RaidResult {
   route: Route;
+  /** The crew that walked it, lead order (mouse i leads forks i and i + 3). */
+  crew: Crew;
+  /** v2 outcome: hpAfter and forkEvents per fork. */
   outcome: RaidOutcome;
   handles: Record<string, string>;
   /** Where the loot landed: the pantry up to its cap, the rest spills into the vault. */
@@ -114,7 +146,12 @@ export interface RaidResult {
 export interface DefenseReport {
   attacker: string;
   route: Route;
+  /** The attacker's crew (the defender may decrypt it, PIVOT §2.4). */
+  crew: Crew;
+  /** The layout that defended (auto-filled if the slot was never sealed). */
   layout: Layout;
+  /** Its public manifest. */
+  manifest: Manifest;
   slot: number;
   autoFilled: boolean;
   outcome: RaidOutcome;
@@ -137,10 +174,15 @@ export interface ChainLogEntry {
 export interface GameClient {
   /** Balances shown decrypted for the owner. */
   getState(): Promise<PlayerState>;
-  sealLayout(slot: number, layout: Layout): Promise<TxReceipt>;
+  /**
+   * Seal a layout with its public manifest. Fails (ok: false) on a locked piece or an over-budget
+   * manifest. A layout that does not match its manifest is accepted but defends nothing (PIVOT §2.3).
+   */
+  sealLayout(slot: number, layout: Layout, manifest: Manifest): Promise<TxReceipt>;
   bank(dir: 'toVault' | 'toStore', amount: number): Promise<TxReceipt>;
   listTargets(): Promise<TargetSummary[]>;
-  raid(targetId: string, route: Route, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
+  /** Throws with a player-facing message (energy, shutters, a locked crew element, a revert). */
+  raid(targetId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
   startUpgrade(key: UpgradeKey): Promise<TxReceipt>;
   getLog(): Promise<ChainLogEntry[]>;
 

@@ -4,13 +4,14 @@
 // your own burrow (EditBoard: rig, seal, raider's eye), then the defense replay. One Application
 // for the whole tutorial, so the art kit bakes once. Mount through `TutorialStageLazy`.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
-import { GATE, type Lane, type Layout } from '@squeakeasy/rules';
+import { GATE, type Lane } from '@squeakeasy/rules/v2';
 import type { DefenseReport, RaidResult } from '@/client/GameClient';
 import { trapTypeFor, type TrapType } from '@/art/Trap';
 import { replayAudio } from '@/audio/music';
 import { compileReplay } from '@/replay/compile';
 import type { ReplayController } from '@/replay/ReplayController';
 import type { ReplayStage } from '@/replay/stage';
+import { defenderReplayInput, raiderReplayInput } from '@/replay/inputs';
 import type { ReplayInput } from '@/replay/types';
 import { EditBoard } from '@/scene/editBoard';
 import { cellRect } from '@/scene/layout';
@@ -26,7 +27,6 @@ import styles from './tutorial.module.css';
 
 const OWNER = 'you';
 const OWN_TRAPS: TrapType[] = Array.from({ length: GATE }, (_, j) => trapTypeFor(OWNER, j));
-const NYX_TRAPS: TrapType[] = Array.from({ length: GATE }, (_, j) => trapTypeFor(RIVAL.id, j));
 
 export interface TutorialStageProps {
   view: StageView;
@@ -54,26 +54,11 @@ type Owner =
   | { kind: 'replay'; ctl: ReplayController; stage: ReplayStage };
 
 function raiderInput(r: RaidResult): ReplayInput {
-  return {
-    perspective: 'raider',
-    route: r.route,
-    outcome: r.outcome,
-    attackerName: 'you',
-    defenderName: RIVAL.name,
-    trapTypes: NYX_TRAPS,
-  };
+  return raiderReplayInput(r, { id: RIVAL.id, name: RIVAL.name });
 }
 
 function defenderInput(r: DefenseReport): ReplayInput {
-  return {
-    perspective: 'defender',
-    layout: r.layout as Layout,
-    route: r.route,
-    outcome: r.outcome,
-    attackerName: r.attacker,
-    defenderName: 'you',
-    trapTypes: OWN_TRAPS,
-  };
+  return defenderReplayInput(r, { id: OWNER, name: 'you' });
 }
 
 export default function TutorialStage(props: TutorialStageProps): ReactElement {
