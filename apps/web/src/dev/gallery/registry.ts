@@ -8,7 +8,8 @@ import { tilesEntries, tilesSilhouetteUnits } from '@/art/gallery/tiles';
 import { replayEntries, replaySilhouetteUnits } from '@/art/gallery/replay';
 import { fogEntries, fogSilhouetteUnits } from '@/art/gallery/fog';
 import { juiceEntries, juiceSilhouetteUnits } from '@/art/gallery/juice';
-import type { GalleryEntry, SilhouetteUnit } from './types';
+import { v2GalleryPacks } from '@/art/v2/gallery';
+import type { DomGalleryEntry, GalleryEntry, SilhouetteUnit } from './types';
 
 export const galleryEntries: GalleryEntry[] = [
   ...mouseEntries,
@@ -21,6 +22,8 @@ export const galleryEntries: GalleryEntry[] = [
   ...replayEntries,
   ...fogEntries,
   ...juiceEntries,
+  // P3 asset packs A–F (docs/PIVOT.md §4), one module each.
+  ...v2GalleryPacks.flatMap((p) => p.entries),
 ];
 
 export const silhouetteUnits: SilhouetteUnit[] = [
@@ -34,11 +37,15 @@ export const silhouetteUnits: SilhouetteUnit[] = [
   ...replaySilhouetteUnits,
   ...fogSilhouetteUnits,
   ...juiceSilhouetteUnits,
+  ...v2GalleryPacks.flatMap((p) => p.silhouetteUnits),
 ];
 
+/** DOM cards (UI kit, audio), rendered after the Pixi sections. */
+export const domGalleryEntries: DomGalleryEntry[] = v2GalleryPacks.flatMap((p) => p.domEntries);
+
 /** Sections in first-seen order. */
-export function sections(entries: readonly GalleryEntry[]): { name: string; entries: GalleryEntry[] }[] {
-  const map = new Map<string, GalleryEntry[]>();
+export function sections<E extends { section: string }>(entries: readonly E[]): { name: string; entries: E[] }[] {
+  const map = new Map<string, E[]>();
   for (const e of entries) {
     const list = map.get(e.section) ?? [];
     list.push(e);

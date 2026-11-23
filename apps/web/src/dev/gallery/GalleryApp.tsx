@@ -6,7 +6,7 @@ import { ArtKit } from '@/art/ArtKit';
 import { allParts } from '@/art/parts';
 import { UNIT } from '@/art/tokens';
 import { ICONS } from '@/ui/icons';
-import { galleryEntries, sections, silhouetteUnits } from './registry';
+import { domGalleryEntries, galleryEntries, sections, silhouetteUnits } from './registry';
 import { CHECK_PX, MIN_DIFF, checkSilhouettes, silhouetteFilter, type SilhouetteResult } from './silhouette';
 import type { GalleryAction, GalleryItem, GallerySettings } from './types';
 
@@ -55,6 +55,7 @@ export default function GalleryApp() {
   const [fps, setFps] = useState(0);
 
   const grouped = useMemo(() => sections(galleryEntries), []);
+  const domGrouped = useMemo(() => sections(domGalleryEntries), []);
   const silIds = useMemo(() => silhouetteUnits.map((u) => `sil-${u.id}`), []);
 
   const slotRef = useCallback(
@@ -316,6 +317,31 @@ export default function GalleryApp() {
                 {(actions[e.id]?.length ?? 0) > 0 && (
                   <div className="gallery-actions">
                     {actions[e.id]!.map((a) => (
+                      <button key={a.label} type="button" onClick={() => a.run()}>
+                        ▶ {a.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </figure>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      {domGrouped.map((s) => (
+        <section key={s.name} className="gallery-section" data-section={s.name}>
+          <h2>{s.name}</h2>
+          <div className="gallery-grid">
+            {s.entries.map((e) => (
+              <figure key={e.id} className="gallery-card" data-entry={e.id}>
+                <div className="gallery-slot dom" style={{ width: e.width ?? DEFAULT_W, height: e.height ?? DEFAULT_H }}>
+                  {e.render()}
+                </div>
+                <figcaption>{e.label}</figcaption>
+                {(e.actions?.length ?? 0) > 0 && (
+                  <div className="gallery-actions">
+                    {e.actions!.map((a) => (
                       <button key={a.label} type="button" onClick={() => a.run()}>
                         ▶ {a.label}
                       </button>

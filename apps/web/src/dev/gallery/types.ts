@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Container, Ticker } from 'pixi.js';
 import type { ArtKit } from '@/art/ArtKit';
 
@@ -43,4 +44,20 @@ export interface SilhouetteUnit {
   id: string;
   label: string;
   create(kit: ArtKit): Container;
+}
+
+/**
+ * A DOM gallery card (UI kit, audio): React content, no Pixi. Rendered in its own section after
+ * the Pixi sections. `actions` get the same "▶ label" buttons the Pixi cards have.
+ */
+export interface DomGalleryEntry {
+  /** Unique, kebab-case, across Pixi and DOM entries. */
+  id: string;
+  section: string;
+  label: string;
+  /** Card content size in CSS px (default 160 x 140). */
+  width?: number;
+  height?: number;
+  render(): ReactNode;
+  actions?: GalleryAction[];
 }
