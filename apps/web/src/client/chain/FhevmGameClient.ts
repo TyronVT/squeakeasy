@@ -62,7 +62,7 @@ import {
   type WalletKind,
 } from '../GameClient';
 import { shortHandle } from '../handles';
-import { chainConfig, CLEARTEXT_GATEWAY, DEV_ACCOUNTS, type ChainConfig } from './config';
+import { chainConfig, CLEARTEXT_GATEWAY, DEV_ACCOUNTS, SEPOLIA_KEY_CONTRACTS, type ChainConfig } from './config';
 
 type Address = `0x${string}`;
 type PlayerView = Awaited<ReturnType<FhevmGameClient['readPlayer']>>;
@@ -286,7 +286,7 @@ export class FhevmGameClient implements GameClient {
     }
     const { web } = await import('@zama-fhe/sdk/web');
     const relayerUrl = new URL(this.cfg.relayerUrl, window.location.origin).href;
-    const remote = { ...chains.sepolia, network: this.cfg.rpcUrl, relayerUrl };
+    const remote = { ...chains.sepolia, ...SEPOLIA_KEY_CONTRACTS, network: this.cfg.rpcUrl, relayerUrl };
     return new ZamaSDK(
       createConfig({
         chains: [remote],

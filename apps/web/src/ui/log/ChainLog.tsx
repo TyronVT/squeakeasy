@@ -4,10 +4,10 @@
 // newest first) so screen readers get the column headers; rows slide in as they land.
 import { useState, type CSSProperties, type ReactElement } from 'react';
 import { clockLabel, type ChainLogEntry } from '@/client';
-import { LOG_LEDE } from '@/copy';
+import { LOG_INFO, LOG_LEDE } from '@/copy';
 import { useGame, useGameReady } from '@/store/useGame';
 import { HandleText, LockGlyph } from '@/ui/common';
-import { LoadingMice, useFeedback } from '@/ui/kit';
+import { InfoTip, LoadingMice, useFeedback } from '@/ui/kit';
 import { MenuRibbon, MenuShade } from '@/ui/upgrades/MenuChrome';
 import { callKind, type CallKind } from './callKind';
 import styles from './log.module.css';
@@ -75,7 +75,10 @@ export function ChainLog(): ReactElement {
     <div className={styles.view}>
       <MenuShade />
       <MenuRibbon title="Ledger">
-        <p>{LOG_LEDE}</p>
+        <p>
+          {LOG_LEDE}
+          <InfoTip label="Reading the ledger">{LOG_INFO}</InfoTip>
+        </p>
         <p className={styles.legend}>
           <span className={styles.legendChip}>
             <LockGlyph /> 0x…

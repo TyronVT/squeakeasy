@@ -45,7 +45,7 @@ export function binary16(packed: number): string {
 
 /**
  * A deterministic stand-in for the ciphertext handle the chain returns (32 bytes, hex). Fake:
- * the real handle comes from the FHE coprocessor in M8. Same value (and kind), same handle.
+ * the real handle comes from the FHE coprocessor in M8. The same value and kind always give the same handle.
  * `kind` namespaces values of different meaning ("store", "route", "loot"…).
  */
 export function fakeHandle(value: number | string, kind = ''): string {

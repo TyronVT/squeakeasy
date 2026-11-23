@@ -172,7 +172,11 @@ test.describe('/raid', () => {
     await cell(page, 6, 3).click();
     await expect(cell(page, 6, 3)).toHaveAttribute('aria-label', 'Back door, lane 4: your pick');
     await expect(launch).toBeEnabled();
+    // The route handle lives behind the panel's [i]: tap it open, then close it.
+    await page.getByRole('button', { name: 'Info: Your route on chain' }).click();
+    await expect(page.getByTestId('route-handle')).toBeVisible();
     await expect(page.getByTestId('route-handle')).toHaveText(/^0x[0-9a-f]{4}…[0-9a-f]{2}$/);
+    await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
     await page.screenshot({ path: shot('M5-raid-route') });
 
@@ -182,7 +186,10 @@ test.describe('/raid', () => {
     const stepper = page.getByTestId('raid-stepper');
     await expect(stepper).toBeVisible();
     await expect(page.getByTestId('raid-status')).toHaveAttribute('aria-live', 'polite');
-    await expect(stepper).toContainText('≈4.5M');
+    // The FHE cost note sits behind the stepper's [i].
+    await stepper.getByRole('button', { name: 'Info: What the chain is doing' }).click();
+    await expect(stepper.getByRole('note')).toContainText('4.5M of the 20M HCU cap');
+    await page.keyboard.press('Escape');
     await expect(stepper.locator('[data-stage="submitted"]')).toHaveAttribute('aria-current', 'step', { timeout: 10_000 });
     await page.screenshot({ path: shot('M5-raid-stages') });
 
@@ -208,7 +215,7 @@ test.describe('/raid', () => {
     await expect(result).toContainText(/from the pantry/);
     await expect(result).toContainText(/from the vault/);
     await expect(result).toContainText(/troph/);
-    await expect(result).toContainText('Public on chain: who raided whom, when, and the stars. Everything else stayed encrypted.');
+    await expect(result).toContainText('Everyone can see that you raided and how many stars you got.');
     await expect(result.getByRole('link', { name: 'Spend on upgrades' })).toHaveAttribute('href', '/upgrades');
     await page.waitForTimeout(400);
     await page.screenshot({ path: shot('M5-raid-result') });

@@ -15,32 +15,6 @@
 .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
 .cardTitle { margin: 8px 0 2px; font: 400 1.5rem/1.1 var(--font-display), var(--font-heading), system-ui, sans-serif; }
 
-.seq {
-  list-style: none;
-  padding: 16px 0 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 22px 14px;
-}
-.seqCard { position: relative; display: grid; gap: 8px; align-content: start; justify-items: start; padding-top: 24px; }
-.seqCard b { font: 600 1.05rem/1.25 var(--font-heading), system-ui, sans-serif; }
-.seqNum {
-  position: absolute;
-  top: -16px;
-  left: 14px;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 3px solid var(--outline);
-  border-radius: 50%;
-  background: var(--ui-ink);
-  color: var(--ui-paper);
-  font: 400 1.05rem var(--font-display), var(--font-heading), sans-serif;
-  box-shadow: 0 3px 0 var(--outline);
-}
-
 .fhe { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px; }
 .fheTitle { font: 600 1.1rem var(--font-heading), system-ui, sans-serif; }
 

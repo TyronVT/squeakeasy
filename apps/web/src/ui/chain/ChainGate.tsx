@@ -11,6 +11,7 @@ import { PlayIcon } from '@/ui/icons';
 import { MascotMark } from '@/ui/Wordmark';
 import { trapTab, tabbables } from '@/ui/kit/focusTrap';
 import { HudButton } from '@/ui/kit/HudButton';
+import { InfoTip } from '@/ui/kit/InfoTip';
 import { LoadingMice } from '@/ui/kit/LoadingMice';
 import { WalletIcon } from './WalletIcon';
 import { BURROW_NAME_MAX, checkBurrowName, nameBytes, shortAddress } from './format';
@@ -192,7 +193,14 @@ export function GateView({ session, busy, actions }: ViewProps): ReactElement {
         return {
           kicker: 'Squeakeasy',
           title: 'Connect a wallet to dig in',
-          lede: `Your burrow lives on ${chainName}. Gold and layouts are sealed there with encryption, so only your wallet can open them.`,
+          lede: (
+            <>
+              Your burrow lives on {chainName}, and your wallet is the key to it.
+              <InfoTip label="Why a wallet">
+                Gold and layouts are stored encrypted on {chainName}, and only your wallet can decrypt them.
+              </InfoTip>
+            </>
+          ),
           art: <Art />,
           body: (
             <div className={styles.actions}>
