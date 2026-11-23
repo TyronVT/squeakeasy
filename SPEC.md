@@ -399,6 +399,8 @@ When `prefers-reduced-motion: reduce` or the in-app toggle is on: no shake, no z
 ## 10. Audio (`audio/sfx.ts`)
 ~14 short CC0 sounds (Kenney audio packs or generated with jsfxr), stored as `.ogg` with an `.mp3` fallback, listed in `public/sfx/CREDITS.md` with source and licence: `step`, `hmm`, `trapClick`, `snap`, `poof`, `eep`, `bonk`, `coin`, `padlockPop`, `fogWhoosh`, `lockRattle`, `drumRoll`, `fanfare`, `sadSting`, `uiClick`. One master volume + mute in settings (default volume 0.6; respect mute across sessions). Never autoplay before the first user gesture.
 
+**Music (`audio/music.ts`).** Six owner-supplied tracks in `public/music` (`<name>.webm` Opus + `<name>.m4a` AAC, gain-matched to -18 LUFS by `scripts/music/encode.sh`), streamed through howler html5. Base track per route: home and log `main_menu`, burrow and upgrades `burrow_workshop`, raid and tutorial `casing_the_joint`. Screens override it while mounted: replays `raid_chase`, then a one-shot `victory_fanfare` (raider ≥ 1 star, or the defender's vault held) or `empty_chamber`, after which the base track returns. Changes crossfade; music sits at half the master volume, ducks to 40% under the gate drum roll, follows master mute, has its own on/off switch in settings, and pauses while the tab is hidden.
+
 ---
 
 ## 11. Accessibility and performance

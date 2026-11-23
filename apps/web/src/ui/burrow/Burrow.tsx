@@ -7,6 +7,7 @@ import { COLUMNS, LANES, RERIG_FEE, packColumns, type Lane, type Layout } from '
 import { durationLabel, type DefenseReport } from '@/client';
 import { fakeHandle, shortHandle } from '@/client/handles';
 import { trapTypeFor, type TrapType } from '@/art/Trap';
+import { replayAudio, resultTrack, useMusic } from '@/audio/music';
 import { sfx } from '@/audio/sfx';
 import { compileReplay } from '@/replay/compile';
 import type { ReplayController } from '@/replay/ReplayController';
@@ -264,7 +265,7 @@ export default function Burrow(): ReactElement {
       const input = replayInput(replayReport);
       const stage = createReplayStage(scene);
       stage.setup(input);
-      const ctl = compileReplay(input, stage, { reducedMotion: reducedRef.current, audio: (name, cue) => sfx.play(name, cue) });
+      const ctl = compileReplay(input, stage, { reducedMotion: reducedRef.current, audio: replayAudio });
       entry = { report: replayReport, ctl, stage };
     } catch (err) {
       console.error('Squeakeasy: replay failed to compile', err);
@@ -484,6 +485,8 @@ export default function Burrow(): ReactElement {
   const replaying = view === 'replay';
   // Portrait editor: the stage is as tall as the whole burrow at full size (SPEC §8.2 "dig down").
   const portraitH = usePortraitStageHeight(stageRef, !replaying);
+  // The defense replay chases; at the end, the defender won if the vault held.
+  useMusic(!replaying || !replayReport ? null : replayDone ? resultTrack(!replayReport.outcome.vaulted) : 'chase');
   // Focus follows the action when the button that started it disables itself: "Watch the replay" →
   // the replay stage (Space pauses there); "Encrypt & seal" → the packed-bits panel.
   useRescueFocus(stageRef, replaying);
