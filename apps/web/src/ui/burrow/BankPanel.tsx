@@ -4,7 +4,7 @@ import type { PlayerState } from '@/client';
 import { useGame } from '@/store/useGame';
 import { Handle, VaultIcon, goldNum, refocusAfter } from '@/ui/common';
 import { CoinIcon } from '@/ui/icons';
-import { HudButton, HudPanel, useCountUp } from '@/ui/kit';
+import { HudButton, HudPanel, InfoTip, useCountUp } from '@/ui/kit';
 import styles from './burrow.module.css';
 
 export interface BankPanelProps {
@@ -112,7 +112,10 @@ export function BankPanel({ state, observer, busy, enter = 0 }: BankPanelProps):
         </HudButton>
       </div>
       <p className={styles.fine}>
-        The amount is encrypted. <code>FHE.select</code> clamps it to your balance, so the transaction never reverts on a secret.
+        Nobody can see how much you move. If you ask for more than you have, it moves what you have.
+        <InfoTip label="Sealed amounts">
+          The amount is encrypted. <code>FHE.min</code> clamps it to your balance, so the transaction never reverts on a secret.
+        </InfoTip>
       </p>
     </HudPanel>
   );

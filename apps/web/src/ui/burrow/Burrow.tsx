@@ -18,7 +18,7 @@ import { createReplayStage } from '@/scene/replayStage';
 import type { TunnelScene } from '@/scene/TunnelScene';
 import { selectReducedMotion, useGame, useGameReady } from '@/store/useGame';
 import { InfoIcon, PadlockIcon } from '@/ui/icons';
-import { HudButton, HudPanel, HudTile, IconButton, LoadingMice, shake } from '@/ui/kit';
+import { HudButton, HudPanel, HudTile, IconButton, InfoTip, LoadingMice, shake } from '@/ui/kit';
 import { ReplayControls } from '@/ui/replay/ReplayControls';
 import { ReplayLog } from '@/ui/replay/ReplayLog';
 import { CellGrid } from '@/ui/scene/CellGrid';
@@ -506,9 +506,9 @@ export default function Burrow(): ReactElement {
     return () => window.removeEventListener('keydown', onKey);
   }, [sheetOpen, briefOpen]);
 
-  const heading = observer ? 'What the chain sees' : sealedLook ? 'Sealed as euint16' : 'Your layout, packed';
+  const heading = observer ? 'What rivals see' : sealedLook ? 'Burrow sealed' : 'Your layout';
   const emptyText =
-    status === 'sealing' ? 'sealing…' : observer && !saved ? 'nothing on chain yet' : saved ? 'changes not sealed' : 'not sealed yet';
+    status === 'sealing' ? 'sealing…' : observer && !saved ? 'nothing sealed yet' : saved ? 'changes not sealed' : 'not sealed yet';
 
   const brief =
     'Six forks and the back door, four lanes each. Tap a cell to place that fork’s trap, or hide the vault behind one back door. Raiders meet your layouts in rotation, so what they learn goes stale.';
@@ -524,7 +524,7 @@ export default function Burrow(): ReactElement {
 
   const sealLoading = status === 'sealing' ? 'Sealing…' : status === 'committing' ? 'Sending…' : false;
   const sealSub =
-    fee && dirty ? `Re-rig · ${RERIG_FEE} gold` : sealedLook ? 'Locked as euint16' : observer ? 'Observer view' : 'Lock it on chain';
+    fee && dirty ? `Re-rig · ${RERIG_FEE} gold` : sealedLook ? 'Traps hidden' : observer ? 'Observer view' : 'Hide your traps';
 
   return (
     <div
@@ -631,8 +631,11 @@ export default function Burrow(): ReactElement {
           ) : null}
           {!replaying && observer ? (
             <p className={styles.sealNote}>
-              <PadlockIcon size={18} /> Observer view: the chain sees only {storedHandle || 'nothing yet'}. Nobody can read it, not even
-              us.
+              <PadlockIcon size={18} /> Observer view: this is all a rival can see of your burrow.
+              <InfoTip label="What the chain stores">
+                The chain stores only the encrypted handle {storedHandle ? <code>{storedHandle}</code> : '(nothing yet)'}. Only your
+                wallet can decrypt it.
+              </InfoTip>
             </p>
           ) : null}
           {replaying ? <span className={styles.cut} aria-hidden /> : null}
@@ -664,7 +667,7 @@ export default function Burrow(): ReactElement {
           <HudTile
             variant="play"
             size="md"
-            label="Encrypt & seal"
+            label="Seal burrow"
             sub={sealSub}
             icon={<PadlockIcon size={40} />}
             art={<PadlockIcon size={180} />}
@@ -710,21 +713,23 @@ export default function Burrow(): ReactElement {
               packed={packed}
               handle={chipHandle}
               heading={heading}
-              description={
+              description="Seal a layout and rivals can't see where your traps are. Your layouts take turns defending."
+              info={
                 <>
-                  Seven 2-bit lane choices pack into one <code>euint16</code>. Every value is a valid layout, so the contract needs no
-                  validation.
+                  Your seven lane picks pack into one 16-bit number, 2 bits per fork, and are encrypted on your device as a{' '}
+                  <code>euint16</code>. Every value is a valid layout, so the contract needs no validation. The seal is the
+                  encrypted handle the chain stores.
                 </>
               }
               observer={observer}
               chip={observer && !saved ? { phase: 'none' } : shownChip}
               onChipLanded={() => setChip((c) => (c.phase === 'flying' ? { phase: 'landed' } : c))}
               emptyText={emptyText}
-              note={sealedLook ? 'Only you can read this; the chain stores the handle.' : null}
+              note={sealedLook ? 'Only you can read this.' : null}
               observerNote={
                 saved
-                  ? 'The packed value is encrypted. Observers see only the handle.'
-                  : 'This slot is empty on chain: it auto-fills when it defends.'
+                  ? 'Rivals see only the seal, never your traps.'
+                  : 'This slot is empty, so a random layout defends it.'
               }
               reducedMotion={reducedMotion}
               className={styles.packed}

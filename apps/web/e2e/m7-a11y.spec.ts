@@ -148,7 +148,7 @@ async function walkAll(page: Page, found: Found[], phone: boolean): Promise<void
   await toastGone(page);
   await audit(page, 'burrow sealed', found);
   await page.evaluate(() => window.__squeakeasyBurrow!.setObserver(true));
-  await expect(page.getByRole('heading', { name: 'What the chain sees' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What rivals see' })).toBeVisible();
   // Teal handle chips in the HUD, the bank card and the seal panel.
   await audit(page, 'burrow observer', found);
   await page.evaluate(() => window.__squeakeasyBurrow!.setObserver(false));

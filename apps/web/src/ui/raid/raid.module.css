@@ -530,17 +530,6 @@
   background: color-mix(in srgb, var(--cipher) 34%, #fff);
 }
 .handle code { font: 700 0.9rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.02em; }
-.handleBig {
-  padding: 6px 16px 6px 8px;
-  box-shadow: 0 0 0 3px var(--shadow-ink), 0 0 22px rgba(67, 214, 197, 0.55);
-  animation: seal-pop 620ms var(--ease-spring) backwards;
-}
-.handleBig code { font-size: 1.1rem; }
-@keyframes seal-pop {
-  0% { transform: scale(0.4) rotate(-6deg); opacity: 0; box-shadow: 0 0 0 3px var(--shadow-ink), 0 0 0 0 rgba(67, 214, 197, 0.9); }
-  60% { transform: scale(1.12) rotate(1deg); opacity: 1; }
-  100% { transform: none; }
-}
 
 /* ---------- the stage ---------- */
 .stage {

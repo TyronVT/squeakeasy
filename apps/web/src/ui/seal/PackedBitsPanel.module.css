@@ -55,6 +55,7 @@
 :root[data-power='low'] .panel { backdrop-filter: none; -webkit-backdrop-filter: none; }
 
 .panelHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin-bottom: 10px; }
+.titleRow { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .panelTitle {
   margin: 0;
   font: 400 clamp(1.3rem, 2vw, 1.6rem) / 1.05 var(--font-display), var(--font-heading), system-ui, sans-serif;

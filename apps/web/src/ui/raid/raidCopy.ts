@@ -29,12 +29,15 @@ export function survivableHits(hp: number, dmg: number): number {
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** The 4 steps of a raid transaction (prototype `vRaid` enc stage). */
-export const RAID_STEPS: readonly { stage: Exclude<RaidStage, 'done'>; title: string; detail: string }[] = [
-  { stage: 'encrypting', title: 'Encrypt route on device', detail: 'euint16 + input proof' },
-  { stage: 'submitted', title: 'Send raid() to Sepolia', detail: 'plaintext checks: energy, shutters, trophy band' },
-  { stage: 'computing', title: 'Coprocessor fights the hidden layout', detail: '6 forks + the back door on ciphertext, constant cost' },
-  { stage: 'decrypting', title: 'Decrypt your replay', detail: 'outcome ACL-granted to you and the defender' },
+/**
+ * The 4 steps of a raid transaction (prototype `vRaid` enc stage). `title`/`detail` are on screen in
+ * game terms; `tech` is what the chain is doing, shown in the stepper's [i].
+ */
+export const RAID_STEPS: readonly { stage: Exclude<RaidStage, 'done'>; title: string; detail: string; tech: string }[] = [
+  { stage: 'encrypting', title: 'Seal your orders', detail: 'only your crew knows the route', tech: 'Your route is encrypted on your device as a euint16 with an input proof.' },
+  { stage: 'submitted', title: 'Crew sets off', detail: 'checking energy and shutters', tech: 'raid() is sent to the chain and checks energy, shutters and trophy band in plaintext.' },
+  { stage: 'computing', title: 'Into the dark', detail: 'six forks and the back door', tech: 'The FHE coprocessor fights your encrypted route against the hidden layout, at the same cost whatever happens.' },
+  { stage: 'decrypting', title: 'Crew reports back', detail: 'only you and the defender see it', tech: 'The outcome is decrypted for you; the ACL grants it to you and the defender only.' },
 ];
 
 /** Index of the step in progress (RAID_STEPS.length once done), from the latest stage. */

@@ -116,10 +116,16 @@ test('home: hero, loop ring with the phase highlighted, keyboard links', async (
   // The explainer lives in the "How it works" menu sheet (docs/ui-revision.md: menus are overlays).
   await page.getByTestId('home-how').click();
   const how = page.getByRole('dialog', { name: 'How it works' });
-  await how.getByRole('tab', { name: 'One raid = one tx' }).click();
-  await expect(how.getByRole('heading', { name: 'One raid is one transaction' })).toBeVisible();
-  await how.getByRole('tab', { name: 'Why FHE' }).click();
-  await expect(how.getByRole('heading', { name: 'Why only FHE' })).toBeVisible();
+  await how.getByRole('tab', { name: 'Why you’re safe' }).click();
+  await expect(how.getByRole('heading', { name: /^Why your burrow is safe/ })).toBeVisible();
+  // The FHE detail sits behind [i] buttons: hover shows it, Escape closes it before the sheet.
+  const raidInfo = how.getByRole('button', { name: 'Info: What happens in a raid' });
+  await raidInfo.hover();
+  await expect(how.getByRole('note').filter({ hasText: 'euint16' })).toBeVisible();
+  await raidInfo.click();
+  await page.keyboard.press('Escape');
+  await expect(how.getByRole('note').filter({ hasText: 'euint16' })).toBeHidden();
+  await expect(how).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(how).toBeHidden();
   const rig = page.getByRole('link', { name: /^Rig burrow.*step 1 of 6, you are here/ });
@@ -145,7 +151,7 @@ test('chain log lists calls with teal handle chips', async ({ page }) => {
   await expect(page.getByTestId('builder')).toContainText('Building');
   await page.getByRole('button', { name: 'Sleep 8h' }).click();
   await expect(page.getByTestId('raid-notice')).toBeVisible();
-  // The top bar's quick nav ("Main"); the menu tabs carry a second "Chain log" link.
+  // The top bar's quick nav ("Main") is the only way between menus (no tab row on the panel).
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Chain log' }).click();
   await expect(page).toHaveURL(/\/log$/);
   await expect(page).toHaveTitle('Squeakeasy · Chain log');

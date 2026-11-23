@@ -209,7 +209,7 @@ Each alternative fails at least one:
 - **MPC** requires online parties.
 - A **trusted server** works, which is how Clash of Clans does it, but then the operator sees every base.
 
-The encrypted balances add a second FHE effect the strategy research highlighted: they remove the "scout for the fattest loot" meta that makes farming in Clash of Clans deterministic. Raiders commit under uncertainty.
+The encrypted balances add a second FHE effect the strategy research highlighted: they remove the "scout for the fattest loot" meta that makes farming in Clash of Clans deterministic. Raiders see a target's trophies and level but not its gold, so they pick targets without knowing the payout.
 
 ### Contract sketch and HCU budget
 

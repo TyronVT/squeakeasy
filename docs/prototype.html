@@ -272,7 +272,7 @@ function vLoop(){return `
   ['pub','Public','Stars decrypted','feeds the trophy ledger; nothing else is revealed']
  ].map(([c,b,t,d])=>`<div class="card"><span class="badge ${c}">${b}</span><b>${t}</b><span class="mut">${d}</span></div>`).join('')}</div>
  <h2>Why only FHE</h2><p class="lede">A trap layout has to be all four at once. Commit-reveal breaks reuse, ZK needs the defender online to prove each hit, VRF can't hold a layout someone chose, and a game server sees every base.</p>
- <div class="fhe">${[['Fixed before the raid','No moving traps after seeing the route'],['Hidden from everyone','Raiders, operator and chain observers'],['Reused across raids','The same base faces many attackers'],['Checked while you sleep','No defender online, no live prover']].map(([a,b])=>`<div class="card"><b>${a}</b><p class="mut">${b}</p></div>`).join('')}</div>`}
+ <div class="fhe">${[['Fixed before the raid','No moving traps after seeing the route'],['Hidden from everyone','Raiders, operator and chain observers'],['Reused across raids','The same base faces many attackers'],['Checked while you sleep','The chain resolves raids without you online']].map(([a,b])=>`<div class="card"><b>${a}</b><p class="mut">${b}</p></div>`).join('')}</div>`}
 
 function encCard(){const p=pack(S.edit),b=p.toString(2).padStart(14,'0');
  const chips=[6,5,4,3,2,1,0].map(j=>`<span class="bit"><i>${j===6?'G':'F'+(j+1)}</i>${b.slice(12-2*j,14-2*j)}</span>`).join('');
@@ -334,7 +334,7 @@ function vRaid(){const r=S.raid;if(!r)return targetList();const t=r.t,hp=SQUAD_H
  <ul class="feed">${feed.map(([c,t])=>`<li class="${c}">${t}</li>`).join('')}</ul></section><aside class="stackc">${side}</aside></div>`}
 
 function vUp(){const b=S.builder,gold=S.store+S.vault;
- return `<h2>Upgrades</h2><p class="lede">One builder and real timers. Costs come out of your encrypted balance; the contract publicly decrypts a single "paid" bit, never the balance itself.</p>
+ return `<h2>Upgrades</h2><p class="lede">Your builder works on one upgrade at a time, and each takes game time. Costs come out of your encrypted balance; the contract publicly decrypts a single "paid" bit, never the balance itself.</p>
  ${b?`<div class="card" style="margin-bottom:14px"><b>Building: ${UP.find(u=>u.k===b.k).name}</b><div class="meter"><i style="width:${(S.t-b.start)/(b.done-b.start)*100}%"></i></div><p class="mut">${dur(b.done-S.t)} left. Use +1 hour or Sleep to fast-forward.</p></div>`:''}
  <div class="tg">${UP.map(u=>{const l=S.lv[u.k],mx=l>=u.max,c=mx?0:u.cost(l);return `<div class="card"><div class="tt"><b>${u.name}</b><span class="badge">Level ${l+1}</span></div>
  <p>${mx?'Maxed out':u.eff(l)}</p><p class="mut">${mx?'&nbsp;':`${num(c)} gold · ${dur(u.time(l))}`}</p>

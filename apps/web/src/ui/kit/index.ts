@@ -3,6 +3,7 @@
 export { HudTile, type HudTileProps, type TileVariant, type TileSize } from './HudTile';
 export { HudButton, type HudButtonProps, type ButtonVariant } from './HudButton';
 export { IconButton, type IconButtonProps } from './IconButton';
+export { InfoTip, type InfoTipProps } from './InfoTip';
 export { HudPanel, type HudPanelProps } from './HudPanel';
 export { ResourcePill, type ResourcePillProps } from './ResourcePill';
 export { Badge, type BadgeProps } from './Badge';

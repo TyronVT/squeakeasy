@@ -16,7 +16,7 @@ import { completeRoute, EMPTY_PICKS, intelPlacements, intelWords, pickedCount, p
 import { selectReducedMotion, useGame, useGameReady } from '@/store/useGame';
 import { focusLost, useRescueFocus } from '@/ui/common/useRescueFocus';
 import { ArrowBackIcon, PadlockIcon, PlayIcon } from '@/ui/icons';
-import { HudButton, HudPanel, HudTile, LoadingMice, ScreenFrame, shake } from '@/ui/kit';
+import { HudButton, HudPanel, HudTile, InfoTip, LoadingMice, ScreenFrame, shake } from '@/ui/kit';
 import { ReplayControls } from '@/ui/replay/ReplayControls';
 import { ReplayLog } from '@/ui/replay/ReplayLog';
 import { ResultCard } from '@/ui/replay/ResultCard';
@@ -123,14 +123,17 @@ function PickMeter({ picks }: { picks: RoutePicks }): ReactElement {
 
 function RouteSent({ handle }: { handle: string | null }): ReactElement {
   return (
-    <HudPanel title="Your route as sent" titleAs="h2" accent="cipher" enter={2} className={styles.sentPanel}>
-      <p className={styles.small}>Encrypted on your device before it leaves.</p>
+    <HudPanel title="Sealed orders" titleAs="h2" accent="cipher" enter={2} className={styles.sentPanel}>
       {handle ? (
-        <p className={styles.goldRow}>
-          <span key={handle} className={`${styles.handle} ${styles.handleBig}`} data-testid="route-handle">
-            <PadlockIcon size={20} />
-            <code>{handle}</code>
-          </span>
+        <p className={styles.small}>
+          Your route is sealed before the crew sets off. Only you and the defender get to see it afterward.
+          <InfoTip label="Your route on chain">
+            The route is encrypted on your device. The chain only ever sees this handle:{' '}
+            <span key={handle} className={styles.handle} data-testid="route-handle">
+              <PadlockIcon size={16} />
+              <code>{handle}</code>
+            </span>
+          </InfoTip>
         </p>
       ) : (
         <p className={styles.small}>Pick all 7 lanes first.</p>
@@ -342,7 +345,7 @@ export default function RaidPage(): ReactElement {
 
   return frame(
     `Raiding ${target.name}`,
-    camp ? 'Bandit camp · contract-run' : 'Rival burrow',
+    camp ? 'Bandit camp · new every day' : 'Rival burrow',
     <section
       className={styles.flow}
       aria-labelledby="raid-title"
@@ -475,7 +478,12 @@ export default function RaidPage(): ReactElement {
           {finished && ctl && (
             <div ref={resultRef} className={styles.resultLayer}>
               <ResultCard plan={ctl.plan} breakdown spill={view.source.result.toVault} variant="splash">
-                <p className={styles.small}>Public on chain: who raided whom, when, and the stars. Everything else stayed encrypted.</p>
+                <p className={styles.small}>
+                  Everyone can see that you raided and how many stars you got. The rest stays between you and the defender.
+                  <InfoTip label="What’s public">
+                    Public on chain: who raided whom, when, and the stars. Routes, traps and loot stayed encrypted.
+                  </InfoTip>
+                </p>
                 <div className={styles.resultActions}>
                   <HudButton variant="play" size="lg" icon={<PlayIcon />} onClick={toList}>
                     Find another target
