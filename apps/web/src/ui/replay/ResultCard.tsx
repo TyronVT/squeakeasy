@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactElement, typ
 import { defenderTrophyDelta } from '@squeakeasy/rules';
 import { css } from '@/art/tokens';
 import { sfx } from '@/audio/sfx';
+import { matchupLine } from '@/replay/a11yLog';
 import type { ReplayPlan } from '@/replay/types';
 import { useRescueFocus } from '@/ui/common/useRescueFocus';
 import { CoinIcon, TrophyIcon } from '@/ui/icons';
@@ -123,6 +124,7 @@ function useRollIn(value: number, delay: number): number {
 export function ResultCard({ plan, className, breakdown = false, spill = 0, variant = 'card', children }: ResultCardProps): ReactElement {
   const { outcome, perspective } = plan.input;
   const { title, line } = story(plan);
+  const matchups = matchupLine(plan);
   const splash = variant === 'splash';
   const banner = bannerFor(plan);
   // `outcome.trophyDelta` is the raider's; the defender sees their own side of it.
@@ -208,6 +210,11 @@ export function ResultCard({ plan, className, breakdown = false, spill = 0, vari
           {Math.abs(trophies) === 1 ? 'trophy' : 'trophies'}
         </li>
       </ul>
+      {matchups ? (
+        <p className={styles.cardNote} data-testid="result-matchups">
+          {matchups}
+        </p>
+      ) : null}
       {spill > 0 && <p className={styles.cardNote}>Pantry full: {gold(spill)} spilled into your vault.</p>}
       {children ? <div className={styles.cardExtra}>{children}</div> : null}
     </section>

@@ -7,7 +7,20 @@ const MILESTONE = 'M4';
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
 
 /** Mirrors `SCENARIOS` in src/replay/scenarios.ts (checked against the page below). */
-const IDS = ['full-run', 'down-f2', 'vault-found', 'empty-chamber', 'defender'] as const;
+const IDS = [
+  'full-run',
+  'down-f2',
+  'vault-found',
+  'empty-chamber',
+  'defender',
+  // P4 replay v2 (PIVOT §3.3): the new beats, from both sides.
+  'counter',
+  'defender-counter',
+  'weak-hit',
+  'defender-weak-hit',
+  'guard-fight',
+  'defender-guard-fight',
+] as const;
 
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];

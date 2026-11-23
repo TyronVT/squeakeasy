@@ -60,7 +60,36 @@ export const SCENARIOS: ReplayScenario[] = [
   scenario('empty-chamber', 'Empty chamber', L(3, 3, 3, 2, 2, 2, 0), LAYOUT),
   // Iron counters the ember grate (F2), frost counters the axe (F3); seen by the defender.
   scenario('defender', 'Defender view', L(3, 1, 2, 2, 2, 2, 2), LAYOUT, { perspective: 'defender', crew: ['plain', 'iron', 'frost'] }),
+  ...v2Pair(
+    'counter',
+    'Counters',
+    // Iron counters the ember grate (F2), frost the axe (F3), iron the ember guard (F5); vault found.
+    L(3, 1, 2, 2, 0, 3, 2),
+    ['plain', 'iron', 'frost'],
+  ),
+  ...v2Pair(
+    'weak-hit',
+    'Weak hit',
+    // The swinging axe (iron) meets the Ember lead at F3: double damage, down at F3.
+    L(3, 3, 2, 0, 0, 0, 0),
+    ['plain', 'plain', 'ember'],
+  ),
+  ...v2Pair(
+    'guard-fight',
+    'Guard fight',
+    // The Ember lead walks lane 2 at F5, the ember guard's second lane: a guard fight (35); vault found.
+    L(3, 3, 3, 2, 1, 3, 2),
+    ['plain', 'ember', 'plain'],
+  ),
 ];
+
+/** A raider scenario and its defender twin (the same raid seen from the burrow): ids `id` and `defender-id`. */
+function v2Pair(id: string, label: string, route: Route, crew: Crew): ReplayScenario[] {
+  return [
+    scenario(id, label, route, LAYOUT, { crew }),
+    scenario(`defender-${id}`, `${label} · defender`, route, LAYOUT, { perspective: 'defender', crew }),
+  ];
+}
 
 export function scenarioById(id: string): ReplayScenario | undefined {
   return SCENARIOS.find((s) => s.id === id);

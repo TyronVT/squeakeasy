@@ -5,6 +5,9 @@ import { fakeHandle } from '@/client/handles';
 import { Handle, Stars, goldNum, signed } from '@/ui/common';
 import { PlayIcon } from '@/ui/icons';
 import { HudButton, HudPanel, InfoTip } from '@/ui/kit';
+import { ELEMENT_LABEL } from '@/art/v2/contracts';
+import { ElementIcon, ManifestRow, leadsLabel, leadsSpoken } from '@/ui/v2';
+import replay from '@/ui/replay/replay.module.css';
 import styles from './burrow.module.css';
 
 export interface ReportCardProps {
@@ -75,10 +78,39 @@ export function ReportCard({ report, observer, watching, disabled, onWatch }: Re
           </p>
         </>
       )}
+      <div className={replay.reportV2}>
+        <section className={replay.reportCrew} aria-labelledby={`report-crew-${report.at}`}>
+          <h3 id={`report-crew-${report.at}`} className={replay.reportLabel}>
+            Their crew
+          </h3>
+          {observer ? (
+            <Handle value={fakeHandle(`${report.at}`, 'crew')} label="Attacker crew" />
+          ) : (
+            <ol className={replay.crewRow} data-testid="report-crew">
+              {report.crew.map((el, i) => (
+                <li key={i} className={replay.crewTag} data-element={el}>
+                  <ElementIcon element={el} size={22} />
+                  <span className={replay.crewName}>{ELEMENT_LABEL[el]}</span>
+                  <span className={replay.crewLeads} aria-hidden>
+                    {leadsLabel(i as 0 | 1 | 2).replace('leads ', '')}
+                  </span>
+                  <span className="sr-only">, mouse {i + 1}, {leadsSpoken(i as 0 | 1 | 2)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+        <section className={replay.reportCrew} aria-labelledby={`report-manifest-${report.at}`} data-testid="report-manifest">
+          <h3 id={`report-manifest-${report.at}`} className={replay.reportLabel}>
+            Layout {report.slot + 1} manifest
+          </h3>
+          <ManifestRow manifest={report.manifest} label={`Layout ${report.slot + 1} manifest`} />
+        </section>
+      </div>
       <p className={styles.fine}>
         Layout {report.slot + 1} defended
         {report.autoFilled ? ' (the slot was empty, so a random layout stood in)' : ''}. You can watch their whole route; they only
-        learned the lanes they walked.
+        learned the lanes they walked, and only what their crew&apos;s matchups gave away.
         <InfoTip label="Who sees the replay">
           The raid outcome is encrypted and shared with two wallets only: yours and the raider&apos;s. Your copy decrypts their full
           route; theirs shows only how far their crew got.

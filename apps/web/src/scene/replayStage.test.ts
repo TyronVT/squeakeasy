@@ -23,33 +23,38 @@ describe('stageBuild', () => {
   for (const s of SCENARIOS) {
     const { input } = s;
     const build = stageBuild(input);
+    const forks = [0, 1, 2, 3, 4, 5];
 
     if (input.perspective === 'raider') {
       it(`${s.id}: raider builds nothing behind the fog except walked, revealable cells`, () => {
         expect(build.fog).toBe(true);
+        for (const c of [...build.traps, ...build.pieces, ...build.safes, ...build.bursts]) {
+          expect(c.lane).toBe(input.route[c.col]);
+          expect(reached(input.outcome, c.col)).toBe(true);
+        }
         for (const t of build.traps) {
-          expect(t.lane).toBe(input.route[t.col]);
-          expect(reached(input.outcome, t.col)).toBe(true);
           expect(trapped(input.outcome, t.col)).toBe(true);
           expect(t.visible).toBe(false);
         }
-        for (const c of build.safes) {
-          expect(c.lane).toBe(input.route[c.col]);
-          expect(reached(input.outcome, c.col)).toBe(true);
-          expect(trapped(input.outcome, c.col)).toBe(false);
+        for (const p of build.pieces) {
+          expect(eventAt(input.outcome, p.col)).not.toBe('clear');
+          expect(p.visible).toBe(false);
         }
+        for (const c of build.safes) expect(eventAt(input.outcome, c.col)).toBe('clear');
         expect(build.doors).toEqual([{ lane: input.route[GATE_COL], visible: false }]);
-        // One trap per trapped fork, one safe mark per clear reached fork.
-        const forks = [0, 1, 2, 3, 4, 5];
-        expect(build.traps.length).toBe(forks.filter((j) => trapped(input.outcome, j)).length);
-        expect(build.safes.length).toBe(forks.filter((j) => reached(input.outcome, j) && !trapped(input.outcome, j)).length);
+        // One piece (generic trap, hazard or guard) per non-clear reached fork, one safe mark per clear one.
+        const reachedForks = forks.filter((j) => reached(input.outcome, j));
+        expect(build.traps.length + build.pieces.length).toBe(reachedForks.filter((j) => eventAt(input.outcome, j) !== 'clear').length);
+        expect(build.safes.length).toBe(reachedForks.filter((j) => eventAt(input.outcome, j) === 'clear').length);
+        expect(build.crew).toEqual([...input.crew]);
       });
     } else {
-      it(`${s.id}: defender sees their own layout, open, and a door on every gate lane`, () => {
+      it(`${s.id}: defender sees their own layout, open, guards included, and a door on every gate lane`, () => {
         const layout = input.layout!;
         expect(build.fog).toBe(false);
-        expect(build.traps.map((t) => [t.col, t.lane, t.visible])).toEqual(
-          layout.forks.flatMap((f, j) => (f.kind === 'empty' ? [] : [[j, f.lane, true]])),
+        expect(build.traps).toEqual([]);
+        expect(build.pieces.map((p) => [p.col, p.lane, p.art, p.visible])).toEqual(
+          layout.forks.flatMap((f, j) => (f.kind === 'empty' ? [] : [[j, f.lane, f.kind, true]])),
         );
         expect(build.doors.map((d) => [d.lane, d.visible])).toEqual([
           [0, true],
@@ -57,20 +62,43 @@ describe('stageBuild', () => {
           [2, true],
           [3, true],
         ]);
-        // A safe mark sits on a walked lane that did not hit: bare, or a countered piece.
+        // Safe marks on walked clear forks only.
         for (const c of build.safes) {
-          const ev = eventAt(input.outcome, c.col);
-          if (layout.forks[c.col]!.lane === c.lane && layout.forks[c.col]!.kind !== 'empty') expect(ev).toBe('countered');
+          expect(c.lane).toBe(input.route[c.col]);
+          expect(eventAt(input.outcome, c.col)).toBe('clear');
         }
+        expect(build.crew).toEqual([...input.crew]);
       });
     }
   }
 
+  it('counter scenario: hazards of the elements the leads beat, and their bursts', () => {
+    const build = stageBuild(SCENARIOS.find((x) => x.id === 'counter')!.input);
+    expect(build.pieces.map((p) => [p.col, p.art])).toEqual([
+      [1, 'grate'],
+      [2, 'axe'],
+      // A countered ember guard reads as an ember piece to the raider.
+      [4, 'grate'],
+    ]);
+    expect(build.bursts.map((b) => [b.col, b.element])).toEqual([
+      [1, 'iron'],
+      [2, 'frost'],
+      [4, 'iron'],
+    ]);
+  });
+
+  it('guard scenarios: a guard on the walked lane, shadowed when its element is unknown', () => {
+    const guard = stageBuild(SCENARIOS.find((x) => x.id === 'guard-fight')!.input);
+    expect(guard.pieces).toEqual([{ col: 4, lane: 1, art: 'guardEmber', visible: false }]);
+    const shadow = stageBuild(SCENARIOS.find((x) => x.id === 'vault-found')!.input);
+    expect(shadow.pieces).toEqual([{ col: 4, lane: 1, art: 'shadowGuard', visible: false }]);
+  });
+
   it('a raider input that carries a layout by mistake still gets no defender objects', () => {
-    const s = SCENARIOS.find((x) => x.input.perspective === 'raider')!;
-    const build = stageBuild({ ...s.input, layout: layoutFromLanes([0, 1, 2, 3, 0, 1, 2]) });
-    expect(build.fog).toBe(true);
-    expect(build.traps.every((t) => t.lane === s.input.route[t.col])).toBe(true);
+    for (const s of SCENARIOS.filter((x) => x.input.perspective === 'raider')) {
+      const leaked = stageBuild({ ...s.input, layout: layoutFromLanes([0, 1, 2, 3, 0, 1, 2]) });
+      expect(leaked).toEqual(stageBuild(s.input));
+    }
   });
 });
 

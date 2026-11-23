@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import PixiStageLazy from '@/scene/PixiStageLazy';
-import { createReplayStage } from '@/scene/replayStage';
+import { createReplayStage, TunnelReplayStage } from '@/scene/replayStage';
 import type { TunnelScene } from '@/scene/TunnelScene';
 import { compileReplay } from '@/replay/compile';
 import type { ReplayController } from '@/replay/ReplayController';
@@ -24,6 +24,8 @@ declare global {
       error: string | null;
       /** How many times the replay was rebuilt (scenario, reduced motion or resize). */
       builds: number;
+      /** What the stage built for this scenario (P4 replay v2 checks). */
+      built: () => { traps: number; hazards: number; guards: number; bursts: number; gears: number } | null;
       /** Camera pose and world size (M6 follow camera checks). */
       camera: () => { x: number; y: number; scale: number; worldHeight: number; viewportHeight: number; following: boolean } | null;
     };
@@ -144,6 +146,7 @@ export default function ReplayDev(): ReactElement {
       controller: live?.ctl ?? null,
       error,
       builds: builds.current,
+      built: () => (live?.stage instanceof TunnelReplayStage ? live.stage.counts() : null),
       camera: () => {
         const l = scene?.layout;
         if (!scene || !l) return null;

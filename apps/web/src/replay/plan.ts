@@ -2,7 +2,6 @@
 // No Pixi, no GSAP: everything here is unit-testable, and `compile.ts` only maps beats to visuals.
 import {
   DEFAULT_RULES,
-  eventAt,
   FORKS,
   GATE,
   gateReached,
@@ -12,6 +11,7 @@ import {
   type ForkEvent,
   type Lane,
 } from '@squeakeasy/rules/v2';
+import { forkLooks, hurts, type ForkLook } from './looks';
 import type { Beat, BeatKind, PlannedReveal, ReplayInput, ReplayPlan } from './types';
 
 /** Beat lengths at 1x, seconds (SPEC §9.2 table; gate beats split from its "~3 s"). */
@@ -52,6 +52,8 @@ export function planReplay(input: ReplayInput): ReplayPlan {
   let downAt: number | null = null;
   let totalLoot = 0;
   const landedAt = new Map<number, number>();
+  // What each reached fork plays (from the outcome's events, HP and the crew's lead order).
+  const looks = forkLooks(input);
 
   const push = (
     kind: BeatKind,
@@ -61,18 +63,23 @@ export function planReplay(input: ReplayInput): ReplayPlan {
     hpAfter: number,
     loot = 0,
     event: ForkEvent | null = null,
+    look?: ForkLook,
   ) => {
     const lane = (col >= 0 ? route[col] : 0) as Lane;
-    beats.push({ kind, col, lane, start: round(t), duration: round(duration), hpBefore, hpAfter, loot, event });
+    const beat: Beat = { kind, col, lane, start: round(t), duration: round(duration), hpBefore, hpAfter, loot, event };
+    if (look) beat.look = look;
+    beats.push(beat);
     t += duration;
   };
 
   for (let j = 0; j < FORKS; j++) {
-    if (!reached(o, j)) break;
+    if (!reached(o, j) || !looks[j]) break;
     const before = j === 0 ? o.hpStart : o.hpAfter[j - 1]!;
     const after = o.hpAfter[j]!;
-    const event = eventAt(o, j) ?? 'clear';
-    const hit = event === 'hit' || event === 'weak';
+    const look = looks[j]!;
+    const event = look.event;
+    // Hits, weak hits and guard fights take the longer resolve; clear and countered forks the short one.
+    const hit = hurts(look.style);
     // From the rules: a hit drops the fork's slice (round 4), a clean or countered fork pays it.
     const loot = lootAt(o, j);
 
@@ -82,7 +89,7 @@ export function planReplay(input: ReplayInput): ReplayPlan {
     push('commit', j, BEAT.commit, before, before);
     push('step', j, BEAT.step, before, before);
     landedAt.set(j, round(t));
-    push('resolve', j, hit ? BEAT.resolveHit : BEAT.resolveSafe, before, after, loot, event);
+    push('resolve', j, hit ? BEAT.resolveHit : BEAT.resolveSafe, before, after, loot, event, look);
     totalLoot += loot;
 
     if (after === 0) {

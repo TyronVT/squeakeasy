@@ -3,6 +3,9 @@
 // defender's layout carries piece kinds. Everything a beat shows comes from `outcome` (and, for the
 // defender only, `layout`): the replay never recomputes a raid.
 import type { Crew, ForkEvent, Lane, Layout, Manifest, RaidOutcome, RevealKind, Route } from '@squeakeasy/rules/v2';
+import type { ForkLook } from './looks';
+
+export type { CellShow, ForkLook, ResolveStyle } from './looks';
 
 /** Cosmetic trap art per fork (mirrors `TrapType` in art/Trap.ts; kept here so this module stays Pixi-free). */
 export type ReplayTrapType = 'spike' | 'trapdoor' | 'boulder';
@@ -61,6 +64,11 @@ export interface Beat {
   loot: number;
   /** `resolve` beats: what happened at this fork (rules v2 `eventAt`). Null on every other beat. */
   event: ForkEvent | null;
+  /**
+   * `resolve` beats (P4 replay v2): how the fork plays (clear, counter, hit, weak hit, guard fight),
+   * the lead mouse, and what the raider's stage may draw there. See `looks.ts`. Unset on other beats.
+   */
+  look?: ForkLook;
 }
 
 /** One cell the replay opens. Only walked cells in reached columns ever appear here. */

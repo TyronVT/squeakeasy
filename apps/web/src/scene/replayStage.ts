@@ -10,12 +10,18 @@
 //   and restores it whenever the playhead moves back before it.
 import { Container, Text } from 'pixi.js';
 import gsap from 'gsap';
-import { eventAt, type Lane } from '@squeakeasy/rules/v2';
+import type { Element, ForkPiece, HazardElement, Lane, PlacedKind } from '@squeakeasy/rules/v2';
 import { PartSprite, type ArtKit } from '../art/ArtKit';
 import { Emote } from '../art/Emote';
 import { TRAP_GEO } from '../art/parts/traps';
 import { VAULT } from '../art/parts/vault';
-import { Squad } from '../art/Squad';
+import { Squad, SQUAD_STAGGER } from '../art/Squad';
+import type { MouseRole } from '../art/Mouse';
+import type { GuardView, HazardView } from '../art/v2/contracts';
+import { equipCrew, type EquippedGear } from '../art/v2/crew/CrewGear';
+import { createElementBurst, type ElementBurst } from '../art/v2/fx/ElementBurst';
+import { GuardMouse } from '../art/v2/guards/Guard';
+import { forkLooks } from '../replay/looks';
 import { SealedCell, Trap } from '../art/Trap';
 import { C } from '../art/tokens';
 import { Vault } from '../art/Vault';
@@ -28,6 +34,7 @@ import { addShake, FOUNTAIN_COINS, SPARKLE_COUNT } from './juice';
 import { addBurst, budgeted, ParticlePool } from './particles';
 import { FollowCamera } from './camera';
 import { FogAmbience, prepareReveal, REVEAL_CONTENT_AT, REVEAL_DURATION, revealTimeline, type RevealRig } from './fog';
+import { createPiece, pieceAnchor } from './pieces';
 
 // -----------------------------------------------------------------------------
 // Pure helpers (unit-tested)
@@ -72,42 +79,64 @@ export interface BuildCell {
   lane: Lane;
 }
 
+/** A v2 piece the stage draws: a placed kind, or a guard whose element the raider cannot know. */
+export type PieceArt = PlacedKind | 'shadowGuard';
+
 /** Everything `setup()` creates for a replay. */
 export interface StageBuild {
   /** Raider: every cell sealed. Defender: no fog. */
   fog: boolean;
-  /** Trap objects, and whether they are visible from the start (the defender's own). */
+  /** Generic (v1) trap objects: the raider's plain hits. Hidden until revealed. */
   traps: (BuildCell & { type: ReplayTrapType; visible: boolean })[];
+  /**
+   * v2 pieces (element hazards, guards). Raider: one per walked cell whose outcome implies it, hidden
+   * until revealed. Defender: their whole layout, visible (guards between their two lanes).
+   */
+  pieces: (BuildCell & { art: PieceArt; visible: boolean })[];
   /** Safe marks (hidden until revealed): walked forks that were clear. */
   safes: BuildCell[];
+  /** Element bursts (hidden until played) on walked cells: counters and weak hits. */
+  bursts: (BuildCell & { element: HazardElement })[];
   /** Vault doors at the gate, and whether they are visible from the start. */
   doors: { lane: Lane; visible: boolean }[];
-  /** Cells that get sparkles and a `+N` badge: the safe forks and the walked gate lane. */
+  /** Cells that get sparkles and a `+N` badge: clear and countered forks, and the walked gate lane. */
   loot: BuildCell[];
+  /** Crew elements, lead order: squad members 0..2 are equipped with them. */
+  crew: Element[];
 }
 
 /**
  * What to build for a replay (SPEC §9.3). Raider: objects only at walked cells that the plan
- * can open; nothing at all behind the fog anywhere else. Defender: their own layout, open.
+ * can open, and only the art (route, crew, outcome) imply (`replay/looks.ts`); nothing at all behind
+ * the fog anywhere else. Defender: their own layout, open.
  */
 export function stageBuild(input: ReplayInput): StageBuild {
-  const { route, outcome, layout } = input;
+  const { route, layout } = input;
   const defender = input.perspective === 'defender' && layout !== undefined;
   const traps: StageBuild['traps'] = [];
+  const pieces: StageBuild['pieces'] = [];
   const safes: BuildCell[] = [];
-  for (let j = 0; j < FORK_COLS; j++) {
-    const type = input.trapTypes?.[j] ?? 'spike';
-    const walked = route[j];
-    // v2: null for unreached forks; a hit (or weak hit) opens a trap, clear and countered open safe.
-    const ev = eventAt(outcome, j);
-    const hit = ev === 'hit' || ev === 'weak';
+  const bursts: StageBuild['bursts'] = [];
+  const loot: BuildCell[] = [];
+  // Raider: `forkLooks` reads only route, crew and outcome. A layout there by mistake is never read.
+  const looks = forkLooks(defender ? input : { perspective: 'raider', route, crew: input.crew, outcome: input.outcome });
+  for (const look of looks) {
+    const cell: BuildCell = { col: look.col, lane: look.lane };
+    if (look.burst) bursts.push({ ...cell, element: look.burst });
+    if (look.style === 'clear' || look.style === 'counter') loot.push(cell);
     if (defender) {
-      const f = layout.forks[j];
-      if (f && f.kind !== 'empty') traps.push({ col: j, lane: f.lane, type, visible: true });
-    } else if (walked !== undefined && hit) {
-      traps.push({ col: j, lane: walked, type, visible: false });
+      if (look.style === 'clear') safes.push(cell);
+      continue;
     }
-    if (walked !== undefined && ev !== null && !hit) safes.push({ col: j, lane: walked });
+    const show = look.show;
+    if (!show) safes.push(cell);
+    else if (show.as === 'trap') traps.push({ ...cell, type: input.trapTypes?.[look.col] ?? 'spike', visible: false });
+    else pieces.push({ ...cell, art: show.as === 'hazard' ? show.kind : (show.kind ?? 'shadowGuard'), visible: false });
+  }
+  if (defender) {
+    layout.forks.forEach((f, j) => {
+      if (j < FORK_COLS && f.kind !== 'empty') pieces.push({ col: j, lane: f.lane, art: f.kind, visible: true });
+    });
   }
   const gateLane = route[GATE_COL];
   const doors: StageBuild['doors'] = defender
@@ -115,9 +144,8 @@ export function stageBuild(input: ReplayInput): StageBuild {
     : gateLane !== undefined
       ? [{ lane: gateLane, visible: false }]
       : [];
-  const loot: BuildCell[] = [...safes];
   if (gateLane !== undefined) loot.push({ col: GATE_COL, lane: gateLane });
-  return { fog: !defender, traps, safes, doors, loot };
+  return { fog: !defender, traps, pieces, safes, bursts, doors, loot, crew: [...input.crew] };
 }
 
 /** Rect of a whole column (all four lanes) in world space. */
@@ -227,20 +255,32 @@ function restoreSnapshot(snaps: readonly Snap[]): void {
  * timelines with internal calls (not reverted by GSAP on seek) safe to restart and rewind.
  * It works through a property setter, so it runs even when events are suppressed.
  */
-function addRewindGuard(tl: gsap.core.Timeline, root: Container, at = 0): void {
+function addRewindGuard(tl: gsap.core.Timeline, root: Container, at = 0, poses: readonly object[] = []): void {
   let snap: Snap[] | null = null;
+  let poseSnap: Record<string, unknown>[] | null = null;
   let value = 0;
   const proxy = {
     get g(): number {
       return value;
     },
     set g(n: number) {
-      if (n >= 1 && value < 1) snap ??= snapshot(root);
-      else if (n < 1 && value >= 1 && snap) restoreSnapshot(snap);
+      if (n >= 1 && value < 1) {
+        snap ??= snapshot(root);
+        // Pose objects (gear, guard) that calls snap: their values come back too.
+        poseSnap ??= poses.map((p) => ({ ...(p as Record<string, unknown>) }));
+      } else if (n < 1 && value >= 1 && snap) {
+        restoreSnapshot(snap);
+        poseSnap?.forEach((v, i) => Object.assign(poses[i]!, v));
+      }
       value = n;
     },
   };
   tl.set(proxy, { g: 1, immediateRender: false, lazy: false }, at);
+}
+
+/** The guard's live pose object (tweened, and snapped by calls), for the rewind guard. */
+function guardPoses(g: GuardView): object[] {
+  return g instanceof GuardMouse ? [g.pose] : [];
 }
 
 /** A timeline that does nothing for `duration` s (no-op beats keep their nominal length). */
@@ -266,6 +306,17 @@ const SAFE_Y = -46;
 /** `+N` badge rest height above the floor (fx-local units), forks and gate. */
 const BADGE_Y = { fork: -78, gate: -118 } as const;
 const BADGE_DRIFT = 24;
+/** Squad roles: three crew mice (lead order, equipped by element) and the hauler with the sack. */
+const CREW_ROLES: readonly MouseRole[] = ['tank', 'scout', 'tank', 'hauler'];
+/** Guards stand a little ahead of where the crew lands (fraction of the cell hollow's width). */
+const GUARD_AHEAD = 0.3;
+/** A guard whose element the raider cannot know is drawn in the dark: a lane-wall tint over every part. */
+const SHADOW_TINT = C.laneWall;
+/** When the guard's strike starts inside `guardFight`, and when it lands inside `GuardView.strike` (art/v2/guards/Guard.ts). */
+const GUARD_STRIKE_AT = 0.3;
+const STRIKE_IMPACT = { full: 0.31, reduced: 0.05 } as const;
+/** Weak hit: the lead sees stars this long after the hurt starts. */
+const WEAK_STARS_AT = 0.3;
 
 interface Cell {
   col: number;
@@ -273,6 +324,15 @@ interface Cell {
   /** props layer; origin = floor point, scaled by contentScale. */
   prop: Container;
   trap: Trap | null;
+  /** v2 element hazard (or spike), in `prop`. */
+  hazard: HazardView | null;
+  /** v2 guard, in its own host (squad scale) in the props layer. */
+  guard: GuardView | null;
+  guardHost: Container | null;
+  /** Defender guards stand between their two lanes (`pieceAnchor`); null: on the cell's floor. */
+  anchor: ForkPiece | null;
+  /** Element burst on this cell's floor, in `fx`. */
+  burst: ElementBurst | null;
   safe: PartSprite | null;
   vault: Vault | null;
   /** fog layer; origin = cell centre. */
@@ -311,6 +371,11 @@ export class TunnelReplayStage implements ReplayStage {
   private readonly follow: FollowCamera;
   private swingAt = 0;
   private readonly cells = new Map<string, Cell>();
+  /** The cell holding fork col's piece (trap, hazard or guard): one per fork at most. */
+  private readonly byCol = new Map<number, Cell>();
+  /** Crew gear on squad members 0..2. */
+  private gears: (EquippedGear | null)[] = [];
+  private strikeAt = 0;
   private readonly prevMode: SceneMode;
   private readonly offLayout: () => void;
   private _squad: Squad;
@@ -388,6 +453,14 @@ export class TunnelReplayStage implements ReplayStage {
       trap.alpha = t.visible ? 1 : 0;
       c.trap = trap;
       c.prop.addChild(trap);
+      this.byCol.set(t.col, c);
+    }
+    for (const p of build.pieces) this.addPiece(this.cell(p.col, p.lane), p.art, p.visible, !build.fog);
+    for (const b of build.bursts) {
+      const c = this.cell(b.col, b.lane);
+      if (c.burst) continue;
+      c.burst = createElementBurst(this.kit, b.element);
+      c.fx.addChild(c.burst);
     }
     for (const s of build.safes) {
       const c = this.cell(s.col, s.lane);
@@ -418,7 +491,53 @@ export class TunnelReplayStage implements ReplayStage {
 
     if (this.scene.layout) this.relayout(this.scene.layout);
     this.placeSquad();
+    this.equip(build.crew);
     this.follow.snap();
+  }
+
+  /** A v2 piece in a cell (raider: hidden until revealed; defender: their own, open). */
+  private addPiece(c: Cell, art: PieceArt, visible: boolean, defender: boolean): void {
+    const kind: PlacedKind = art === 'shadowGuard' ? 'guardIron' : art;
+    const piece = createPiece(this.kit, kind);
+    const view: Container = piece.view;
+    view.visible = visible;
+    view.alpha = visible ? 1 : 0;
+    if (piece.guard) {
+      const guard = piece.view;
+      guard.facing = -1;
+      if (art === 'shadowGuard') guard.tint = SHADOW_TINT;
+      const host = new Container({ label: `replay.guard.${c.col}` });
+      host.addChild(guard);
+      this.layers.props.addChild(host);
+      c.guard = guard;
+      c.guardHost = host;
+      c.anchor = defender ? { kind, lane: c.lane } : null;
+    } else {
+      c.hazard = piece.view;
+      c.prop.addChild(piece.view);
+    }
+    this.byCol.set(c.col, c);
+  }
+
+  /** Equip squad members 0..2 with the crew's elements (pack C gear). */
+  private equip(crew: readonly Element[]): void {
+    for (const g of this.gears) g?.destroy();
+    this.gears = crew.slice(0, 3).map((el, i) => {
+      const m = this._squad.members[i];
+      return m && !m.destroyed ? equipCrew(m, el, this.kit) : null;
+    });
+  }
+
+  /** What setup() built, for /dev/replay and its e2e checks. */
+  counts(): { traps: number; hazards: number; guards: number; bursts: number; gears: number } {
+    const cells = [...this.cells.values()];
+    return {
+      traps: cells.filter((c) => c.trap).length,
+      hazards: cells.filter((c) => c.hazard).length,
+      guards: cells.filter((c) => c.guard).length,
+      bursts: cells.filter((c) => c.burst).length,
+      gears: this.gears.filter(Boolean).length,
+    };
   }
 
   /** World y the portrait camera follows: the leader's feet (null when not following). */
@@ -446,7 +565,7 @@ export class TunnelReplayStage implements ReplayStage {
       this.layers.fog.addChild(fog);
       this.ambience.add(sealed, hashSeed(`drift:${k}`));
     }
-    c = { col, lane, prop, trap: null, safe: null, vault: null, fog, sealed, reveal: null, feet: { x: 0, y: 0 }, fx, sparkles: [], sparkleAt: [], badge: null, badgeText: null, prints: [] };
+    c = { col, lane, prop, trap: null, hazard: null, guard: null, guardHost: null, anchor: null, burst: null, safe: null, vault: null, fog, sealed, reveal: null, feet: { x: 0, y: 0 }, fx, sparkles: [], sparkleAt: [], badge: null, badgeText: null, prints: [] };
     this.cells.set(k, c);
     return c;
   }
@@ -554,6 +673,11 @@ export class TunnelReplayStage implements ReplayStage {
         c.feet = { x: (feet.x - c.fog.x) / kf, y: (feet.y - c.fog.y) / kf };
       }
       this.placePrints(c, layout);
+      if (c.guardHost) {
+        const at = c.anchor ? pieceAnchor(layout, c.col, c.anchor) : floorPoint(layout, c.col, c.lane);
+        c.guardHost.position.set(at.x + hollowRect(layout, c.col, c.lane).w * GUARD_AHEAD, at.y);
+        c.guardHost.scale.set(squadScale(layout));
+      }
     }
     const s = squadScale(layout);
     for (const m of this._squad.members) m.scale.set(s);
@@ -561,7 +685,7 @@ export class TunnelReplayStage implements ReplayStage {
   }
 
   private makeSquad(spacing: number): Squad {
-    const squad = new Squad(this.kit, { spacing });
+    const squad = new Squad(this.kit, { spacing, roles: CREW_ROLES });
     this.scene.actors.addChild(squad);
     return squad;
   }
@@ -592,6 +716,7 @@ export class TunnelReplayStage implements ReplayStage {
   start(): StagePoint {
     // The compiler sets reduced motion on the squad before it asks for the start point.
     this.ambience.reducedMotion = this.reducedMotion;
+    for (const c of this.cells.values()) if (c.guard instanceof GuardMouse) c.guard.reducedMotion = this.reducedMotion;
     const l = this.layout;
     const spacing = this._squad.spacing;
     // On the grass just past the hole, facing into the burrow: the last follower stands by the hole.
@@ -648,7 +773,7 @@ export class TunnelReplayStage implements ReplayStage {
     const reduced = this.reducedMotion;
     if (c.reveal) tl.add(revealTimeline(c.reveal, { from: c.feet, reducedMotion: reduced }), 0);
     // The true icon fades in as the glyphs resolve (SPEC §9.3); same timing for every kind.
-    const content: Container | null = kind === 'trap' ? c.trap : kind === 'safe' ? c.safe : c.vault;
+    const content: Container | null = kind === 'trap' ? (c.trap ?? c.hazard ?? c.guard) : kind === 'safe' ? c.safe : c.vault;
     if (content && !content.visible) {
       const base = content.scale.x;
       const at = REVEAL_CONTENT_AT;
@@ -667,18 +792,100 @@ export class TunnelReplayStage implements ReplayStage {
   }
 
   triggerTrap(col: number, lane: Lane): gsap.core.Timeline {
-    const trap = this.cells.get(key(col, lane))?.trap;
-    if (!trap) return idle(0.9);
+    const c = this.pieceCell(col, lane);
+    const trap = c?.trap ?? null;
+    const hazard = c?.hazard ?? null;
+    if (!trap && !hazard) return idle(0.9);
     const tl = gsap.timeline();
-    addRewindGuard(tl, trap, 0);
-    const fire = trap.trigger({ reducedMotion: this.reducedMotion });
-    // Trap's own completion handler re-poses and destroys its reduced-motion ghost: on a
-    // restartable master timeline that would break the second play. The end pose is the
-    // timeline's own end state, so drop it.
-    fire.eventCallback('onComplete', null);
-    tl.add(fire, 0);
+    if (trap) {
+      addRewindGuard(tl, trap, 0);
+      const fire = trap.trigger({ reducedMotion: this.reducedMotion });
+      // Trap's own completion handler re-poses and destroys its reduced-motion ghost: on a
+      // restartable master timeline that would break the second play. The end pose is the
+      // timeline's own end state, so drop it.
+      fire.eventCallback('onComplete', null);
+      tl.add(fire, 0);
+    } else if (hazard) {
+      addRewindGuard(tl, hazard, 0);
+      const fire = hazard.trigger({ reducedMotion: this.reducedMotion });
+      fire.eventCallback('onComplete', null); // same reason as the trap's
+      tl.add(fire, 0);
+    }
     this.addDust(tl, col, lane, 0.12);
     return tl;
+  }
+
+  /** The cell holding fork `col`'s piece: the walked cell for the raider, the layout's lane for the defender. */
+  private pieceCell(col: number, lane: Lane): Cell | undefined {
+    const c = this.cells.get(key(col, lane));
+    if (c && (c.trap || c.hazard || c.guard)) return c;
+    return this.byCol.get(col);
+  }
+
+  crewUse(index: 0 | 1 | 2): gsap.core.Timeline {
+    const g = this.gears[index];
+    if (!g) return idle(0.62);
+    const tl = gsap.timeline();
+    addRewindGuard(tl, g.root, 0, [g.pose]);
+    tl.add(g.use({ reducedMotion: this.reducedMotion }), 0);
+    return tl;
+  }
+
+  crewHurt(index: 0 | 1 | 2, dir: 1 | -1, weak: boolean): gsap.core.Timeline {
+    const squad = this._squad;
+    const m = squad.members[index] ?? squad.leader;
+    const g = this.gears[index];
+    const tl = gsap.timeline();
+    if (g) addRewindGuard(tl, g.root, 0, [g.pose]);
+    // One hurt flash (SPEC §11): the lead's. The front mouse's hit is the v1 `hurtFront`.
+    if (m === squad.leader) tl.add(squad.hurtFront(dir), 0);
+    else tl.add(m.hurt(dir), 0).add(squad.flinch(dir), SQUAD_STAGGER.flinch);
+    if (g) tl.add(g.hurt(dir, { reducedMotion: this.reducedMotion }), 0);
+    // Double damage: the lead sees stars (no second flash).
+    if (weak) tl.add(m.dizzy(), WEAK_STARS_AT);
+    return tl;
+  }
+
+  counterPiece(col: number, lane: Lane): gsap.core.Timeline {
+    const c = this.pieceCell(col, lane);
+    const reducedMotion = this.reducedMotion;
+    const tl = gsap.timeline();
+    if (c?.guard) {
+      addRewindGuard(tl, c.guard, 0, guardPoses(c.guard));
+      tl.add(c.guard.beaten({ reducedMotion }), 0);
+    } else if (c?.hazard) {
+      addRewindGuard(tl, c.hazard, 0);
+      const t = c.hazard.counter({ reducedMotion });
+      t.eventCallback('onComplete', null);
+      tl.add(t, 0);
+    }
+    tl.to({}, { duration: 0.6 }, 0);
+    return tl;
+  }
+
+  guardFight(col: number, lane: Lane, dir: 1 | -1): gsap.core.Timeline {
+    const g = this.pieceCell(col, lane)?.guard;
+    const reducedMotion = this.reducedMotion;
+    if (!g) {
+      this.strikeAt = 0.12;
+      return idle(0.9);
+    }
+    const tl = gsap.timeline();
+    addRewindGuard(tl, g, 0, guardPoses(g));
+    tl.add(g.alert({ reducedMotion }), 0);
+    tl.add(g.strike(dir, { reducedMotion }), GUARD_STRIKE_AT);
+    this.strikeAt = GUARD_STRIKE_AT + (reducedMotion ? STRIKE_IMPACT.reduced : STRIKE_IMPACT.full);
+    return tl;
+  }
+
+  guardImpactAt(): number {
+    return this.strikeAt;
+  }
+
+  elementBurst(col: number, lane: Lane, element: HazardElement): gsap.core.Timeline {
+    const b = this.cells.get(key(col, lane))?.burst;
+    if (!b || b.element !== element) return idle(0.5);
+    return gsap.timeline().add(b.play({ reducedMotion: this.reducedMotion }), 0);
   }
 
   /** Dust puff on the floor of a cell (SPEC §9.5 trap hit), from the pool, seek-safe. */
@@ -936,6 +1143,9 @@ export class TunnelReplayStage implements ReplayStage {
     this.pool.destroy();
     this.layers.particles.removeChildren();
     this.cells.clear();
+    this.byCol.clear();
+    for (const g of this.gears) g?.destroy();
+    this.gears = [];
   }
 
 

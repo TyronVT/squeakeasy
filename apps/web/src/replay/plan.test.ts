@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ELEMENTS, PIECE_KINDS, reached, resolveRaid, type Crew, type Lane } from '@squeakeasy/rules/v2';
-import { narrate } from './a11yLog';
+import { matchupLine, narrate } from './a11yLog';
 import { BEAT, FULL_RUN_RANGE, planReplay } from './plan';
 import { SCENARIOS, scenarioById } from './scenarios';
 import type { BeatKind, ReplayInput } from './types';
@@ -119,6 +119,30 @@ describe('planReplay: beat order and labels', () => {
     expect(hit[0]!.loot).toBe(0);
   });
 
+  it('resolve beats carry their look: counters short, weak hits and guard fights long', () => {
+    const styles = (id: string) => planReplay(input(id)).beats.filter((b) => b.kind === 'resolve').map((b) => [b.look!.style, b.duration]);
+    expect(styles('counter')).toEqual([
+      ['clear', 0.6],
+      ['counter', 0.6],
+      ['counter', 0.6],
+      ['clear', 0.6],
+      ['counter', 0.6],
+      ['clear', 0.6],
+    ]);
+    expect(styles('weak-hit').at(-1)).toEqual(['weak', 0.9]);
+    expect(styles('guard-fight')[4]).toEqual(['guard', 0.9]);
+    // Only resolve beats carry a look.
+    expect(planReplay(input('counter')).beats.filter((b) => b.kind !== 'resolve').every((b) => b.look === undefined)).toBe(true);
+  });
+
+  it('raider and defender twins share every beat and time', () => {
+    for (const id of ['counter', 'weak-hit', 'guard-fight']) {
+      const a = planReplay(input(id));
+      const b = planReplay(input(`defender-${id}`));
+      expect(b.beats.map((x) => [x.kind, x.start, x.loot])).toEqual(a.beats.map((x) => [x.kind, x.start, x.loot]));
+    }
+  });
+
   it('defender perspective has the same timing as the raider', () => {
     // Countered forks resolve like clear ones (P4 foundation): same beats as a clean full run.
     const raider = planReplay(input('full-run'));
@@ -129,7 +153,7 @@ describe('planReplay: beat order and labels', () => {
 
 describe('planReplay: duration', () => {
   it(`full runs last ${FULL_RUN_RANGE[0]}–${FULL_RUN_RANGE[1]} s at 1x`, () => {
-    for (const id of ['full-run', 'vault-found', 'empty-chamber', 'defender']) {
+    for (const id of ['full-run', 'vault-found', 'empty-chamber', 'defender', 'counter', 'guard-fight', 'defender-counter', 'defender-guard-fight']) {
       const d = planReplay(input(id)).duration;
       expect(d).toBeGreaterThanOrEqual(FULL_RUN_RANGE[0]);
       expect(d).toBeLessThanOrEqual(FULL_RUN_RANGE[1]);
@@ -187,13 +211,43 @@ describe('narrate', () => {
     const lines = plan.beats.map((b) => narrate(b, plan)).filter(Boolean);
     expect(lines[0]).toBe('pip.eth is sneaking into your burrow.');
     expect(lines).toContain('pip.eth walked lane 4 at fork 1: clear. +200 gold.');
-    expect(lines).toContain('pip.eth walked lane 2 at fork 2: countered. +200 gold.');
+    expect(lines).toContain('pip.eth walked lane 2 at fork 2: their Iron lead countered your ember grate. +200 gold.');
+  });
+
+  it('counter, weak hit and guard fight lines (raider: only what the outcome implies)', () => {
+    const lines = (id: string) => {
+      const plan = planReplay(input(id));
+      return plan.beats.map((b) => narrate(b, plan)).filter(Boolean);
+    };
+    expect(lines('counter')).toContain('Fork 2, lane 2: countered! Iron beats ember. +200 gold.');
+    expect(lines('counter')).toContain('Fork 3, lane 3: countered! Frost beats iron. +200 gold.');
+    expect(lines('weak-hit')).toContain('Fork 3, lane 3: weak hit! Iron beats ember, double damage. Crew HP 0 of 100.');
+    expect(lines('guard-fight')).toContain('Fork 5, lane 2: an ember guard pounced! Crew HP 65 of 100.');
+    // A plain lead cannot tell which guard it was.
+    expect(lines('vault-found')).toContain('Fork 5, lane 2: a guard pounced! Crew HP 15 of 100.');
+    expect(lines('defender-counter')).toContain('pip.eth walked lane 1 at fork 5: their Iron lead countered your ember guard. +200 gold.');
+    expect(lines('defender-weak-hit')).toContain(
+      "pip.eth walked lane 3 at fork 3: your swinging axe found their Ember lead's weak side, double damage. Crew HP 0 of 100.",
+    );
+    expect(lines('defender-guard-fight')).toContain('pip.eth walked lane 2 at fork 5: your ember guard caught them. Crew HP 65 of 100.');
+  });
+
+  it('matchup line for the result card: counters, weak hits, guard fights, from both sides', () => {
+    const line = (id: string) => matchupLine(planReplay(input(id)));
+    expect(line('full-run')).toBeNull();
+    expect(line('counter')).toBe('Your crew countered 3 pieces. Right mouse, right fork!');
+    expect(line('weak-hit')).toBe('A weak hit stung double.');
+    expect(line('guard-fight')).toBe('A guard pounced.');
+    expect(line('defender-counter')).toBe('They countered 3 of your pieces.');
+    expect(line('defender-weak-hit')).toBe('Your pieces found a weak spot: double damage.');
+    expect(line('defender-guard-fight')).toBe('Your guards pounced once.');
   });
 
   it('never mentions gold as anything but gold', () => {
     for (const s of SCENARIOS) {
       const plan = planReplay(s.input);
       for (const b of plan.beats) expect(narrate(b, plan) ?? '').not.toMatch(/token|cUSDT|\$/i);
+      expect(matchupLine(plan) ?? '').not.toMatch(/token|cUSDT|\$/i);
     }
   });
 });
