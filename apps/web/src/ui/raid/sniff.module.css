@@ -1,0 +1,148 @@
+/* /raid sniff panel (PIVOT §2.5). In-world objects only: the
+   whisker tin, pine scout pegs, a paper luggage tag for the vault question, a ruled notebook strip
+   for the answers. No skewed plates, no hatch fills. Reduced motion: the global rule switches the
+   CSS animations off. */
+
+.panel { display: grid; gap: 12px; }
+.lede { margin: 0; font-size: 0.95rem; color: var(--text); }
+.soft { margin: 0; font-size: 0.88rem; color: var(--text-soft); }
+
+/* Whisker tin and the per-seal count. */
+.tin { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.tinText { display: grid; gap: 2px; }
+.left { font: 600 0.95rem/1.25 var(--font-heading), system-ui, sans-serif; color: var(--text); }
+
+.group { display: grid; gap: 6px; }
+.groupTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font: 600 0.8rem/1.2 var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+/* Eight pine pegs: lanes 1–4, F1–F3 on the first row, F4–F6 on the second. */
+.pegs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+.pegs > li { display: flex; }
+
+/* The vault question: a paper luggage tag on a string hole (rounded, never skewed). */
+.vaultWrap { position: relative; display: inline-flex; justify-self: start; }
+.vaultTag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px 14px 6px 10px;
+  border: 2.5px solid var(--ui-ink);
+  border-radius: 6px 12px 12px 6px;
+  background: var(--tex-grain), var(--ui-paper);
+  color: var(--ui-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--shadow-ink);
+  transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.vaultTag:hover:not([aria-disabled='true']) { transform: translateY(-1px); box-shadow: 0 4px 0 var(--shadow-ink); }
+.vaultTag:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 4px; }
+.vaultTag[aria-pressed='true'] {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 var(--shadow-ink), 0 0 0 3px var(--surface-accent);
+}
+.vaultTag[aria-pressed='true']::after {
+  /* Stitching just inside the edge: the "picked" tag. */
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(43, 26, 20, 0.45);
+  border-radius: 4px 9px 9px 4px;
+  pointer-events: none;
+}
+.vaultTag[aria-disabled='true'] { cursor: not-allowed; }
+.vaultTag[aria-disabled='true'] .vaultText small { color: #6b5446; }
+.vaultHole {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2.5px solid var(--ui-ink);
+  border-radius: 50%;
+  background: var(--soil3);
+}
+.vaultText { display: grid; gap: 1px; line-height: 1.15; }
+.vaultText b { font: 600 0.95rem/1.15 var(--font-heading), system-ui, sans-serif; }
+.vaultText small { font-size: 0.8rem; font-weight: 700; color: #5a4436; }
+/* Reason slip under a refused vault tag (ink on paper, always readable). */
+.why {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.vaultWrap:hover .why,
+.vaultWrap:focus-within .why {
+  width: max-content;
+  max-width: 240px;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  padding: 4px 9px 5px;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  border: 2px solid var(--ui-ink);
+  border-radius: 6px;
+  box-shadow: 0 3px 0 var(--shadow-ink);
+  font: 600 0.78rem/1.25 var(--font-heading), system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.askRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.status { margin: 0; min-height: 1.3em; font-size: 0.9rem; font-weight: 700; color: var(--text); }
+
+/* Answers: a ruled notebook strip, paper in both themes. */
+.notebook {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  border: 2px solid var(--ui-ink);
+  border-radius: 4px;
+  background: var(--tex-ruled), var(--ui-paper);
+  color: var(--ui-ink);
+}
+.notebook .groupTitle,
+.notebook .soft { color: #5a4436; }
+.answers { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.answer { display: grid; gap: 3px; animation: answer-in var(--dur-3) var(--ease-spring) backwards; }
+@keyframes answer-in { from { opacity: 0; transform: translateY(-6px); } }
+.asked { font: 600 0.85rem/1.25 var(--font-heading), system-ui, sans-serif; color: #5a4436; }
+.heard { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-weight: 700; font-size: 0.92rem; }
+.marks { display: inline-flex; gap: 6px; }
+.markCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 2px;
+  border: 1.5px solid var(--ui-ink);
+  border-radius: 999px;
+  background: var(--ui-paper);
+  font: 600 0.78rem/1.2 var(--font-heading), system-ui, sans-serif;
+}
+.mark { flex: none; display: block; }

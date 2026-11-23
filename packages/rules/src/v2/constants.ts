@@ -70,27 +70,34 @@ export const DEFAULT_RULES: Readonly<RulesConfig> = Object.freeze({
   hitDropsSlice: true,
 });
 
-/** Sniff currency: whiskers, a public counter. */
+/** Sniff currency: whiskers, a public counter. Cap before the `nose` upgrade. */
 export const WHISKERS_MAX = 3;
 /** +1 whisker cap per `nose` level. */
 export const WHISKERS_PER_NOSE = 1;
-/** One whisker back every this many game minutes (placeholder until P5). */
+/** One whisker back every this many game minutes (placeholder until P6's balance re-run). */
 export const WHISKER_REGEN_MIN = 240;
+/** Whiskers a scout costs. */
 export const WHISKERS_PER_SNIFF = 1;
-/** The vault question costs both of a seal's sniffs, so a raider picks the vault or two fork questions. */
+/** The vault question costs both of a seal's sniffs, so a raider picks the vault or two scouts (PIVOT §2.9). */
 export const WHISKERS_PER_VAULT_SNIFF = 2;
-/** Sniffs per target per seal. */
-export const SNIFFS_PER_SEAL = 2;
 /**
- * Widest fork range an element sniff may ask about (forks from..to inclusive). The P1 simulation found
- * element sniffs worth under 2% at every width (docs/balance/report.md), so this stays open until the owner decides.
+ * Sniffs per target per seal, counted in whiskers' worth: one raider may spend at most this many whiskers
+ * on one target's current seal (two scouts, or the vault question). A re-seal starts the count again.
  */
-export const SNIFF_MAX_SPAN = 6;
+export const SNIFFS_PER_SEAL = 2;
+/** Forks a scout walks. */
+export const SCOUT_FORKS = 3;
+/** Where a scout may start (0-based fork): F1–F3 or F4–F6. */
+export const SCOUT_STARTS = [0, 3] as const;
 /** The two lanes the `vaultUpper` sniff asks about. */
 export const UPPER_LANES = [0, 1] as const;
 
 /** A revenge token lasts this many game minutes and is single-use. */
 export const REVENGE_TTL_MIN = 1440;
+/** Energy a raid costs (as in v1 and the contract). */
+export const RAID_ENERGY_COST = 1;
+/** Energy a revenge raid costs: none. It also ignores the rival's shutters. */
+export const REVENGE_ENERGY_COST = 0;
 
 /** Pieces unlocked at each `kinds` level (cumulative). */
 export const KIND_UNLOCKS: readonly (readonly PlacedKind[])[] = [

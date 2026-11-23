@@ -50,6 +50,7 @@ import {
   unlockedElements,
   unlockedKinds,
   UPGRADE_KEYS,
+  whiskerCap,
   type Crew,
   type ForkEvent,
   type Lane,
@@ -57,6 +58,7 @@ import {
   type Manifest,
   type RaidOutcome,
   type Route,
+  type SniffQuestion,
   type Stars,
   type UpgradeKey,
 } from '@squeakeasy/rules/v2';
@@ -74,6 +76,8 @@ import {
   type PlayerState,
   type RaidResult,
   type RaidStage,
+  type SniffReceipt,
+  type SniffRecord,
   type TargetSummary,
   type TxReceipt,
   type WalletKind,
@@ -527,6 +531,11 @@ export class FhevmGameClient implements GameClient {
       energy: Number(p.energy),
       energyMax: ENERGY_MAX,
       energyNextIn: Number(p.energy) >= ENERGY_MAX ? null : Math.max(0, Math.ceil((Number(p.energyNextAt) - now.ts) / this.spm)),
+      // P5 stubs: whiskers and revenge tokens live on contract v2 (CHAIN_V2_PENDING).
+      whiskers: 0,
+      whiskersMax: whiskerCap(levels.nose),
+      whiskersNextIn: null,
+      revenge: [],
       trophies: Number(p.trophies),
       league: `${leagueFor(Number(p.trophies))} league`,
       shieldUntil: this.minutesAt(Number(p.shieldUntil)),
@@ -638,6 +647,7 @@ export class FhevmGameClient implements GameClient {
       deckSize: Number(p.deckSize),
       shieldUntil: this.minutesAt(Number(p.shieldUntil)),
       cleared: false,
+      sniffsLeft: 0, // P5 stub (CHAIN_V2_PENDING)
       sealedHandle: shortHandle(p.store),
     }));
     camps.forEach((c, i) => {
@@ -651,6 +661,7 @@ export class FhevmGameClient implements GameClient {
         deckSize: 1,
         shieldUntil: 0,
         cleared: c.clearedByCaller,
+        sniffsLeft: 0, // P5 stub (CHAIN_V2_PENDING)
         sealedHandle: c.exists ? shortHandle(c.store) : '0x····…··',
       });
     });
@@ -741,6 +752,28 @@ export class FhevmGameClient implements GameClient {
     return revealedCells(outcome, route).map(
       (c): IntelDot => ({ col: c.col, lane: c.lane, kind: c.kind, bad: c.col < FORKS ? c.kind !== 'clear' : !outcome.vaulted }),
     );
+  }
+
+  /** P5 stub: sniffs live on contract v2 (CHAIN_V2_PENDING). */
+  async getSniffs(targetId: string): Promise<SniffRecord[]> {
+    void targetId;
+    return [];
+  }
+
+  /** P5 stub: sniffs live on contract v2. */
+  async sniff(targetId: string, question: SniffQuestion): Promise<SniffReceipt> {
+    void targetId;
+    void question;
+    throw new Error(`Sniffing isn't on the chain yet. ${CHAIN_V2_PENDING}`);
+  }
+
+  /** P5 stub: revenge tokens live on contract v2. */
+  async revenge(raidId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult> {
+    void raidId;
+    void route;
+    void crew;
+    void onProgress;
+    throw new Error(`Revenge raids aren't on the chain yet. ${CHAIN_V2_PENDING}`);
   }
 
   async markReportSeen(): Promise<void> {

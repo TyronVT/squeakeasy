@@ -58,14 +58,44 @@ export interface RaidOutcome {
   trophyDelta: number;
 }
 
+/** Where a scout starts: fork 0 (walks F1–F3) or fork 3 (walks F4–F6). */
+export type ScoutStart = 0 | 3;
+
 /**
- * A sniff: a yes/no question about a sealed burrow. The question is public; only the asker decrypts the answer.
- * - `element`: is there any piece (hazard or guard) of `element` in forks `from..to` (0-based, inclusive)?
- * - `vaultUpper`: is the vault in lane 0 or 1?
+ * A sniff: a question about a sealed burrow (PIVOT §2.5, §2.9). The question is public calldata; only the
+ * asker can decrypt the answer, which is a number.
+ * - `scout`: send a scout down `lane` through forks from..from+2. Answer: a 3-bit mask, bit i set when fork
+ *   from+i covers the lane (any piece; a guard on either of its lanes).
+ * - `vaultUpper`: is the vault in lane 0 or 1? Answer: 1 yes, 0 no.
  */
-export type SniffQuestion =
-  | { family: 'element'; element: HazardElement; from: number; to: number }
-  | { family: 'vaultUpper' };
+export type SniffQuestion = { family: 'scout'; lane: Lane; from: ScoutStart } | { family: 'vaultUpper' };
+
+/** A sniff's decrypted answer: a scout's 3-bit mask, or 0/1 for the vault question. */
+export type SniffAnswer = number;
+
+/** A raider's whiskers, settled lazily like energy on the contract. */
+export interface WhiskerState {
+  whiskers: number;
+  /** Game minute the next whisker counts from. Meaningless while full; restarted by the first spend from full. */
+  since: number;
+}
+
+/**
+ * The right to one revenge raid: issued to the defender of a rival raid, against that raider.
+ * Valid for `REVENGE_TTL_MIN` game minutes from `issuedAt`, single use.
+ */
+export interface RevengeToken<Id = string> {
+  /** The raid that earned it. */
+  raidId: Id;
+  /** Who may use it: the defender of that raid. */
+  holder: Id;
+  /** Whom it may hit: the raider of that raid. */
+  rival: Id;
+  /** Game minute the raid landed. */
+  issuedAt: number;
+  /** Game minute it was used, or null while unused. */
+  usedAt: number | null;
+}
 
 /** Every tunable the rules read. The simulation swaps these to test balance. */
 export interface RulesConfig {

@@ -6,6 +6,7 @@ import {
   FORKS,
   HAZARD_ELEMENTS,
   LANES,
+  SCOUT_STARTS,
   manifestOf,
   resolveRaid,
   type Crew,
@@ -18,7 +19,7 @@ import {
   type RulesConfig,
 } from '../src/v2';
 import { Belief } from './belief';
-import { SCOUT_SPAN, answer, qKey, type SimQuestion } from './questions';
+import { answer, qKey, type SimQuestion } from './questions';
 import { manifestKey, type DefenderBot } from './defenders';
 import {
   allCrews,
@@ -46,7 +47,7 @@ export function questionPool(v: SniffVariant): SimQuestion[] {
   const span = v.startsWith('A2') ? 2 : v.startsWith('A3') ? 3 : v.startsWith('A6') ? 6 : 0;
   const qs: SimQuestion[] = [];
   if (v.startsWith('S')) {
-    for (const from of [0, FORKS - SCOUT_SPAN]) for (let lane = 0; lane < LANES; lane++) qs.push({ family: 'scout', lane: lane as Lane, from });
+    for (const from of SCOUT_STARTS) for (let lane = 0; lane < LANES; lane++) qs.push({ family: 'scout', lane: lane as Lane, from });
   }
   if (v.startsWith('C')) {
     for (let fork = 0; fork < FORKS; fork++) for (let lane = 0; lane < LANES; lane++) qs.push({ family: 'cell', fork, lane: lane as Lane });

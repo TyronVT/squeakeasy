@@ -80,6 +80,7 @@ library SqueakeasyV2Logic {
     error TooManyPieces();
     error KindLocked();
     error OverBudget();
+    error BadSniff();
 
     // ---------------------------------------------------------------------------------------------
     // Plaintext rules (inlined into the caller)
@@ -151,6 +152,12 @@ library SqueakeasyV2Logic {
         }
     }
 
+    /// `forkTable` for the game's public getter (by DELEGATECALL, so the table builder isn't copied into the
+    /// game's bytecode).
+    function forkTableOf(uint8 crewLevel) external pure returns (uint256) {
+        return forkTable(crewLevel);
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Sealing
     // ---------------------------------------------------------------------------------------------
@@ -215,6 +222,73 @@ library SqueakeasyV2Logic {
             s.cover[j] = code == EMPTY_CODE ? FHE.asEuint256(NO_COVER) : _place(FHE.asEuint256(pattern), s.layout, j);
         }
         s.vault16 = FHE.and(FHE.asEuint8(FHE.shr(s.layout, uint8(26))), uint8(48));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Gold moves (encrypted balances; nothing reverts on a secret)
+    // ---------------------------------------------------------------------------------------------
+
+    /// Pay `cost` iff pantry + vault covers it, from the pantry first, then the vault (upgrades).
+    function pay(euint32 store, euint32 vault, uint32 cost) external returns (ebool paid, euint32, euint32) {
+        paid = FHE.ge(FHE.add(store, vault), cost);
+        euint32 fromStore = FHE.min(store, cost);
+        euint32 fromVault = FHE.sub(cost, fromStore);
+        return (
+            paid,
+            FHE.select(paid, FHE.sub(store, fromStore), store),
+            FHE.select(paid, FHE.sub(vault, fromVault), vault)
+        );
+    }
+
+    /// Move up to `amount` between pantry and vault, clamped to what is there and to the pantry's room.
+    function bank(bool toVault, euint32 amount, euint32 store, euint32 vault, uint32 cap)
+        external
+        returns (euint32, euint32)
+    {
+        euint32 moved = toVault ? FHE.min(amount, store) : FHE.min(FHE.min(amount, vault), FHE.sub(cap, store));
+        return toVault
+            ? (FHE.sub(store, moved), FHE.add(vault, moved))
+            : (FHE.add(store, moved), FHE.sub(vault, moved));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Sniffs (rules v2 sniff.ts): the question is public calldata, the answer is computed on ciphertext
+    // ---------------------------------------------------------------------------------------------
+
+    /// Packed question (rules v2 `packSniff`): one byte, family in bits 0–1 (1 vault, 2 scout), a scout's lane
+    /// in bits 2–3 and its start in bit 4 (0 = F1–F3, 1 = F4–F6). The vault question is exactly 1.
+    uint8 internal constant SNIFF_FAMILY_VAULT = 1;
+    uint8 internal constant SNIFF_FAMILY_SCOUT = 2;
+    uint8 internal constant SCOUT_FORKS = 3;
+    /// Whiskers a scout costs, and the vault question (rules v2 WHISKERS_PER_SNIFF, WHISKERS_PER_VAULT_SNIFF).
+    uint8 internal constant WHISKERS_PER_SNIFF = 1;
+    uint8 internal constant WHISKERS_PER_VAULT_SNIFF = 2;
+
+    /// The whisker cost of a packed question (rules v2 `sniffCost`). Reverts BadSniff on every byte rules v2
+    /// `unpackSniff` refuses: family 0 or 3, a vault byte carrying lane or start bits, or bits 5–7 set.
+    function sniffCost(uint8 q) internal pure returns (uint8) {
+        if (q == SNIFF_FAMILY_VAULT) return WHISKERS_PER_VAULT_SNIFF;
+        if (q & 3 != SNIFF_FAMILY_SCOUT || q > 31) revert BadSniff();
+        return WHISKERS_PER_SNIFF;
+    }
+
+    /// Answer an already-validated question on a sealed layout (rules v2 `answerSniff` on `effectiveLayout`,
+    /// which the cover words and vault16 already are). The lane and forks are public, so a scout reads its
+    /// lane's cover slot with plaintext shifts: bit i is set when fork from+i covers the lane (any piece, a guard
+    /// on either of its lanes). The vault question is 1 when the vault lane is 0 or 1 (vault16 < 32).
+    /// `cover` holds the cover words of the scout's three forks (the caller picks them by start).
+    function sniffAnswer(uint8 q, euint256[3] memory cover, euint8 vault16) external returns (euint8) {
+        if (q == SNIFF_FAMILY_VAULT) return FHE.asEuint8(FHE.lt(vault16, uint8(32)));
+        uint8 lane = (q >> 2) & 3;
+        euint8[] memory bits = new euint8[](SCOUT_FORKS);
+        for (uint8 i = 0; i < SCOUT_FORKS; i++) {
+            euint256 c = cover[i];
+            // The lane's slot is its low byte after the shift (asEuint8 truncates); 8 × 4 means nothing covers it.
+            euint8 code8 = FHE.asEuint8(lane == 0 ? c : FHE.shr(c, uint8(64 * lane)));
+            euint8 b = FHE.asEuint8(FHE.ne(code8, uint8(8 * EMPTY_CODE)));
+            bits[i] = i == 0 ? b : FHE.shl(b, i);
+        }
+        return FHE.sum(bits);
     }
 
     // ---------------------------------------------------------------------------------------------

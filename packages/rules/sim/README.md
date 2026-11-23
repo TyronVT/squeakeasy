@@ -25,7 +25,7 @@ Results are deterministic: every decision is seeded from its own key, so paralle
 | `raiders.ts` | Raider bots and their decisions (cached per manifest and sniff answers) |
 | `belief.ts` | Exact posterior over piece positions given the manifest, sniffs and a raid's result |
 | `plan.ts` | Fast loot evaluator (checked against `resolveRaid` in `test/v2/sim.test.ts`) and the crew/route planner |
-| `questions.ts` | Sniff questions: PIVOT's A (element) and B (vault), the scout S, and the exploratory lane family C |
+| `questions.ts` | Sniff questions: the shipped scout S and vault question B (answered by the rules' `answerSniff`), PIVOT's dropped element family A (kept here for the report), and the exploratory lane family C |
 | `report.ts` | Gates G1–G6 and `docs/balance/report.md` |
 
 Imported constants are copied to module-local `const`s in the hot files: under `tsx`, imported bindings are getters, which made the planner 14× slower.

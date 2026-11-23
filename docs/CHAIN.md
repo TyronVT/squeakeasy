@@ -121,6 +121,12 @@ const game = await ethers.deployContract('SqueakeasyGameV2', [secondsPerMinute],
 
 Its ABI is exported as `@squeakeasy/contracts/v2` (`pnpm --filter @squeakeasy/contracts abi` writes both). A raid uses about 11.5M gas on the local stack, under the 16,777,216 per-transaction gas cap (EIP-7825). See `docs/PROGRESS.md` (P2) for the HCU and gas measurements.
 
+Sniff and revenge (P5):
+
+- `sniff(target, question)` takes the one-byte question from rules v2 `packSniff`. It spends whiskers (`whiskersOf`, `whiskerCap`, also in `getPlayer`) and asks the target's next-defending seal. The `Sniffed` event names the asker, target, slot, question and the answer handle. Only the asker may decrypt the answer (`sniffAnswer(id)`); the defender sees the question in the event, never the answer. `sniffRoom(asker, target)` says how many whiskers' worth are left on that seal.
+- `revenge(raidId, encRouteCrew, proof)` is the defender's free raid back on that raid's raider, through their shutters. It works for `REVENGE_TTL_MIN` game minutes after the raid, once. A client can tell whether a token is ready from `getRaid(raidId)`: `defender`, `revenge` (a revenge raid earns no token), `revengeUsed` and `at`. Add `REVENGE_TTL_MIN × secondsPerMinute` to `at` for the expiry.
+- The game contract is near the 24,576-byte limit (EIP-170). New ciphertext work belongs in `SqueakeasyV2Logic`.
+
 ## Secrets
 
 - `.env`, `.env.*` and `.env*.local` are git-ignored (only `.env.example` is tracked). Never commit a real

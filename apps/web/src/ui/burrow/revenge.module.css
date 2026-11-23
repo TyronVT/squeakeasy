@@ -1,0 +1,46 @@
+/* Revenge slip on the defense report (PIVOT §2.6): a paper slip with the ink stamp, the countdown
+   and the way back. Paper in both themes. No skewed plates (the stamp is turned), no hatch fills. */
+
+.revenge {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 14px 12px 10px;
+  border: 2.5px solid var(--ui-ink);
+  border-radius: 4px;
+  background: var(--tex-grain), var(--ui-paper);
+  color: var(--ui-ink);
+  box-shadow: 0 4px 0 var(--shadow-ink);
+}
+.revenge[data-status='expired'] { opacity: 0.85; }
+.stampBox {
+  position: relative;
+  width: 132px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+}
+.stampBox > div { position: absolute; inset: 0; }
+.stampBox canvas { display: block; }
+/* What shows before Pixi loads (and if it can't): the same word in the same ink, turned a little. */
+.stampStill {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 3px solid var(--bad);
+  border-radius: 6px;
+  color: var(--bad);
+  font: 700 1.05rem/1 var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  rotate: -6deg;
+}
+.stampStill[data-status='expired'] { border-color: #8a7a6e; color: #6b5446; }
+.revengeText { display: grid; gap: 4px; min-width: 0; }
+.revengeTitle { margin: 0; font: 600 1rem/1.25 var(--font-heading), system-ui, sans-serif; }
+.revengeLine { margin: 0; font-size: 0.9rem; color: #4a3428; }
+.countdown { font-variant-numeric: tabular-nums; font-weight: 700; }
+.revengeActions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 459.98px) {
+  .revenge { grid-template-columns: minmax(0, 1fr); }
+}

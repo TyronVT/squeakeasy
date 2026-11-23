@@ -7,7 +7,6 @@ import {
   LANES as LANES_,
   PIECE_KINDS as PIECE_KINDS_,
   PLACED_KINDS as PLACED_KINDS_,
-  answerSniff,
   covers,
   forkResult,
   leadAt,
@@ -27,7 +26,7 @@ const GATE = GATE_;
 const LANES = LANES_;
 const PIECE_KINDS = PIECE_KINDS_;
 const PLACED_KINDS = PLACED_KINDS_;
-import { SCOUT_SPAN, type SimQuestion } from './questions';
+import { SCOUT_SPAN, answerElement, type SimQuestion } from './questions';
 import type { Rand } from './rng';
 
 const K = PIECE_KINDS.length;
@@ -117,7 +116,7 @@ export class Belief {
     const vault = 0 as Lane;
     this.arrangements.forEach((arr, a) => {
       const layout: Layout = { forks: arr.map((kind) => ({ kind, lane: 0 as Lane })), vault };
-      if (answerSniff(layout, q) !== (answer === 1)) this.armW[a] = 0;
+      if ((answerElement(layout, q) === 1) !== (answer === 1)) this.armW[a] = 0;
     });
   }
 

@@ -14,6 +14,7 @@ import type { ReplayInput } from '@/replay/types';
 import PixiStageLazy from '@/scene/PixiStageLazy';
 import { createReplayStage } from '@/scene/replayStage';
 import { RouteBoard, type RoutePicks } from '@/scene/routeBoard';
+import { NO_HINTS, type SniffHints } from '@/scene/sniffHints';
 import type { TunnelScene } from '@/scene/TunnelScene';
 import { CellGrid } from '@/ui/scene/CellGrid';
 import styles from './raid.module.css';
@@ -34,6 +35,8 @@ export interface RaidSceneProps {
   mode: 'route' | 'running' | 'replay';
   picks: RoutePicks;
   intel: readonly IntelDot[];
+  /** The player's own sniff answers as board hints (scout marks, the vault tag). */
+  hints?: SniffHints;
   onPick(col: number, lane: number): void;
   describe(col: number, lane: number): string | null;
   replay: RaidReplaySource | null;
@@ -56,7 +59,7 @@ export function raiderInput(src: RaidReplaySource): ReplayInput {
 }
 
 export default function RaidScene(props: RaidSceneProps): ReactElement {
-  const { seed, mode, picks, intel, onPick, describe, replay, reducedMotion, onController, label } = props;
+  const { seed, mode, picks, intel, hints = NO_HINTS, onPick, describe, replay, reducedMotion, onController, label } = props;
   const [scene, setScene] = useState<TunnelScene | null>(null);
   const [board, setBoard] = useState<RouteBoard | null>(null);
   const [layoutGen, setLayoutGen] = useState(0);
@@ -131,6 +134,9 @@ export default function RaidScene(props: RaidSceneProps): ReactElement {
   useEffect(() => {
     if (board) board.reducedMotion = reducedMotion;
   }, [board, reducedMotion]);
+  useEffect(() => {
+    board?.setHints(hints);
+  }, [board, hints]);
 
   // Replays hold absolute coordinates: rebuild after a resize (debounced to the end of a drag).
   useEffect(() => {

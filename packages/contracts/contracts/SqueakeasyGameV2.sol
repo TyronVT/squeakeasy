@@ -23,6 +23,16 @@ import { SqueakeasyV2Logic } from "./SqueakeasyV2Logic.sol";
 ///   clear, 1 hit, 2 weak, 3 countered), zeroed for every fork after the crew fell.
 /// - A crew element the raider has not unlocked (`crew` upgrade) is never a revert, since the crew is
 ///   secret: that mouse simply fights as plain. Honest clients never send one.
+/// - Sniff (PIVOT §2.5, §2.9; rules v2 sniff.ts): `sniff(target, question)` asks the target's next-defending
+///   seal a public one-byte question (rules v2 `packSniff`) and pays in whiskers, a public counter (cap 3 + 1
+///   per `nose` level, lazy regen like energy). A scout (1 whisker) gets a 3-bit cover mask of one lane over
+///   F1–F3 or F4–F6; the vault question (2 whiskers) gets 1 when the vault lane is 0 or 1. One raider spends
+///   at most SNIFFS_PER_SEAL whiskers on one seal; a re-seal of that slot starts the count again. The answer
+///   is computed on the effective layout under encryption and only the asker may decrypt it. `Sniffed` tells
+///   the defender who asked what.
+/// - Revenge (PIVOT §2.6; rules v2 revenge.ts): a rival raid gives its defender a token against that raider,
+///   valid REVENGE_TTL_MIN game minutes. `revenge(raidId, route)` raids that raider ignoring their shutters,
+///   at no energy cost, once. A revenge raid earns no token back (else two players could trade free raids).
 ///
 /// Privacy (SPEC §9.4, §12; PIVOT §3.2), unchanged from v1:
 /// - A sealed layout is readable by nobody but its owner (and the defender's own raid reports).
@@ -53,6 +63,13 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     uint32 public constant START_VAULT = 400;
     uint32 public constant START_TROPHIES = 120;
     uint8 public constant CAMPS_PER_DAY = 3;
+    /// Whiskers (rules v2 constants): cap at `nose` 0 (+1 per level), one back every WHISKER_REGEN_MIN.
+    uint8 public constant WHISKERS_MAX = 3;
+    uint32 public constant WHISKER_REGEN_MIN = 240;
+    /// Whiskers' worth of sniffs one raider may spend on one target's current seal.
+    uint8 public constant SNIFFS_PER_SEAL = 2;
+    /// Game minutes a revenge token lasts.
+    uint32 public constant REVENGE_TTL_MIN = 1440;
 
     /// v2 combat (rules v2 DEFAULT_RULES, the round-4 values). No upgrade changes these.
     /// The values live in SqueakeasyV2Logic; these getters expose them.
@@ -116,7 +133,7 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     /// The public fork table a raider at `crew` level `crewLevel` fights with (see SqueakeasyV2Logic): element
     /// c's row at bits 64c.., entry k at byte k of the row = damage / 5 | event << 5 | clean << 7.
     function forkTable(uint8 crewLevel) external pure returns (uint256) {
-        return SqueakeasyV2Logic.forkTable(crewLevel);
+        return SqueakeasyV2Logic.forkTableOf(crewLevel);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -156,6 +173,8 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         /// Public piece counts (rules v2 `packManifest`).
         uint32 manifest;
         bool saved;
+        /// Bumped by every rig of this slot: sniff counts belong to one seal.
+        uint32 epoch;
     }
 
     struct Player {
@@ -167,6 +186,8 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         uint64 accruedAt;
         uint8 energy;
         uint64 energyAt;
+        uint8 whiskers;
+        uint64 whiskersAt;
         uint32 trophies;
         uint64 shieldUntil;
         Seal[4] deck;
@@ -215,6 +236,16 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         uint8 clearStars;
         int32 raiderTrophyDelta;
         int32 defenderTrophyDelta;
+        /// This raid was a revenge raid (it earns no token).
+        bool revenge;
+        /// The defender used this raid's revenge token.
+        bool revengeUsed;
+    }
+
+    /// Whiskers one asker spent on one slot's seal `epoch`.
+    struct SniffTally {
+        uint32 epoch;
+        uint8 spent;
     }
 
     mapping(address => Player) private _players;
@@ -222,6 +253,10 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     mapping(uint64 => Camp[3]) private _camps;
     mapping(uint64 => mapping(address => bool[3])) private _campCleared;
     Raid[] private _raids;
+    /// Sniff answers by sniff id (who asked what is in the `Sniffed` event): readable by the asker only.
+    euint8[] private _sniffAnswers;
+    /// asker => target => slot => tally.
+    mapping(address => mapping(address => SniffTally[4])) private _sniffTally;
 
     // ---------------------------------------------------------------------------------------------
     // Events
@@ -245,6 +280,18 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     event UpgradeStarted(address indexed player, uint8 key);
     event UpgradeConfirmed(address indexed player, uint8 key, bool paid, uint64 done);
     event UpgradeFinished(address indexed player, uint8 key, uint8 level);
+    /// The defender sees who sniffed which seal and what they asked. `answer` is a handle only the asker may
+    /// decrypt: a scout's 3-bit mask, or 1/0 for the vault question (rules v2 `answerSniff`).
+    event Sniffed(
+        uint256 indexed sniffId,
+        address indexed asker,
+        address indexed target,
+        uint8 slot,
+        uint8 question,
+        euint8 answer
+    );
+    /// `raidId` used the revenge token that raid `tokenRaidId` earned.
+    event RevengeTaken(uint256 indexed tokenRaidId, uint256 indexed raidId);
 
     // ---------------------------------------------------------------------------------------------
     // Errors
@@ -270,6 +317,19 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     error TooManyPieces();
     error KindLocked();
     error OverBudget();
+    /// Sniffs (rules v2 `sniffProblem`, in its order): BadSniff, SniffLimit, OutOfWhiskers. BadSniff is raised
+    /// by SqueakeasyV2Logic.sniffCost.
+    error BadSniff();
+    error SelfSniff();
+    error UnknownSniff();
+    /// This raider already spent this seal's SNIFFS_PER_SEAL whiskers (or the question costs more than is left).
+    error SniffLimit();
+    error OutOfWhiskers();
+    /// Revenge (rules v2 `revengeProblem`, in its order): not the defender of a rival, non-revenge raid; already
+    /// used; expired.
+    error NoRevenge();
+    error RevengeUsed();
+    error RevengeExpired();
 
     constructor(uint32 secondsPerMinute_) {
         require(secondsPerMinute_ > 0, "secondsPerMinute");
@@ -320,25 +380,42 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         return true;
     }
 
+    /// Lazy regeneration (energy and whiskers): one point every `stepMin` game minutes from `since` up to
+    /// `cap`. Returns the count now, the settled clock (it keeps its phase) and when the next point arrives
+    /// (0 when full). Same as rules v2 `whiskersAt` / `settleWhiskers`.
+    function _regen(uint8 have, uint64 since, uint8 cap, uint32 stepMin)
+        private
+        view
+        returns (uint8 n, uint64 settled, uint64 nextAt)
+    {
+        if (have >= cap) return (have, since, 0);
+        uint64 step = uint64(stepMin) * secondsPerMinute;
+        uint64 gained = block.timestamp <= since ? 0 : (uint64(block.timestamp) - since) / step;
+        if (uint64(have) + gained >= cap) gained = cap - have;
+        else nextAt = since + (gained + 1) * step;
+        return (uint8(have + gained), since + gained * step, nextAt);
+    }
+
     /// Energy now (with lazy regeneration) and the timestamp the next point arrives (0 when full).
     function energyOf(address who) public view returns (uint8 energy, uint64 nextAt) {
         Player storage p = _players[who];
-        if (p.energy >= ENERGY_MAX) return (p.energy, 0);
-        uint64 step = uint64(ENERGY_REGEN_MIN) * secondsPerMinute;
-        uint64 gained = block.timestamp <= p.energyAt ? 0 : (uint64(block.timestamp) - p.energyAt) / step;
-        uint64 e = uint64(p.energy) + gained;
-        if (e >= ENERGY_MAX) return (ENERGY_MAX, 0);
-        return (uint8(e), p.energyAt + (gained + 1) * step);
+        (energy, , nextAt) = _regen(p.energy, p.energyAt, ENERGY_MAX, ENERGY_REGEN_MIN);
     }
 
     function _syncEnergy(address who) private {
         Player storage p = _players[who];
-        if (p.energy >= ENERGY_MAX) return;
-        (uint8 e, ) = energyOf(who);
-        uint64 step = uint64(ENERGY_REGEN_MIN) * secondsPerMinute;
-        uint64 gained = uint64(e - p.energy);
-        p.energyAt += gained * step;
-        p.energy = e;
+        (p.energy, p.energyAt, ) = _regen(p.energy, p.energyAt, ENERGY_MAX, ENERGY_REGEN_MIN);
+    }
+
+    /// Whisker cap: WHISKERS_MAX plus one per `nose` level (rules v2 `whiskerCap`).
+    function whiskerCap(address who) public view returns (uint8) {
+        return WHISKERS_MAX + _players[who].levels[K_NOSE];
+    }
+
+    /// Whiskers now (with lazy regeneration) and the timestamp the next one arrives (0 when full).
+    function whiskersOf(address who) public view returns (uint8 whiskers, uint64 nextAt) {
+        Player storage p = _players[who];
+        (whiskers, , nextAt) = _regen(p.whiskers, p.whiskersAt, whiskerCap(who), WHISKER_REGEN_MIN);
     }
 
     function _finishBuild(address who) private {
@@ -417,6 +494,8 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         p.accruedAt = uint64(block.timestamp);
         p.energy = ENERGY_MAX;
         p.energyAt = uint64(block.timestamp);
+        p.whiskers = WHISKERS_MAX;
+        p.whiskersAt = uint64(block.timestamp);
         p.trophies = START_TROPHIES;
         // Unsealed slots defend with an auto-fill layout (template kinds, random lanes and vault); the owner
         // may read their own deck.
@@ -464,6 +543,7 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         FHE.allow(x.honest, msg.sender);
         s.manifest = manifest;
         s.saved = true;
+        s.epoch += 1;
         emit Rigged(msg.sender, slot, fee, manifest);
     }
 
@@ -472,16 +552,13 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     function bank(bool toVault, externalEuint32 encAmount, bytes calldata inputProof) external onlyRegistered {
         Player storage p = _players[msg.sender];
         _accrue(msg.sender);
-        euint32 amount = FHE.fromExternal(encAmount, inputProof);
-        euint32 moved;
-        if (toVault) {
-            moved = FHE.min(amount, p.store);
-        } else {
-            euint32 room = FHE.sub(storeCap(p.levels[K_CAP]), p.store);
-            moved = FHE.min(FHE.min(amount, p.vault), room);
-        }
-        p.store = toVault ? FHE.sub(p.store, moved) : FHE.add(p.store, moved);
-        p.vault = toVault ? FHE.add(p.vault, moved) : FHE.sub(p.vault, moved);
+        (p.store, p.vault) = SqueakeasyV2Logic.bank(
+            toVault,
+            FHE.fromExternal(encAmount, inputProof),
+            p.store,
+            p.vault,
+            storeCap(p.levels[K_CAP])
+        );
         _own(p.store, msg.sender);
         _own(p.vault, msg.sender);
         emit Banked(msg.sender, toVault);
@@ -604,17 +681,44 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         Player storage d = _players[target];
         if (!d.registered) revert NotRegistered();
         if (block.timestamp < d.shieldUntil) revert Shielded();
+        _spendEnergy();
+        raidId = _raidRival(target, encRouteCrew, inputProof, false);
+    }
+
+    /// Revenge: the defender of rival raid `tokenRaidId` raids that raider back, within REVENGE_TTL_MIN game
+    /// minutes, once. It ignores the raider's shutters and costs no energy (rules v2 `useRevenge`,
+    /// `shuttersBlock`, `raidEnergyCost`). Otherwise a normal raid: the target's next slot, loot, shutters.
+    function revenge(uint256 tokenRaidId, externalEuint32 encRouteCrew, bytes calldata inputProof)
+        external
+        onlyRegistered
+        returns (uint256 raidId)
+    {
+        if (tokenRaidId >= _raids.length) revert UnknownRaid();
+        Raid storage t = _raids[tokenRaidId];
+        // Camps have no defender (address 0), so this also refuses them.
+        if (t.defender != msg.sender || t.revenge) revert NoRevenge();
+        if (t.revengeUsed) revert RevengeUsed();
+        if (_minutes(t.at) >= REVENGE_TTL_MIN) revert RevengeExpired();
+        t.revengeUsed = true;
+        raidId = _raidRival(t.raider, encRouteCrew, inputProof, true);
+        emit RevengeTaken(tokenRaidId, raidId);
+    }
+
+    function _raidRival(address target, externalEuint32 encRouteCrew, bytes calldata inputProof, bool isRevenge)
+        private
+        returns (uint256 raidId)
+    {
+        Player storage d = _players[target];
+        euint32 routeCrew = FHE.fromExternal(encRouteCrew, inputProof);
         _finishBuild(msg.sender);
         _accrue(msg.sender);
         _accrue(target);
-        _spendEnergy();
 
         uint8 slot = d.next;
         Seal storage s = d.deck[slot];
         bool autoFilled = !s.saved;
         d.next = uint8((uint16(d.next) + 1) % deckSize(target));
         uint8 crewLevel = _players[msg.sender].levels[K_CREW];
-        euint32 routeCrew = FHE.fromExternal(encRouteCrew, inputProof);
         SqueakeasyV2Logic.Outcome memory o = SqueakeasyV2Logic.resolve(routeCrew, s.cover, s.vault16, crewLevel, d.store, d.vault);
 
         d.store = FHE.sub(d.store, o.storeLoot);
@@ -626,7 +730,9 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         d.shieldUntil = uint64(block.timestamp) + uint64(SHIELD_MIN) * secondsPerMinute;
         raidId = _record(o, routeCrew, target, false, 0, 0, slot, autoFilled, s.manifest, crewLevel);
         // The defender's report replays against the layout that defended (it may be re-rigged later).
-        _raids[raidId].layout = s.layout;
+        Raid storage r = _raids[raidId];
+        r.layout = s.layout;
+        r.revenge = isRevenge;
         FHE.allow(s.layout, target);
     }
 
@@ -690,6 +796,65 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // Sniffs: a public question, a private answer for the asker only
+    // ---------------------------------------------------------------------------------------------
+
+    /// Ask `target`'s next-defending seal a question (rules v2 `packSniff`). Reverts BadSniff, SelfSniff,
+    /// NotRegistered, SniffLimit or OutOfWhiskers. The answer handle (`sniffAnswer`, `Sniffed`) is readable by
+    /// the asker alone: not the defender, not the public.
+    function sniff(address target, uint8 question) external onlyRegistered returns (uint256 sniffId) {
+        uint8 cost = SqueakeasyV2Logic.sniffCost(question);
+        if (target == msg.sender) revert SelfSniff();
+        Player storage d = _players[target];
+        if (!d.registered) revert NotRegistered();
+        uint8 slot = d.next;
+        Seal storage s = d.deck[slot];
+        SniffTally storage t = _sniffTally[msg.sender][target][slot];
+        uint8 spent = t.epoch == s.epoch ? t.spent : 0;
+        if (spent + cost > SNIFFS_PER_SEAL) revert SniffLimit();
+        t.epoch = s.epoch;
+        t.spent = spent + cost;
+
+        // Spend whiskers (rules v2 `spendWhiskers`): settle regen, and restart the clock when spending from full.
+        _finishBuild(msg.sender);
+        Player storage p = _players[msg.sender];
+        uint8 cap = whiskerCap(msg.sender);
+        (uint8 w, uint64 since, ) = _regen(p.whiskers, p.whiskersAt, cap, WHISKER_REGEN_MIN);
+        if (w < cost) revert OutOfWhiskers();
+        p.whiskersAt = w >= cap ? uint64(block.timestamp) : since;
+        p.whiskers = w - cost;
+
+        uint8 from = question >> 4 == 0 ? 0 : 3; // a scout's start; unused by the vault question
+        euint8 answer = SqueakeasyV2Logic.sniffAnswer(
+            question,
+            [s.cover[from], s.cover[from + 1], s.cover[from + 2]],
+            s.vault16
+        );
+        FHE.allowThis(answer);
+        FHE.allow(answer, msg.sender);
+        sniffId = _sniffAnswers.length;
+        _sniffAnswers.push(answer);
+        emit Sniffed(sniffId, msg.sender, target, slot, question, answer);
+    }
+
+    /// Whiskers' worth of sniffs `asker` may still spend on `target`'s next-defending seal.
+    function sniffRoom(address asker, address target) external view returns (uint8) {
+        Player storage d = _players[target];
+        SniffTally storage t = _sniffTally[asker][target][d.next];
+        return t.epoch == d.deck[d.next].epoch ? SNIFFS_PER_SEAL - t.spent : SNIFFS_PER_SEAL;
+    }
+
+    function sniffCount() external view returns (uint256) {
+        return _sniffAnswers.length;
+    }
+
+    /// A sniff's answer handle (the `Sniffed` event carries it too).
+    function sniffAnswer(uint256 sniffId) external view returns (euint8) {
+        if (sniffId >= _sniffAnswers.length) revert UnknownSniff();
+        return _sniffAnswers[sniffId];
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Upgrades: paid from the encrypted balance; a single "paid" bit is publicly decrypted (2 tx)
     // ---------------------------------------------------------------------------------------------
 
@@ -701,11 +866,8 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         if (p.builder.state != BuilderState.Idle) revert BuilderBusy();
         uint32 cost = upgradeCost(key, p.levels[key]);
         // Paid iff pantry + vault covers the cost; take it from the pantry first, then the vault.
-        ebool paid = FHE.ge(FHE.add(p.store, p.vault), cost);
-        euint32 fromStore = FHE.min(p.store, cost);
-        euint32 fromVault = FHE.sub(cost, fromStore);
-        p.store = FHE.select(paid, FHE.sub(p.store, fromStore), p.store);
-        p.vault = FHE.select(paid, FHE.sub(p.vault, fromVault), p.vault);
+        ebool paid;
+        (paid, p.store, p.vault) = SqueakeasyV2Logic.pay(p.store, p.vault, cost);
         _own(p.store, msg.sender);
         _own(p.vault, msg.sender);
         FHE.allowThis(paid);
@@ -746,6 +908,9 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         uint32 pendingProduction;
         uint8 energy;
         uint64 energyNextAt;
+        uint8 whiskers;
+        uint64 whiskersNextAt;
+        uint8 whiskerCap;
         uint32 trophies;
         uint64 shieldUntil;
         euint32[4] deck;
@@ -771,6 +936,8 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         v.vault = p.vault;
         v.pendingProduction = pendingProduction(who);
         (v.energy, v.energyNextAt) = energyOf(who);
+        (v.whiskers, v.whiskersNextAt) = whiskersOf(who);
+        v.whiskerCap = whiskerCap(who);
         v.trophies = p.trophies;
         v.shieldUntil = p.shieldUntil;
         for (uint8 i = 0; i < MAX_DECK; i++) {

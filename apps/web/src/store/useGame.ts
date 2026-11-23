@@ -3,7 +3,7 @@
 // refreshes the snapshot the UI renders. Client components only.
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import type { Crew, Layout, Manifest, Route, UpgradeKey } from '@squeakeasy/rules/v2';
+import type { Crew, Layout, Manifest, Route, SniffQuestion, UpgradeKey } from '@squeakeasy/rules/v2';
 import {
   getClient,
   MockGameClient,
@@ -17,6 +17,7 @@ import {
   type PlayerState,
   type RaidResult,
   type RaidStage,
+  type SniffReceipt,
   type TargetSummary,
   type TxReceipt,
 } from '@/client';
@@ -134,6 +135,10 @@ export interface GameStore {
    * player-facing message. Holds the HUD's gold and trophies until `releaseHud()`.
    */
   raid(targetId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
+  /** A revenge raid with the token from `raidId` (PIVOT §2.6). Like `raid`, but free and through shutters. */
+  revenge(raidId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
+  /** Ask a target's sealed layout one question (PIVOT §2.5). Throws with a player-facing message. */
+  sniff(targetId: string, question: SniffQuestion): Promise<SniffReceipt>;
   /** Show the settled numbers in the HUD (the replay ended, or the player left it). */
   releaseHud(): void;
   setPhase(phase: LoopPhase): Promise<void>;
@@ -340,6 +345,21 @@ export const useGame = create<GameStore>((set, get) => {
         set({ hudHold: null });
         throw err;
       }
+    },
+
+    async revenge(raidId, route, crew, onProgress) {
+      const s = get().state;
+      if (s) set({ hudHold: { store: s.store, vault: s.vault, trophies: s.trophies, league: s.league, handles: s.handles } });
+      try {
+        return await run(() => getClient().revenge(raidId, route, crew, onProgress));
+      } catch (err) {
+        set({ hudHold: null });
+        throw err;
+      }
+    },
+
+    sniff(targetId, question) {
+      return run(() => getClient().sniff(targetId, question));
     },
 
     releaseHud() {

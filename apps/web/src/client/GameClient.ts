@@ -10,12 +10,27 @@ import type {
   PlacedKind,
   RaidOutcome,
   RevealKind,
+  RevengeStatus,
   Route,
+  SniffAnswer,
+  SniffQuestion,
   TargetKind,
   UpgradeKey,
 } from '@squeakeasy/rules/v2';
 
-export type { Crew, Element, Layout, Manifest, PlacedKind, RaidOutcome, Route, UpgradeKey } from '@squeakeasy/rules/v2';
+export type {
+  Crew,
+  Element,
+  Layout,
+  Manifest,
+  PlacedKind,
+  RaidOutcome,
+  RevengeStatus,
+  Route,
+  SniffAnswer,
+  SniffQuestion,
+  UpgradeKey,
+} from '@squeakeasy/rules/v2';
 
 /** Three plain mice: always unlocked, never countered and never weak (PIVOT §2.1). */
 export const PLAIN_CREW: Crew = ['plain', 'plain', 'plain'];
@@ -76,6 +91,17 @@ export interface PlayerState {
   energyMax: number;
   /** Minutes until the next energy point (null when full). */
   energyNextIn: number | null;
+  /** Whiskers: the public sniff currency (PIVOT §2.5). A scout costs 1, the vault question 2. */
+  whiskers: number;
+  /** Whisker cap at the `nose` level (rules v2 `whiskerCap`). */
+  whiskersMax: number;
+  /** Game minutes until the next whisker grows back (null when full). */
+  whiskersNextIn: number | null;
+  /**
+   * Revenge tokens this player holds (PIVOT §2.6), newest first: one per rival raid on them, valid
+   * `REVENGE_TTL_MIN` game minutes, single use. Used and expired ones stay listed for a while.
+   */
+  revenge: RevengeEntry[];
   trophies: number;
   league: string;
   /** Shutters (shield) end; ≤ now means down. */
@@ -117,6 +143,11 @@ export interface TargetSummary {
   shieldUntil: GameMinutes;
   /** Camps: raided today. */
   cleared: boolean;
+  /**
+   * Whiskers' worth of sniffs this player may still spend on the layout that defends next
+   * (`SNIFFS_PER_SEAL` per seal; a re-rig starts the count again).
+   */
+  sniffsLeft: number;
   /** Fake handle of their (encrypted) gold. Balances are never shown. */
   sealedHandle: string;
 }
@@ -141,6 +172,44 @@ export interface RaidResult {
   /** Where the loot landed: the pantry up to its cap, the rest spills into the vault. */
   toStore: number;
   toVault: number;
+  /** A revenge raid (no energy spent, shutters ignored). */
+  revenge?: boolean;
+}
+
+/** One revenge token as its holder sees it (rules v2 `RevengeToken`, with the rival's name and its status now). */
+export interface RevengeEntry {
+  /** The raid on you that earned it. Pass it to `GameClient.revenge`. */
+  raidId: string;
+  /** The rival you may hit back: their target id and name. */
+  rivalId: string;
+  rivalName: string;
+  issuedAt: GameMinutes;
+  /** First game minute it no longer works. */
+  expiresAt: GameMinutes;
+  usedAt: GameMinutes | null;
+  status: RevengeStatus;
+  /** Game minutes left while ready, else 0. */
+  minutesLeft: number;
+}
+
+/** One sniff the player asked, and the answer only they can decrypt (PIVOT §2.5, §2.9). */
+export interface SniffRecord {
+  question: SniffQuestion;
+  /** A scout's 3-bit mask (bit i = fork from + i blocks the lane), or 1 / 0 for the vault question. */
+  answer: SniffAnswer;
+  at: GameMinutes;
+}
+
+/** What `sniff()` hands back. */
+export interface SniffReceipt extends SniffRecord {
+  /** Whiskers left after paying for it. */
+  whiskers: number;
+  whiskersNextIn: number | null;
+  /** Whiskers' worth of sniffs still allowed on this target's current seal. */
+  sniffsLeft: number;
+  /** The encrypted answer's handle (what the chain shows; only the asker can decrypt it). */
+  handle: string;
+  tx: string;
 }
 
 export interface DefenseReport {
@@ -158,6 +227,8 @@ export interface DefenseReport {
   at: GameMinutes;
   /** Defender's trophy change. */
   trophyDelta: number;
+  /** The revenge token this raid earned you (rival raids only), as it stands now. */
+  revenge?: RevengeEntry | null;
 }
 
 export interface ChainLogEntry {
@@ -185,6 +256,17 @@ export interface GameClient {
   raid(targetId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
   startUpgrade(key: UpgradeKey): Promise<TxReceipt>;
   getLog(): Promise<ChainLogEntry[]>;
+  /**
+   * Ask the layout that defends `targetId`'s next raid one question (PIVOT §2.5, §2.9). The question
+   * is public; the answer is decrypted for the asker only. Spends whiskers (scout 1, vault 2) within
+   * the per-seal limit. Throws with a player-facing message (whiskers, the seal's limit, a revert).
+   */
+  sniff(targetId: string, question: SniffQuestion): Promise<SniffReceipt>;
+  /**
+   * Hit back at the rival who raided you (PIVOT §2.6): the token from `raidId` must be yours, unused and
+   * unexpired. Costs no energy and ignores their shutters; otherwise a normal raid. Throws like `raid`.
+   */
+  revenge(raidId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
 
   // ---- mock only (SPEC §5) ----
   advanceTime?(minutes: number): Promise<void>;
@@ -208,6 +290,8 @@ export interface GameClient {
   // ---- UI helpers (both clients) ----
   /** Intel dots from the player's last raid on this target (their own walked lanes only). */
   getIntel(targetId: string): Promise<IntelDot[]>;
+  /** The player's own sniff answers on the layout that defends this target next (oldest first). */
+  getSniffs(targetId: string): Promise<SniffRecord[]>;
   /** Mark the defense report as seen (opened on /burrow). */
   markReportSeen(): Promise<void>;
   /** Record where the player is in the loop (home ring highlight). */

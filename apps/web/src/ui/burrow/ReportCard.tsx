@@ -8,6 +8,7 @@ import { HudButton, HudPanel, InfoTip } from '@/ui/kit';
 import { ELEMENT_LABEL } from '@/art/v2/contracts';
 import { ElementIcon, ManifestRow, leadsLabel, leadsSpoken } from '@/ui/v2';
 import replay from '@/ui/replay/replay.module.css';
+import { RevengeSlip } from './RevengeSlip';
 import styles from './burrow.module.css';
 
 export interface ReportCardProps {
@@ -107,6 +108,7 @@ export function ReportCard({ report, observer, watching, disabled, onWatch }: Re
           <ManifestRow manifest={report.manifest} label={`Layout ${report.slot + 1} manifest`} />
         </section>
       </div>
+      {report.revenge ? <RevengeSlip entry={report.revenge} disabled={disabled} /> : null}
       <p className={styles.fine}>
         Layout {report.slot + 1} defended
         {report.autoFilled ? ' (the slot was empty, so a random layout stood in)' : ''}. You can watch their whole route; they only

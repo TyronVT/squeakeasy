@@ -1,6 +1,6 @@
 // SqueakeasyGameV2 ("Crews & Kinds", docs/PIVOT.md) against the FHEVM cleartext stack (Hardhat 3 plugin).
-// The rules must match packages/rules/src/v2 exactly, the ACL must keep v1's privacy model, and raid, raidCamp
-// and rig must fit the per-transaction HCU caps with >= 20% headroom (PIVOT §6, P2 cost gate).
+// The rules must match packages/rules/src/v2 exactly, the ACL must keep v1's privacy model, and raid, raidCamp,
+// rig, sniff and revenge must fit the per-transaction HCU caps with >= 20% headroom (PIVOT §6, P2 cost gate).
 import { expect } from 'chai';
 import { network } from 'hardhat';
 import { STORE_CAP } from '@squeakeasy/rules';
@@ -8,8 +8,14 @@ import {
   ELEMENTS,
   PIECE_COST,
   PLACED_KINDS,
+  REVENGE_TTL_MIN,
+  SCOUT_STARTS,
+  SNIFFS_PER_SEAL,
   UPGRADES,
   UPGRADE_KEYS,
+  WHISKERS_MAX,
+  WHISKER_REGEN_MIN,
+  answerSniff,
   covers,
   effectiveLayout,
   emptyManifest,
@@ -19,13 +25,20 @@ import {
   packLayout,
   packManifest,
   packRoute,
+  packSniff,
   resolveRaid,
+  sealSniffRoom,
+  sniffCost,
+  spendWhiskers,
   unlockedElements,
   unlockedKinds,
   unpackForkEvents,
   unpackLayout,
   unpackManifest,
   unpackRoute,
+  unpackSniff,
+  whiskerCap,
+  whiskersAt,
   type Crew,
   type Element,
   type Lane,
@@ -35,6 +48,8 @@ import {
   type PlacedKind,
   type RaidOutcome,
   type Route,
+  type SniffQuestion,
+  type WhiskerState,
 } from '@squeakeasy/rules/v2';
 
 const { ethers, fhevm, networkHelpers } = await network.create();
@@ -109,6 +124,8 @@ async function enc32(addr: Hex, who: Signer, value: number) {
 }
 const dec32 = (addr: Hex, who: Signer, h: string) =>
   fhevm.helpers.decryptUint32({ euint32: h as Hex, contractAddress: addr, userAddress: who.address as Hex });
+const dec8 = (addr: Hex, who: Signer, h: string) =>
+  fhevm.helpers.decryptUint8({ euint8: h as Hex, contractAddress: addr, userAddress: who.address as Hex });
 const dec16 = (addr: Hex, who: Signer, h: string) =>
   fhevm.helpers.decryptUint16({ euint16: h as Hex, contractAddress: addr, userAddress: who.address as Hex });
 const decB = (addr: Hex, who: Signer, h: string) =>
@@ -140,6 +157,23 @@ async function raid(game: Game, addr: Hex, who: Signer, target: Signer, route: R
 }
 
 const lastRaidId = async (game: Game) => (await game.raidCount()) - 1n;
+
+/** Every question the contract accepts: the vault question and the eight scouts. */
+const QUESTIONS: SniffQuestion[] = [
+  { family: 'vaultUpper' },
+  ...SCOUT_STARTS.flatMap((from) => ([0, 1, 2, 3] as Lane[]).map((lane): SniffQuestion => ({ family: 'scout', lane, from }))),
+];
+
+/** Sniff `target` as `who`; returns the receipt, the sniff id and the parsed `Sniffed` event. */
+async function sniff(game: Game, who: Signer, target: Signer, q: SniffQuestion | number) {
+  const packed = typeof q === 'number' ? q : packSniff(q);
+  const receipt = (await (await game.connect(who).sniff(target.address, packed)).wait())!;
+  const ev = receipt.logs.map((l) => game.interface.parseLog(l)).find((l) => l?.name === 'Sniffed')!;
+  expect(ev, 'Sniffed event').to.not.eq(undefined);
+  return { receipt, id: ev.args.sniffId as bigint, ev: ev.args };
+}
+
+const blockTime = async (receipt: { blockNumber: number }) => (await ethers.provider.getBlock(receipt.blockNumber))!.timestamp;
 
 /** A raid's outcome read straight from the cleartext DB (no ACL): for rules parity. */
 async function readOutcome(game: Game, id: bigint) {
@@ -933,11 +967,12 @@ describe('SqueakeasyGameV2', function () {
     await levelUp(game, alice, KEY.slot, SPM);
     expect((await game.getPlayer(alice.address)).deckSize).to.eq(4n);
     await rig(game, addr, alice, 3, packLayout({ forks: layout.forks.map(() => ({ kind: 'empty', lane: 0 })), vault: 1 }), emptyManifest());
-    // crew and nose: levels recorded (crew is read by raids; whiskers arrive in P5).
+    // crew and nose: crew is read by raids; nose raises the whisker cap.
     await levelUp(game, alice, KEY.crew, SPM);
     await levelUp(game, alice, KEY.nose, SPM);
     const p = await game.getPlayer(alice.address);
     expect(p.levels.map(Number)).to.deep.eq([0, 0, 1, 3, 1, 1, 1]);
+    expect(Number(p.whiskerCap)).to.eq(whiskerCap(1));
     // Maxed tracks refuse another level; the builder is single-threaded.
     await expect(game.connect(alice).startUpgrade(KEY.slot)).to.be.revertedWithCustomError(game, 'BadUpgrade');
     await expect(game.connect(alice).startUpgrade(7)).to.be.revertedWithCustomError(game, 'BadUpgrade');
@@ -962,14 +997,348 @@ describe('SqueakeasyGameV2', function () {
     expect(b.store).to.eq(STORE_CAP[0]);
   });
 
+  describe('sniff: a public question, an answer only the asker can read', function () {
+    const SLOW = 3600;
+    let game: Game, addr: Hex;
+    let snapshot: Awaited<ReturnType<typeof networkHelpers.takeSnapshot>>;
+
+    before(async function () {
+      this.timeout(600_000);
+      ({ game, addr } = await deploy(SLOW));
+      for (const [s, n] of [[alice, 'alice'], [bob, 'bob'], [carol, 'carol']] as const) await (await game.connect(s).register(n)).wait();
+      // Bob gets every piece kind (guards included), so sniffs meet every cover shape.
+      for (let l = 0; l < 3; l++) await levelUp(game, bob, KEY.kinds, SLOW);
+      snapshot = await networkHelpers.takeSnapshot();
+    });
+
+    it('answers match rules v2 answerSniff on random layouts (honest, mismatched and auto-fill)', async function () {
+      this.timeout(900_000);
+      const r = rng(2026);
+      const asked = new Set<number>();
+      for (let i = 0; i < 48; i++) {
+        await snapshot.restore();
+        const label = `case ${i}`;
+        // Mostly honest seals; 1 in 8 is sealed against a different manifest (defends as all-empty), 1 in 8 is
+        // the unsealed auto-fill.
+        const pBob = await game.getPlayer(bob.address);
+        const slot = Number(pBob.next);
+        let effective: Layout;
+        if (i % 8 === 7) {
+          effective = unpackLayout(await dec32(addr, bob, pBob.deck[slot]));
+        } else {
+          const layout = randomLayout(r);
+          const m = i % 8 === 6 ? manifestOf(randomLayout(r)) : manifestOf(layout);
+          await rig(game, addr, bob, slot, layout, m);
+          effective = effectiveLayout(layout, m);
+          expect(unpackLayout(await dec32(addr, bob, (await game.getPlayer(bob.address)).deck[slot])), label).to.deep.eq(effective);
+        }
+        // The vault question, or two scouts (a seal's two whiskers' worth).
+        const qs: SniffQuestion[] = r() < 0.25 ? [QUESTIONS[0]!] : [pick(r, QUESTIONS.slice(1)), pick(r, QUESTIONS.slice(1))];
+        for (const q of qs) {
+          const { receipt, id, ev } = await sniff(game, alice, bob, q);
+          await measure('sniff', receipt.hash, receipt.gasUsed);
+          asked.add(packSniff(q));
+          const handle = await game.sniffAnswer(id);
+          expect(ev.answer, label).to.eq(handle);
+          expect(Number(ev.slot), label).to.eq(slot);
+          const got = await fhevm.cleartextDb.readUint8({ euint8: handle as Hex });
+          expect(got, `${label}: ${JSON.stringify(q)} on ${JSON.stringify(effective)}`).to.eq(answerSniff(effective, q));
+        }
+        expect(Number(await game.sniffRoom(alice.address, bob.address)), label).to.eq(0);
+      }
+      // Every question was asked at least once.
+      expect(asked.size).to.eq(QUESTIONS.length);
+      await snapshot.restore();
+    });
+
+    it('only the asker can decrypt the answer; the defender sees who asked what', async function () {
+      this.timeout(300_000);
+      await snapshot.restore();
+      // Lane 2 is blocked at F1 (spike) and F3 (an iron guard on lane 1 covers 1 and 2); F2's grate is on lane 0.
+      const layout: Layout = {
+        forks: [
+          { kind: 'spike', lane: 2 },
+          { kind: 'grate', lane: 0 },
+          { kind: 'guardIron', lane: 1 },
+          { kind: 'axe', lane: 3 },
+          { kind: 'empty', lane: 0 },
+          { kind: 'vent', lane: 2 },
+        ],
+        vault: 1,
+      };
+      await rig(game, addr, bob, 0, layout, manifestOf(layout));
+      const scout: SniffQuestion = { family: 'scout', lane: 2, from: 0 };
+      const a = await sniff(game, alice, bob, scout);
+      const handle = (await game.sniffAnswer(a.id)) as string;
+      expect(await dec8(addr, alice, handle)).to.eq(0b101);
+      expect(answerSniff(layout, scout)).to.eq(0b101);
+      await expectDenied(dec8(addr, bob, handle)); // not the defender
+      await expectDenied(dec8(addr, carol, handle)); // not a third party
+      await expectDenied(fhevm.helpers.decryptPublicUint8({ euint8: handle as Hex })); // not public
+      // Carol asks the vault question of the same seal: her answer is hers alone, and alice can't read it.
+      const c = await sniff(game, carol, bob, { family: 'vaultUpper' });
+      const vaultHandle = (await game.sniffAnswer(c.id)) as string;
+      expect(await dec8(addr, carol, vaultHandle)).to.eq(1);
+      await expectDenied(dec8(addr, alice, vaultHandle));
+      await expectDenied(dec8(addr, bob, vaultHandle));
+      // The defender reads the questions (never the answers) from the public event log.
+      const seen = await game.queryFilter(game.filters.Sniffed(undefined, undefined, bob.address));
+      expect(seen.map((e) => [e.args.asker, unpackSniff(Number(e.args.question)), Number(e.args.slot)])).to.deep.eq([
+        [alice.address, scout, 0],
+        [carol.address, { family: 'vaultUpper' }, 0],
+      ]);
+      expect(await game.sniffCount()).to.eq(2n);
+      await expect(game.sniffAnswer(2)).to.be.revertedWithCustomError(game, 'UnknownSniff');
+      await snapshot.restore();
+    });
+
+    it('validates the question in plaintext exactly as rules v2 unpackSniff does', async function () {
+      this.timeout(300_000);
+      await snapshot.restore();
+      for (let q = 0; q < 256; q++) {
+        let valid = true;
+        try {
+          unpackSniff(q);
+        } catch {
+          valid = false;
+        }
+        const call = game.connect(alice).sniff.staticCall(bob.address, q);
+        if (valid) {
+          await call;
+          expect(sniffCost(unpackSniff(q)), `byte ${q}`).to.eq(q === 1 ? 2 : 1);
+        } else {
+          await expect(call, `byte ${q}`).to.be.revertedWithCustomError(game, 'BadSniff');
+        }
+      }
+      await expect(game.connect(alice).sniff(alice.address, 1)).to.be.revertedWithCustomError(game, 'SelfSniff');
+      const [, , , , stranger] = await ethers.getSigners();
+      await expect(game.connect(alice).sniff(stranger!.address, 1)).to.be.revertedWithCustomError(game, 'NotRegistered');
+      await expect(game.connect(stranger!).sniff(bob.address, 1)).to.be.revertedWithCustomError(game, 'NotRegistered');
+    });
+  });
+
+  it('whiskers: spend, regen and cap mirror rules v2; the nose upgrade raises the cap', async function () {
+    this.timeout(300_000);
+    // One game minute per second: a whisker every 240 s. Contract timestamps are game minutes here, so the rules'
+    // whisker state runs on the same clock.
+    const { game } = await deploy(1);
+    const [, , , dave] = await ethers.getSigners();
+    for (const [s, n] of [[alice, 'alice'], [bob, 'bob'], [carol, 'carol'], [dave!, 'dave']] as const) {
+      await (await game.connect(s).register(n)).wait();
+    }
+    const step = WHISKER_REGEN_MIN;
+    const cap = whiskerCap(0);
+    expect(cap).to.eq(WHISKERS_MAX);
+    expect(Number(await game.whiskerCap(alice.address))).to.eq(cap);
+    expect(Number(await game.WHISKER_REGEN_MIN())).to.eq(step);
+    let p = await game.getPlayer(alice.address);
+    expect([Number(p.whiskers), Number(p.whiskersNextAt), Number(p.whiskerCap)]).to.deep.eq([3, 0, 3]);
+
+    // The rules' model of alice's whiskers, spent at the same times as the contract's.
+    let ws: WhiskerState = { whiskers: cap, since: 0 };
+    const check = async (label: string) => {
+      const now = await time.latest();
+      const want = whiskersAt(ws, now, cap);
+      const [w, next] = await game.whiskersOf(alice.address);
+      expect(Number(w), label).to.eq(want.whiskers);
+      expect(Number(next), label).to.eq(want.nextAt ?? 0);
+    };
+    const spend = async (target: Signer, q: SniffQuestion) => {
+      const { receipt } = await sniff(game, alice, target, q);
+      ws = spendWhiskers(ws, sniffCost(q), await blockTime(receipt), cap);
+    };
+    const scout: SniffQuestion = { family: 'scout', lane: 1, from: 3 };
+
+    await spend(bob, scout); // from full: the regen clock starts now
+    const t1 = ws.since;
+    await check('2 left');
+    expect(Number((await game.whiskersOf(alice.address))[1])).to.eq(t1 + step);
+    await time.increase(100);
+    await spend(carol, scout); // not from full: the clock keeps its phase
+    await check('1 left');
+    expect(ws.since).to.eq(t1);
+    await spend(bob, scout);
+    await check('0 left');
+    // Out of whiskers; but a spent-up seal says so first (rules v2 sniffProblem order).
+    await expect(game.connect(alice).sniff(dave!.address, packSniff(scout))).to.be.revertedWithCustomError(game, 'OutOfWhiskers');
+    await expect(game.connect(alice).sniff(bob.address, packSniff(scout))).to.be.revertedWithCustomError(game, 'SniffLimit');
+    // One whisker back at t1 + 240: still too few for the vault question (2).
+    await time.increaseTo(t1 + step + 5);
+    await check('1 back');
+    await expect(game.connect(alice).sniff(dave!.address, 1)).to.be.revertedWithCustomError(game, 'OutOfWhiskers');
+    await spend(dave!, scout);
+    await check('spent the regrown one');
+    // Regenerates to the cap and no further.
+    await time.increase(10 * step);
+    await check('full again');
+    expect(Number((await game.whiskersOf(alice.address))[0])).to.eq(cap);
+    await spend(dave!, scout); // dave's seal: second whisker
+    await check('from full again');
+
+    // nose 1: the cap is 4 and whiskers grow to it.
+    await levelUp(game, alice, KEY.nose, 1);
+    expect(Number(await game.whiskerCap(alice.address))).to.eq(whiskerCap(1));
+    await time.increase(10 * step);
+    p = await game.getPlayer(alice.address);
+    expect([Number(p.whiskers), Number(p.whiskerCap)]).to.deep.eq([4, 4]);
+  });
+
+  it('sniffs per seal: SNIFFS_PER_SEAL whiskers per asker per seal, reset when that slot is re-sealed', async function () {
+    this.timeout(300_000);
+    const { game, addr } = await deploy(1);
+    const [, , , dave] = await ethers.getSigners();
+    for (const [s, n] of [[alice, 'alice'], [bob, 'bob'], [carol, 'carol'], [dave!, 'dave']] as const) {
+      await (await game.connect(s).register(n)).wait();
+    }
+    const room = async (who: Signer) => Number(await game.sniffRoom(who.address, bob.address));
+    const scout: SniffQuestion = { family: 'scout', lane: 0, from: 0 };
+    expect(await room(alice)).to.eq(SNIFFS_PER_SEAL);
+    // The vault question takes the whole seal.
+    await sniff(game, alice, bob, { family: 'vaultUpper' });
+    expect(await room(alice)).to.eq(sealSniffRoom(2));
+    await expect(game.connect(alice).sniff(bob.address, packSniff(scout))).to.be.revertedWithCustomError(game, 'SniffLimit');
+    // Counted per asker: carol has her own two. After one scout the vault question no longer fits.
+    await sniff(game, carol, bob, scout);
+    expect(await room(carol)).to.eq(sealSniffRoom(1));
+    await expect(game.connect(carol).sniff(bob.address, 1)).to.be.revertedWithCustomError(game, 'SniffLimit');
+    // Re-sealing a slot that isn't next changes nothing.
+    await rig(game, addr, bob, 1, randomLayout(rng(3), 0), manifestOf(randomLayout(rng(3), 0)));
+    expect(await room(alice)).to.eq(0);
+    // Re-sealing the next slot starts the count again (alice has 1 whisker left after the vault question).
+    const layout = randomLayout(rng(4), 0);
+    await rig(game, addr, bob, 0, layout, manifestOf(layout));
+    expect(await room(alice)).to.eq(SNIFFS_PER_SEAL);
+    expect(await room(carol)).to.eq(SNIFFS_PER_SEAL);
+    const { ev } = await sniff(game, alice, bob, scout);
+    expect(Number(ev.slot)).to.eq(0);
+    expect(await room(alice)).to.eq(1);
+    // A raid rotates bob's deck: the next seal (slot 1) has its own count.
+    await raid(game, addr, dave!, bob, [0, 0, 0, 0, 0, 0, 0], ['plain', 'plain', 'plain']);
+    expect(Number((await game.getPlayer(bob.address)).next)).to.eq(1);
+    expect(await room(alice)).to.eq(SNIFFS_PER_SEAL);
+    await time.increase(WHISKER_REGEN_MIN);
+    const second = await sniff(game, alice, bob, scout);
+    expect(Number(second.ev.slot)).to.eq(1);
+  });
+
+  describe('revenge: one free raid back, through the shutters, within REVENGE_TTL_MIN', function () {
+    // One game minute per real minute, so energy and shutters don't tick over between the paired reads.
+    const SPM_R = 60;
+    let game: Game, addr: Hex;
+    let dave: Signer;
+    let tokenId: bigint;
+    let tokenAt: number;
+    let armed: Awaited<ReturnType<typeof networkHelpers.takeSnapshot>>;
+
+    before(async function () {
+      this.timeout(300_000);
+      ({ game, addr } = await deploy(SPM_R));
+      dave = (await ethers.getSigners())[3]!;
+      for (const [s, n] of [[alice, 'alice'], [bob, 'bob'], [carol, 'carol'], [dave, 'dave']] as const) {
+        await (await game.connect(s).register(n)).wait();
+      }
+      const walk: Route = [0, 1, 2, 3, 0, 1, 2];
+      await raid(game, addr, bob, dave, walk, ['plain', 'plain', 'plain']); // bob's energy below full
+      await raid(game, addr, carol, alice, walk, ['plain', 'plain', 'plain']); // alice's shutters go down
+      const receipt = await raid(game, addr, alice, bob, walk, ['ember', 'plain', 'ember']); // bob's token
+      tokenId = await lastRaidId(game);
+      tokenAt = await blockTime(receipt);
+      armed = await networkHelpers.takeSnapshot();
+    });
+
+    it('ignores the raider\'s shutters, costs no energy, resolves like a raid, and is single use', async function () {
+      this.timeout(300_000);
+      await armed.restore();
+      const t = await game.getRaid(tokenId);
+      expect([t.raider, t.defender, t.revenge, t.revengeUsed]).to.deep.eq([alice.address, bob.address, false, false]);
+      // Alice's shutters are down, so bob can't raid her the normal way.
+      expect(Number((await game.getPlayer(alice.address)).shieldUntil)).to.be.greaterThan(await time.latest());
+      await expect(game.connect(bob).raid(alice.address, ...(await enc32(addr, bob, 0)))).to.be.revertedWithCustomError(game, 'Shielded');
+      // Only bob holds this token.
+      for (const who of [alice, carol]) {
+        await expect(game.connect(who).revenge(tokenId, ...(await enc32(addr, who, 0)))).to.be.revertedWithCustomError(game, 'NoRevenge');
+      }
+      await expect(game.connect(bob).revenge(999, ...(await enc32(addr, bob, 0)))).to.be.revertedWithCustomError(game, 'UnknownRaid');
+
+      // Bob studies the report, then takes revenge on the layout alice defends with next.
+      const pAlice = await game.getPlayer(alice.address);
+      const slot = Number(pAlice.next);
+      const layout = unpackLayout(await dec32(addr, alice, pAlice.deck[slot]));
+      const route = [...layout.forks.map((f) => f.lane), layout.vault] as Route;
+      const crew: Crew = ['plain', 'ember', 'plain'];
+      const energyBefore = await game.energyOf(bob.address);
+      expect(Number(energyBefore[0])).to.be.lessThan(5);
+      const receipt = (await (await game.connect(bob).revenge(tokenId, ...(await enc32(addr, bob, packRoute(route, crew))))).wait())!;
+      await measure('revenge', receipt.hash, receipt.gasUsed);
+      const id = await lastRaidId(game);
+      const taken = receipt.logs.map((l) => game.interface.parseLog(l)).find((l) => l?.name === 'RevengeTaken')!;
+      expect([taken.args.tokenRaidId, taken.args.raidId]).to.deep.eq([tokenId, id]);
+      // No energy spent, regen clock untouched.
+      expect(await game.energyOf(bob.address)).to.deep.eq(energyBefore);
+      // A normal raid record: alice defends, her deck rotates, her shutters are re-armed from now.
+      const got = await readOutcome(game, id);
+      expect([got.r.raider, got.r.defender, got.r.camp, got.r.revenge, Number(got.r.slot)]).to.deep.eq([
+        bob.address,
+        alice.address,
+        false,
+        true,
+        slot,
+      ]);
+      const want = resolveRaid(route, crew, layout, got.storeSlice * 8, 0);
+      expect(got.hpAfter).to.deep.eq(want.hpAfter);
+      expect(got.forkEvents).to.deep.eq(want.forkEvents);
+      expect(got.vaulted).to.eq(want.vaulted);
+      expect(got.stars).to.eq(want.stars);
+      const after = await game.getPlayer(alice.address);
+      expect(Number(after.next)).to.eq((slot + 1) % 3);
+      expect(Number(after.shieldUntil)).to.eq((await blockTime(receipt)) + 240 * SPM_R);
+      // The replay is raider's and defender's only.
+      expect((await decryptOutcome(game, addr, bob, id)).routeCrew).to.eq(packRoute(route, crew));
+      expect((await decryptOutcome(game, addr, alice, id)).hpAfter).to.deep.eq(want.hpAfter);
+      await expectDenied(dec16(addr, carol, got.r.hpAfter[0]!));
+      // Single use; a revenge raid earns no token back; camps earn none.
+      expect((await game.getRaid(tokenId)).revengeUsed).to.eq(true);
+      await expect(game.connect(bob).revenge(tokenId, ...(await enc32(addr, bob, 0)))).to.be.revertedWithCustomError(game, 'RevengeUsed');
+      await expect(game.connect(alice).revenge(id, ...(await enc32(addr, alice, 0)))).to.be.revertedWithCustomError(game, 'NoRevenge');
+      await (await game.refreshCamps()).wait();
+      await (await game.connect(carol).raidCamp(0, ...(await enc32(addr, carol, 0)))).wait();
+      const campId = await lastRaidId(game);
+      expect((await game.getRaid(campId)).camp).to.eq(true);
+      await expect(game.connect(carol).revenge(campId, ...(await enc32(addr, carol, 0)))).to.be.revertedWithCustomError(game, 'NoRevenge');
+      // The revenge raid settles like any rival raid.
+      const s = await fhevm.helpers.decryptPublicUint8WithSignatures({ euint8: got.r.stars as Hex });
+      await (await game.settle(id, s.checkSignaturesArgs.abiEncodedCleartexts, s.checkSignaturesArgs.decryptionProof)).wait();
+      expect(Number((await game.getRaid(id)).clearStars)).to.eq(want.stars);
+    });
+
+    it('works up to the last second of REVENGE_TTL_MIN game minutes, then reverts RevengeExpired', async function () {
+      this.timeout(300_000);
+      const ttl = REVENGE_TTL_MIN * SPM_R;
+      expect(Number(await game.REVENGE_TTL_MIN())).to.eq(REVENGE_TTL_MIN);
+      const route: Route = [0, 0, 0, 0, 0, 0, 0];
+      const enc = async () => enc32(addr, bob, packRoute(route, ['plain', 'plain', 'plain']));
+      // The next block lands one second after increaseTo's.
+      await armed.restore();
+      await time.increaseTo(tokenAt + ttl - 2);
+      const e1 = await enc();
+      await (await game.connect(bob).revenge(tokenId, ...e1)).wait();
+      expect((await game.getRaid(tokenId)).revengeUsed).to.eq(true);
+      await armed.restore();
+      await time.increaseTo(tokenAt + ttl - 1);
+      const e2 = await enc();
+      await expect(game.connect(bob).revenge(tokenId, ...e2)).to.be.revertedWithCustomError(game, 'RevengeExpired');
+      await armed.restore();
+    });
+  });
+
   describe('cost gate (runs last)', function () {
-    it('cost gate: raid, raidCamp and rig use <= 80% of the per-transaction HCU caps (and gas cap)', async function () {
+    it('cost gate: raid, raidCamp, rig, sniff and revenge use <= 80% of the per-transaction caps', async function () {
       const { addr } = await deploy();
       const caps = await hcuCaps(addr);
       // @fhevm/host-contracts-cleartext 0.13.1 sets these "at the protocol's real default".
       expect(caps).to.deep.eq({ global: 20_000_000, depth: 5_000_000 });
       const lines: string[] = [];
-      for (const kind of ['raid', 'raidCamp', 'rig', 'register', 'refreshCamps']) {
+      for (const kind of ['raid', 'raidCamp', 'rig', 'sniff', 'revenge', 'register', 'refreshCamps']) {
         const w = worst[kind];
         expect(w, `${kind} was measured`).to.not.eq(undefined);
         const g = (100 * (1 - w!.global / caps.global)).toFixed(1);
@@ -978,7 +1347,7 @@ describe('SqueakeasyGameV2', function () {
           `      ${kind.padEnd(12)} HCU ${w!.global.toLocaleString().padStart(10)} global (${g}% headroom), ` +
             `${w!.depth.toLocaleString().padStart(9)} depth (${d}% headroom), gas ${w!.gas.toLocaleString()}`,
         );
-        if (kind === 'raid' || kind === 'raidCamp' || kind === 'rig') {
+        if (kind !== 'register' && kind !== 'refreshCamps') {
           expect(w!.global, `${kind} global HCU`).to.be.at.most(caps.global * (1 - HEADROOM));
           expect(w!.depth, `${kind} HCU depth`).to.be.at.most(caps.depth * (1 - HEADROOM));
           // Gas on the cleartext stack (which also writes every result to its CleartextDB) is informative for

@@ -1,6 +1,6 @@
 // Loads FhevmGameClient (viem + @zama-fhe/sdk) on first use, so mock mode never ships them.
 // Every GameClient call waits for the module; `session()` answers synchronously from config until then.
-import type { Crew, Layout, Manifest, Route, UpgradeKey } from '@squeakeasy/rules/v2';
+import type { Crew, Layout, Manifest, Route, SniffQuestion, UpgradeKey } from '@squeakeasy/rules/v2';
 import type {
   ChainLogEntry,
   ChainSession,
@@ -11,6 +11,8 @@ import type {
   PlayerState,
   RaidResult,
   RaidStage,
+  SniffReceipt,
+  SniffRecord,
   TargetSummary,
   TxReceipt,
   WalletKind,
@@ -92,6 +94,15 @@ export class LazyChainClient implements GameClient {
   }
   async getIntel(targetId: string): Promise<IntelDot[]> {
     return (await this.c).getIntel(targetId);
+  }
+  async getSniffs(targetId: string): Promise<SniffRecord[]> {
+    return (await this.c).getSniffs(targetId);
+  }
+  async sniff(targetId: string, question: SniffQuestion): Promise<SniffReceipt> {
+    return (await this.c).sniff(targetId, question);
+  }
+  async revenge(raidId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult> {
+    return (await this.c).revenge(raidId, route, crew, onProgress);
   }
   async markReportSeen(): Promise<void> {
     return (await this.c).markReportSeen();
