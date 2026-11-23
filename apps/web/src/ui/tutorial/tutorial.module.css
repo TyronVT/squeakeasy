@@ -180,6 +180,21 @@
 }
 .meter b { font: 400 1.5rem/1 var(--font-display), var(--font-heading), sans-serif; color: var(--glow); }
 .transport { width: min(720px, 100%); }
+.rigMeter { min-width: 12.5em; justify-content: center; font-variant-numeric: tabular-nums; }
+.vaultMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel-glass-soft);
+  color: var(--text-soft);
+}
+.vaultMark[data-on] { background: var(--play); color: var(--ui-ink); }
+.vaultGlyph { display: inline-block; width: 1em; text-align: center; }
+/* Keeps its slot in the row while not offered, so nothing re-centres when it appears or goes. */
+.reserved { visibility: hidden; }
 
 /* Bank: one slider, one button. */
 .bank {
@@ -211,6 +226,8 @@
   padding: calc(var(--tut-head-h) + 70px) 16px calc(150px + env(safe-area-inset-bottom));
   overflow-y: auto;
   background: rgba(8, 4, 2, 0.45);
+  /* The cards pop in with a scale; a scrollbar flickering on mid-pop would shift the centre. */
+  scrollbar-gutter: stable both-edges;
   animation: tut-fade var(--dur-2, 220ms) var(--ease-out) both;
 }
 .overlay[data-top] { z-index: 80; padding-bottom: 16px; background: rgba(8, 4, 2, 0.72); }

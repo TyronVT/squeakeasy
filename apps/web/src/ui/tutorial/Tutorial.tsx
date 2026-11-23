@@ -123,7 +123,7 @@ function BankMini({ purse, onMove }: { purse: Purse; onMove(amount: number): voi
 /** Lights out: the moon rises, the clock spins through the night, then the siren. */
 function NightFall({ alarm }: { alarm: boolean }): ReactElement {
   return (
-    <div className={styles.night} data-alarm={alarm ? '' : undefined} role="status" aria-live="assertive">
+    <div className={styles.night} data-alarm={alarm ? '' : undefined} data-tut="night" role="status" aria-live="assertive">
       <span className={styles.moon} aria-hidden>
         <MoonIcon size={88} />
       </span>
@@ -162,6 +162,16 @@ export function Tutorial(): ReactElement {
   const later = useCallback((fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
   }, []);
+  // Steps change the page height; keep the scrollbar's space reserved so nothing shifts sideways.
+  useEffect(() => {
+    const root = document.documentElement;
+    const prev = root.style.scrollbarGutter;
+    root.style.scrollbarGutter = 'stable';
+    return () => {
+      root.style.scrollbarGutter = prev;
+    };
+  }, []);
+
   useEffect(() => {
     sfx.init();
     next.current = safeNext(new URLSearchParams(window.location.search).get('next'));
@@ -269,7 +279,7 @@ export function Tutorial(): ReactElement {
     later(() => {
       setAlarm(true);
       sfx.play('eep');
-      shake(undefined, 9);
+      shake(document.querySelector<HTMLElement>('[data-tut="night"]'), 9);
     }, NIGHT_MS * 0.6);
     later(() => {
       setDefense(counterRaid(layout, purse.store, purse.vault, 2 * 60 + 13));
@@ -430,15 +440,15 @@ export function Tutorial(): ReactElement {
           : o.storeLoot > 0
             ? `Your traps got ${RIVAL.name}! Shutters are down: you're safe for ${hoursLabel(SHUTTER_MINUTES)}.`
             : `${RIVAL.name} left empty-pawed! Shutters are down for ${hoursLabel(SHUTTER_MINUTES)}.`;
-        return { mode: 'do', mood: 'shout', text, target: T('report'), hand: T('wake'), focus: T('wake') };
+        return { mode: 'do', mood: 'shout', text, target: T('wake'), focus: T('wake') };
       }
       case 'upgrade':
-        return { mode: 'do', mood: 'determined', text: 'Your mine dug gold all night. Spend it: meaner traps!', target: T('upgrade'), hand: T('upgrade-go'), focus: T('upgrade-go') };
+        return { mode: 'do', mood: 'determined', text: 'Your mine dug gold all night. Spend it: meaner traps!', target: T('upgrade-go'), focus: T('upgrade-go') };
       case 'building':
         return { mode: 'watch', text: '', quiet: true };
       case 'done':
         // The finale card speaks for itself; the coach just points.
-        return { mode: 'do', mood: 'shout', text: "That's the whole loop. Now go raid for real!", target: T('finale'), hand: T('finish'), focus: T('finish'), quiet: true };
+        return { mode: 'do', mood: 'shout', text: "That's the whole loop. Now go raid for real!", target: T('finish'), focus: T('finish'), quiet: true };
     }
   }, [step, picks, draft, raid, defense, eyeSeen, observer, advance]);
 
@@ -466,16 +476,32 @@ export function Tutorial(): ReactElement {
     deck = <ReplayControls controller={ctl} className={styles.transport} />;
   } else if (step === 'rig' || step === 'seal' || step === 'sealing') {
     const showFill = placed(draft, true) >= 2 && placed(draft, true) < GATE;
+    const vaultHidden = draft[GATE] !== null;
+    // Fixed-size pieces: the row must not re-centre as the counts change or Fill comes and goes.
     deck = (
       <div className={styles.deckRow}>
-        <span className={styles.meter} aria-live="polite">
-          <TrapIcon size={20} /> <b>{placed(draft, true)}</b>/6 traps · vault {draft[GATE] !== null ? 'hidden' : 'not hidden'}
+        <span className={`${styles.meter} ${styles.rigMeter}`} aria-live="polite">
+          <TrapIcon size={20} /> <b>{placed(draft, true)}</b>/6 traps
+          <span className={styles.vaultMark} data-on={vaultHidden ? '' : undefined}>
+            <VaultIcon size={18} />
+            <span className={styles.vaultGlyph} aria-hidden>
+              {vaultHidden ? '✓' : '–'}
+            </span>
+            <span className="sr-only">{vaultHidden ? ', vault hidden' : ', vault not hidden yet'}</span>
+          </span>
         </span>
-        {showFill && (
-          <HudButton variant="ops" onClick={fill} testId="tut-fill" data-tut="fill">
-            Fill the rest
-          </HudButton>
-        )}
+        <HudButton
+          variant="ops"
+          onClick={fill}
+          testId={showFill ? 'tut-fill' : undefined}
+          data-tut={showFill ? 'fill' : undefined}
+          className={showFill ? undefined : styles.reserved}
+          disabled={!showFill}
+          aria-hidden={showFill ? undefined : true}
+          tabIndex={showFill ? undefined : -1}
+        >
+          Fill the rest
+        </HudButton>
         <HudButton variant="play" size="lg" icon={<PadlockIcon size={22} />} disabled={step !== 'seal'} onClick={seal} testId="tut-seal" data-tut="seal">
           Seal it
         </HudButton>
@@ -529,7 +555,10 @@ export function Tutorial(): ReactElement {
         )}
       </div>
 
-      <section className={styles.stageWrap} aria-label={view === 'route' || view === 'raidReplay' ? `${RIVAL.name}'s burrow` : 'Your burrow'}>
+      {/* The shake root (kit `shake()`): the stage only. Shaking <main> would put a transform on the
+          ancestor of the coach and overlays, and fixed elements under a transform lay out against it
+          (they jump sideways until the shake ends). */}
+      <section className={styles.stageWrap} data-shake-root="" aria-label={view === 'route' || view === 'raidReplay' ? `${RIVAL.name}'s burrow` : 'Your burrow'}>
         <span className={styles.stageTag} data-own={view === 'route' || view === 'raidReplay' ? undefined : ''}>
           {view === 'route' || view === 'raidReplay' ? `${RIVAL.name}'s burrow · asleep` : step === 'defense' ? `${RIVAL.name} raids you` : 'Your burrow'}
         </span>
