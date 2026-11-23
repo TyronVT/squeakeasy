@@ -173,6 +173,9 @@ async function walkAll(page: Page, found: Found[], phone: boolean): Promise<void
   await audit(page, 'raid list', found);
   const camp = page.getByTestId('target-card').filter({ hasText: 'Bandit camp' }).first();
   await camp.getByRole('button', { name: 'Raid · 1 energy' }).click();
+  await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
+  await audit(page, 'raid crew', found);
+  await page.getByRole('button', { name: 'Pick a route' }).click();
   await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
   await page.getByRole('button', { name: 'Random route' }).click();
   await audit(page, 'raid route', found);
@@ -350,6 +353,9 @@ test.describe('reduced motion', () => {
     await expect(page.getByRole('heading', { name: 'Pick a target' })).toBeVisible({ timeout: 60_000 });
     await settledStill(page, 'raid list');
     await page.getByTestId('target-card').filter({ hasText: 'Bandit camp' }).first().getByRole('button', { name: 'Raid · 1 energy' }).click();
+    await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
+    await settledStill(page, 'raid crew');
+    await page.getByRole('button', { name: 'Pick a route' }).click();
     await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
     await page.getByRole('button', { name: 'Random route' }).click();
     await settledStill(page, 'raid route');

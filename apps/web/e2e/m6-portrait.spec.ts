@@ -69,6 +69,10 @@ test.describe('phone portrait 360 × 740', () => {
     await page.goto('/raid');
     const camp = page.getByTestId('target-card').filter({ hasText: 'Bandit camp' }).first();
     await camp.getByRole('button', { name: 'Raid · 1 energy' }).tap();
+    // The crew step (P4) comes first: take the default crew and go on to the route.
+    await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'Pick a route' }).tap();
     await expectFullSizeCells(page, 'raid-stage');
     for (let col = 0; col < 7; col++) {
       const c = page.getByTestId('raid-stage').locator(`button[data-col="${col}"][data-lane="${col % 4}"]`);

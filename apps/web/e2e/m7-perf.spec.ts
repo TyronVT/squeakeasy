@@ -14,6 +14,8 @@ async function startReplay(page: Page): Promise<void> {
   await page.goto('/raid');
   const camp = page.getByTestId('target-card').filter({ hasText: 'Bandit camp' }).first();
   await camp.getByRole('button', { name: 'Raid · 1 energy' }).click();
+  // The crew step (P4): take the default crew.
+  await page.getByRole('button', { name: 'Pick a route' }).click();
   await page.getByRole('button', { name: 'Random route' }).click();
   await page.getByRole('button', { name: 'Launch raid · 1 energy' }).click();
   await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeEnabled({ timeout: 60_000 });

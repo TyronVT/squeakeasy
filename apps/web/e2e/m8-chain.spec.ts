@@ -56,6 +56,9 @@ test('the whole loop on chain: wallet, burrow, raid, replay, upgrade, raided rep
   await page.goto('/raid');
   const camp = page.getByTestId('target-card').filter({ hasText: 'Bandit camp' }).first();
   await camp.getByRole('button', { name: 'Raid · 1 energy' }).click();
+  // The crew step (P4): chain mode still talks to contract v1, so the crew stays plain (the default).
+  await expect(page.getByTestId('crew-summary')).toHaveText('Your crew: Plain, Plain and Plain');
+  await page.getByRole('button', { name: 'Pick a route' }).click();
   await page.getByRole('button', { name: 'Random route' }).click();
   await page.getByRole('button', { name: 'Launch raid · 1 energy' }).click();
   await expect(page.getByTestId('raid-stepper')).toBeVisible();

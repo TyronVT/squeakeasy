@@ -9,6 +9,7 @@ import { replayEntries, replaySilhouetteUnits } from '@/art/gallery/replay';
 import { fogEntries, fogSilhouetteUnits } from '@/art/gallery/fog';
 import { juiceEntries, juiceSilhouetteUnits } from '@/art/gallery/juice';
 import { v2GalleryPacks } from '@/art/v2/gallery';
+import { burrowEditorGalleryEntries } from '@/ui/burrow/editor/gallery';
 import type { DomGalleryEntry, GalleryEntry, SilhouetteUnit } from './types';
 
 export const galleryEntries: GalleryEntry[] = [
@@ -41,7 +42,11 @@ export const silhouetteUnits: SilhouetteUnit[] = [
 ];
 
 /** DOM cards (UI kit, audio), rendered after the Pixi sections. */
-export const domGalleryEntries: DomGalleryEntry[] = v2GalleryPacks.flatMap((p) => p.domEntries);
+export const domGalleryEntries: DomGalleryEntry[] = [
+  ...v2GalleryPacks.flatMap((p) => p.domEntries),
+  // P4 /burrow rig kit (clear-fork tag, palette, budget preview, refusal, manifest slip).
+  ...burrowEditorGalleryEntries,
+];
 
 /** Sections in first-seen order. */
 export function sections<E extends { section: string }>(entries: readonly E[]): { name: string; entries: E[] }[] {

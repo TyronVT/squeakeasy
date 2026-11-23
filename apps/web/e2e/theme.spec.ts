@@ -251,6 +251,9 @@ test.describe('clean console on every page in both themes', () => {
       await page.goto('/raid');
       await expect(page.getByRole('heading', { name: 'Pick a target' })).toBeVisible({ timeout: 60_000 });
       await page.getByTestId('target-card').filter({ hasText: 'Bandit camp' }).first().getByRole('button', { name: 'Raid · 1 energy' }).click();
+      await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
+      await expectPainted(page, theme);
+      await page.getByRole('button', { name: 'Pick a route' }).click();
       await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
       await expectPainted(page, theme);
 

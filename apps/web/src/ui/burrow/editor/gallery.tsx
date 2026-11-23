@@ -2,7 +2,7 @@
 // /dev/gallery cards for the /burrow piece editor (P4): the empty tag, the palette at each Trap
 // kinds level, the rig kit with its budget preview, and the manifest slip. DOM only. Actions are
 // static closures, so they drive a tiny module store read through useSyncExternalStore.
-// Listed in /dev/gallery once `dev/gallery/registry.ts` adds `burrowEditorGalleryEntries` to `domGalleryEntries`.
+// Listed in /dev/gallery through `domGalleryEntries` in `dev/gallery/registry.ts`.
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { budgetFor, manifestOf, unlockedKinds, type Layout } from '@squeakeasy/rules/v2';
 import type { DomGalleryEntry } from '@/dev/gallery/types';

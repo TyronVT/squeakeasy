@@ -63,16 +63,25 @@ async function settle(page: Page, id: string): Promise<void> {
   );
 }
 
-/** Seek to the start of fork `col`, play through its resolve beat, and wait until it is over. */
+/**
+ * Seek to the start of fork `col` and play its beats through to just after the resolve, stepping the
+ * paused timeline forward in 0.1 s steps with a rendered frame between each: every tween and call of
+ * the beat runs in order, at any runner speed (GSAP's lag smoothing slows real-time play on slow CI).
+ */
 async function playFork(page: Page, col: number): Promise<void> {
-  const until = await page.evaluate((c) => {
+  const end = await page.evaluate(async (c) => {
     const ctl = window.__squeakeasyReplay!.controller!;
     const resolve = ctl.plan.beats.find((b) => b.kind === 'resolve' && b.col === c)!;
     ctl.seek(ctl.plan.labels[`col${c}`]!);
-    ctl.play();
-    return resolve.start + resolve.duration + 0.8;
+    ctl.pause();
+    const until = resolve.start + resolve.duration + 0.8;
+    for (let t = ctl.time; t <= until; t += 0.1) {
+      ctl.timeline.time(t, false);
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+    }
+    return until;
   }, col);
-  await expect.poll(() => page.evaluate(() => window.__squeakeasyReplay!.controller!.time), { timeout: 20_000 }).toBeGreaterThan(until);
+  expect(await page.evaluate(() => window.__squeakeasyReplay!.controller!.time)).toBeGreaterThan(end - 0.2);
 }
 
 test.describe('replay v2 beats (/dev/replay)', () => {
@@ -80,7 +89,7 @@ test.describe('replay v2 beats (/dev/replay)', () => {
 
   for (const c of CASES) {
     test(`${c.id}: the beat plays, at full and reduced motion, with no console errors`, async ({ page }) => {
-      test.setTimeout(120_000);
+      test.setTimeout(180_000);
       const problems = watchConsole(page);
       await open(page);
       await page.locator(`button[data-scenario="${c.id}"]`).click();
