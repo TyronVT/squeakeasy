@@ -5,6 +5,8 @@
 // Low power hides the moving layers; reduced motion freezes them (globals.css kill switch).
 import type { CSSProperties, ReactElement } from 'react';
 import { css } from '@/art/tokens';
+import { LedgerCrew } from '@/ui/scenes/LedgerCrew';
+import { WorkshopCrew } from '@/ui/scenes/WorkshopCrew';
 import styles from './menu.module.css';
 
 /** A cog outline: `teeth` trapezoid teeth between radii `r1` (root) and `r2` (tip), hub hole `r0`. */
@@ -48,6 +50,7 @@ export function MenuBackdrop({ kind }: { kind: 'workshop' | 'ledger' }): ReactEl
           <Cog teeth={18} r={230} className={`${styles.cog} ${styles.cogC}`} />
           <span className={styles.embers} />
           <span className={`${styles.embers} ${styles.embers2}`} />
+          <WorkshopCrew />
         </>
       ) : (
         <>
@@ -60,6 +63,7 @@ export function MenuBackdrop({ kind }: { kind: 'workshop' | 'ledger' }): ReactEl
           <span className={`${styles.conveyor} ${styles.conveyor2}`}>
             <span className={styles.blocks} />
           </span>
+          <LedgerCrew />
         </>
       )}
       <span className={styles.vignette} />

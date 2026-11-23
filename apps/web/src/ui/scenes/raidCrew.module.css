@@ -1,0 +1,206 @@
+/* RaidCrew: the squad (bottom-left) and the distant bandit camp (right, above the RAID stamp).
+   Every animated hook also carries scenes.module.css `.pivot`, so rotations turn around the joint.
+   Motion is transform/opacity only; all of it stops in low power and under reduced motion. */
+
+.crew { position: absolute; inset: 0; pointer-events: none; }
+
+/* ---------- placement ---------- */
+.squad {
+  left: clamp(-24px, -1vw, 0px);
+  bottom: -1vh;
+  width: clamp(320px, min(46vw, 68vh), 760px);
+  height: auto;
+}
+.camp {
+  right: clamp(8px, 2.5vw, 48px);
+  /* high on the right "horizon", between the header strip and the target cards; the squad's
+     spyglass looks up at it from the bottom-left */
+  top: 15vh;
+  width: clamp(220px, 26vw, 440px);
+  height: auto;
+}
+
+/* Distance: the camp is smaller and hazier than the squad. */
+.far { opacity: 0.62; }
+:root[data-theme='light'] .far { opacity: 0.55; }
+
+@media (max-width: 759.98px) {
+  .squad { width: 74vw; left: -10vw; bottom: -2vh; opacity: 0.7; }
+  /* no room for the far camp on a phone: the squad alone tells it */
+  .camp { display: none; }
+}
+
+/* ---------- squad motion ----------
+   One 4.8s "war cry" cycle, shared by every beat so the squad moves as one: they stomp and
+   fidget (0-55%), then on the CHARGE beat (~60-80%) the front row lunges toward the camp, the
+   leader pumps the pickaxe, the tank clangs ladle on lid and the scout drops the spyglass to
+   wave them on; then they settle back. The static frame (reduced motion) is the resting pose. */
+
+/* Breathing (hips): staggered per mouse. */
+.breathe { animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.04, 0.95); }
+}
+.d1 { animation-delay: -0.2s; }
+.d2 { animation-delay: -0.6s; }
+.d3 { animation-delay: -1s; }
+.d4 { animation-delay: -1.3s; }
+
+/* Tails lash. */
+.tail { animation: tail 1.4s ease-in-out infinite; }
+@keyframes tail {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-16deg); }
+}
+
+/* Impatient stomps: two quick hops, a rest, repeat (feet pivot). */
+.stomp { animation: stomp 1.2s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+@keyframes stomp {
+  0%, 40%, 100% { transform: translateY(0) scale(1, 1); }
+  10% { transform: translateY(-5px) scale(0.97, 1.03); }
+  20% { transform: translateY(0) scale(1.05, 0.94); }
+  28% { transform: translateY(-3px) scale(1, 1); }
+}
+.s3 { animation-delay: -0.4s; }
+.s4 { animation-delay: -0.8s; }
+
+/* The front row lunges toward the camp on the beat (the rear guard a little later and less). */
+.lunge { animation: lunge 4.8s cubic-bezier(0.5, 0, 0.2, 1) infinite; }
+@keyframes lunge {
+  0%, 56%, 100% { transform: translateX(0); }
+  62% { transform: translateX(-6px); }
+  70% { transform: translateX(16px); }
+  80% { transform: translateX(10px); }
+  92% { transform: translateX(0); }
+}
+.lungeRear { animation-name: lunge-rear; }
+@keyframes lunge-rear {
+  0%, 60%, 100% { transform: translateX(0); }
+  74% { transform: translateX(9px); }
+  94% { transform: translateX(0); }
+}
+
+/* Leader: the pickaxe winds back and pumps twice, with a big hop on "charge!". */
+.rally { animation: rally 4.8s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+@keyframes rally {
+  0%, 100% { transform: rotate(0deg); }
+  14% { transform: rotate(-16deg); }
+  24% { transform: rotate(6deg); }
+  34%, 54% { transform: rotate(0deg); }
+  60% { transform: rotate(-38deg); }
+  68% { transform: rotate(14deg); }
+  74% { transform: rotate(-26deg); }
+  80% { transform: rotate(10deg); }
+  90% { transform: rotate(0deg); }
+}
+.point { animation: point 4.8s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+@keyframes point {
+  0%, 56%, 100% { transform: rotate(0deg); }
+  66% { transform: rotate(-26deg); }
+  78% { transform: rotate(-18deg); }
+  90% { transform: rotate(0deg); }
+}
+.hop { animation: hop 4.8s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+@keyframes hop {
+  0%, 100% { transform: translateY(0); }
+  10% { transform: translateY(-4px); }
+  18% { transform: translateY(0); }
+  28% { transform: translateY(-4px); }
+  36%, 60% { transform: translateY(0); }
+  68% { transform: translateY(-14px); }
+  76% { transform: translateY(0) scale(1.04, 0.95); }
+  82% { transform: translateY(-6px); }
+  90% { transform: translateY(0); }
+}
+
+/* Tank: shield braced, ladle bangs the lid twice on the beat. */
+.brace { animation: brace 1.6s ease-in-out infinite -0.5s; }
+@keyframes brace {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(7deg); }
+}
+.clang { animation: clang 4.8s cubic-bezier(0.5, 0, 0.2, 1) infinite; }
+@keyframes clang {
+  0%, 56%, 100% { transform: rotate(0deg); }
+  61% { transform: rotate(24deg); }
+  65% { transform: rotate(-30deg); }
+  70% { transform: rotate(18deg); }
+  74% { transform: rotate(-30deg); }
+  84% { transform: rotate(0deg); }
+}
+.clangFx {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  opacity: 0;
+  animation: clang-fx 4.8s ease-out infinite;
+}
+@keyframes clang-fx {
+  0%, 64% { opacity: 0; transform: scale(0.3); }
+  65.5% { opacity: 1; transform: scale(1); }
+  69% { opacity: 0; transform: scale(1.5); }
+  73% { opacity: 0; transform: scale(0.3); }
+  74.5% { opacity: 1; transform: scale(1.1); }
+  79%, 100% { opacity: 0; transform: scale(1.6); }
+}
+
+/* Hauler's lantern swings; scout lowers the spyglass to wave everyone on, then looks again. */
+.sway { animation: sway 1.6s ease-in-out infinite; }
+@keyframes sway {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(12deg); }
+}
+.scope { animation: scope 4.8s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+@keyframes scope {
+  0%, 52%, 100% { transform: rotate(0deg); }
+  60% { transform: rotate(48deg); }
+  66% { transform: rotate(30deg); }
+  72% { transform: rotate(48deg); }
+  86% { transform: rotate(0deg); }
+}
+.peer { animation: peer 4.8s ease-in-out infinite; }
+@keyframes peer {
+  0%, 20%, 100% { transform: rotate(0deg); }
+  30%, 48% { transform: rotate(-8deg); }
+  62%, 76% { transform: rotate(10deg); }
+  88% { transform: rotate(0deg); }
+}
+
+/* Dust kicked up by impatient feet. */
+.dust {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  opacity: 0;
+  animation: dust 1.2s ease-out infinite;
+}
+@keyframes dust {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  12% { opacity: 0.85; }
+  60%, 100% { opacity: 0; transform: translate(-16px, -10px) scale(1.4); }
+}
+
+/* Lantern glow. */
+.glow { animation: flicker 1.9s ease-in-out infinite; }
+.flicker { animation: flicker 1.3s steps(4, jump-none) infinite; }
+@keyframes flicker {
+  0%, 100% { opacity: 0.32; }
+  30% { opacity: 0.18; }
+  55% { opacity: 0.4; }
+  80% { opacity: 0.24; }
+}
+
+/* ---------- camp motion ---------- */
+.flag { animation: flag 1.6s ease-in-out infinite; }
+@keyframes flag {
+  0%, 100% { transform: skewY(0deg) scaleX(1); }
+  33% { transform: skewY(5deg) scaleX(0.93); }
+  66% { transform: skewY(-4deg) scaleX(1.03); }
+}
+/* The lookout turns to scan the other way now and then. */
+.glance { animation: glance 7s steps(1, end) infinite; }
+@keyframes glance {
+  0%, 62% { transform: scaleX(1); }
+  62.01%, 84% { transform: scaleX(-1); }
+}
+
+:root[data-power='low'] .crew * { animation: none !important; }

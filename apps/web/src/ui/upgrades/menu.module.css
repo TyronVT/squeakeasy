@@ -1,67 +1,4 @@
-/* Overlay-menu chrome shared by /upgrades and /log: link tabs, title ribbon, decorative backdrops. */
-
-/* ---------- tabs on the panel's top edge (pattern of the kit's HudTabs, but links) ---------- */
-.tabs {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  padding: 12px 6px 0;
-}
-.tab {
-  --focus-ring: var(--text);
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 6px 20px 9px 14px;
-  border: 3px solid var(--shadow-ink);
-  border-bottom: 0;
-  border-radius: 4px 16px 0 0;
-  background:
-    repeating-linear-gradient(-45deg, rgba(var(--text-rgb), 0.05) 0 3px, transparent 3px 9px),
-    var(--surface-grad);
-  color: var(--text-soft);
-  font: 600 1.05rem/1 var(--font-heading), system-ui, sans-serif;
-  text-decoration: none;
-  transform: translateY(5px);
-  transition: transform var(--dur-2) var(--ease-spring), color var(--dur-2), filter var(--dur-2);
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-a.tab { cursor: pointer; }
-.tabIcon { display: grid; place-items: center; width: 30px; height: 30px; transition: transform var(--dur-3) var(--ease-spring); }
-.tabLabel { white-space: nowrap; }
-@media (hover: hover) {
-  a.tab:hover { transform: translateY(-1px); color: var(--text); filter: drop-shadow(0 -4px 10px rgba(255, 210, 122, 0.35)); }
-  a.tab:hover .tabIcon { transform: rotate(-12deg) scale(1.15); }
-}
-a.tab:active { transform: translateY(8px); transition-duration: 70ms; }
-a.tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-.tab[data-on] {
-  min-height: 62px;
-  padding-inline: 18px 24px;
-  color: var(--ui-ink);
-  background:
-    linear-gradient(180deg, #fff 0%, var(--ui-paper) 70%);
-  box-shadow: inset 0 5px 0 var(--glow);
-  transform: translateY(3px);
-  font: 400 1.35rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
-  letter-spacing: 0.02em;
-  z-index: 1;
-}
-.tab[data-on] .tabIcon { transform: scale(1.2) rotate(-6deg); }
-/* A lantern tick under the current tab's label. */
-.tab[data-on]::after {
-  content: '';
-  position: absolute;
-  left: 18px;
-  right: 24px;
-  bottom: 4px;
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--glow), transparent);
-}
+/* Overlay-menu chrome shared by /upgrades and /log: scroll shade, title ribbon, decorative backdrops. */
 
 /* ---------- scroll shade under the fixed top bar ---------- */
 .shade {
@@ -277,11 +214,6 @@ a.tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px;
 }
 
 @media (max-width: 759.98px) {
-  .tabs { padding-top: 10px; gap: 4px; }
-  .tab { min-height: 48px; padding: 6px 14px 8px 10px; font-size: 0.98rem; gap: 6px; }
-  .tab[data-on] { min-height: 56px; font-size: 1.12rem; padding-inline: 12px 16px; }
-  .tabIcon { width: 24px; height: 24px; }
-  .tabIcon svg { width: 24px; height: 24px; }
   .ribbon { padding: 0 34px; }
   .ribbon::before,
   .ribbon::after { width: 44px; }

@@ -1,10 +1,12 @@
 import type { ReactElement } from 'react';
+import { RaidCrew } from '@/ui/scenes/RaidCrew';
 import styles from './raid.module.css';
 
 /**
  * The /raid war-room backdrop (decorative, CSS only): deep soil, a perspective map grid rolling
  * toward the viewer, a lantern glow on the left and a bandit-blue glow on the right, a slow scan
- * sweep and a giant faded "RAID" stamp. Static under reduced motion (globals.css kill switch) and
+ * sweep, a giant faded "RAID" stamp and the squad
+ * gearing up to charge a bandit camp (RaidCrew). Static under reduced motion (globals.css kill switch) and
  * stripped down in low power (`:root[data-power='low']`).
  */
 export function RaidBackdrop(): ReactElement {
@@ -16,6 +18,7 @@ export function RaidBackdrop(): ReactElement {
       <span className={styles.bdStamp}>RAID</span>
       <span className={styles.bdHatch} />
       <span className={styles.bdVignette} />
+      <RaidCrew />
     </div>
   );
 }
