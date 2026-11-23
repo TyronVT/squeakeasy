@@ -10,8 +10,10 @@ import {
   PLACED_KINDS,
   UPGRADES,
   UPGRADE_KEYS,
+  covers,
   effectiveLayout,
   emptyManifest,
+  isGuard,
   manifestOf,
   manifestProblem,
   packLayout,
@@ -30,6 +32,7 @@ import {
   type Layout,
   type Manifest,
   type PieceKind,
+  type PlacedKind,
   type RaidOutcome,
   type Route,
 } from '@squeakeasy/rules/v2';
@@ -580,6 +583,223 @@ describe('SqueakeasyGameV2', function () {
     }
     expect(seen[0]).to.deep.eq(seen[1]);
     expect((seen[0] as { hpAfter: number[] }).hpAfter).to.deep.eq([50, 0, 0, 0, 0, 0]);
+  });
+
+  describe('privacy property: unwalked lanes at forks the crew reached', function () {
+    // The other half of PIVOT §3.2: at a fork the crew DID reach, nothing on a lane it did not walk may show,
+    // and a guard hit must not say which of its two lanes the guard stands on. A guard on lane g covers g and
+    // g + 1 (rules v2 `covers`), so the two guard spots that cover a walked lane L are L and L - 1.
+    const SLOW = 3600;
+    let game: Game, addr: Hex;
+    let snapshot: Awaited<ReturnType<typeof networkHelpers.takeSnapshot>>;
+
+    before(async function () {
+      this.timeout(600_000);
+      ({ game, addr } = await deploy(SLOW));
+      const ra = await (await game.connect(alice).register('alice')).wait();
+      const rb = await (await game.connect(bob).register('bob')).wait();
+      const tA = (await ethers.provider.getBlock(ra!.blockNumber))!.timestamp;
+      const tB = (await ethers.provider.getBlock(rb!.blockNumber))!.timestamp;
+      // Alice gets every crew element, Bob every piece kind (guards included).
+      await levelUp(game, alice, KEY.crew, SLOW);
+      await levelUp(game, alice, KEY.crew, SLOW);
+      for (let l = 0; l < 3; l++) await levelUp(game, bob, KEY.kinds, SLOW);
+      // Same clock alignment as the parity suite, so production can't differ between the paired raids.
+      const now = await time.latest();
+      await time.increaseTo(tB + Math.ceil((now - tB) / SLOW + 1) * SLOW + 1);
+      expect((await time.latest() - tA) % SLOW).to.be.lessThan(120);
+      for (const who of [alice, bob]) await (await game.poke(who.address)).wait();
+      snapshot = await networkHelpers.takeSnapshot();
+    });
+
+    /** Everything the raider can decrypt (or read publicly) after one raid on `layout`, from the same start. */
+    async function raiderView(layout: Layout, route: Route, crew: Crew) {
+      await snapshot.restore();
+      expect(manifestProblem(manifestOf(layout), { kinds: 3, budget: 0 }), JSON.stringify(layout)).to.eq(null);
+      await rig(game, addr, bob, 0, layout, manifestOf(layout));
+      await raid(game, addr, alice, bob, route, crew);
+      const id = await lastRaidId(game);
+      const r = await game.getRaid(id);
+      expect(r.autoFilled).to.eq(false);
+      const d = await decryptOutcome(game, addr, alice, id);
+      return {
+        ...d,
+        stars: await fhevm.helpers.decryptPublicUint8({ euint8: r.stars as Hex }),
+        raiderBalances: await balances(game, addr, alice),
+      };
+    }
+
+    /** Raid `a` and `b` with the same route and crew; the raider's views must be identical. */
+    async function expectSameView(a: Layout, b: Layout, route: Route, crew: Crew, label: string) {
+      const va = await raiderView(a, route, crew);
+      const vb = await raiderView(b, route, crew);
+      expect(vb, label).to.deep.eq(va);
+      return va;
+    }
+
+    it('a guard on either of its covering lanes, and pieces on unwalked lanes, look the same', async function () {
+      this.timeout(600_000);
+      // Pair 1: three guards hit or are countered on the walked lane; in A each stands on the walked lane L,
+      // in B on L - 1 (F3 wraps: lane 3 covers 3 and 0). The spikes move between unwalked lanes.
+      const route1: Route = [1, 3, 0, 2, 2, 1, 3];
+      const crew1: Crew = ['iron', 'plain', 'ember'];
+      const a1: Layout = {
+        forks: [
+          { kind: 'guardEmber', lane: 1 },
+          { kind: 'guardIron', lane: 3 },
+          { kind: 'guardFrost', lane: 0 },
+          { kind: 'spike', lane: 0 },
+          { kind: 'spike', lane: 3 },
+          { kind: 'spike', lane: 2 },
+        ],
+        vault: 3,
+      };
+      const b1: Layout = {
+        forks: [
+          { kind: 'guardEmber', lane: 0 },
+          { kind: 'guardIron', lane: 2 },
+          { kind: 'guardFrost', lane: 3 },
+          { kind: 'spike', lane: 1 },
+          { kind: 'spike', lane: 0 },
+          { kind: 'spike', lane: 3 },
+        ],
+        vault: 3,
+      };
+      const v1 = await expectSameView(a1, b1, route1, crew1, 'guard on L vs L - 1');
+      expect(v1.forkEvents).to.deep.eq(['countered', 'hit', 'countered', 'clear', 'clear', 'clear']);
+      expect(v1.hpAfter).to.deep.eq([100, 65, 65, 65, 65, 65]);
+      expect(v1.vaulted).to.eq(true);
+
+      // Pair 2: a weak guard hit from the wrapping spot (B: lane 3 covers 3 and 0), and guards that cover only
+      // unwalked lanes (B's F4 guard on L + 1 covers 1 and 2) against forks with nothing on them, or with a
+      // spike or guard elsewhere. Same manifest: three guards, two spikes.
+      const route2: Route = [0, 0, 0, 0, 0, 0, 2];
+      const crew2: Crew = ['frost', 'plain', 'plain'];
+      const a2: Layout = {
+        forks: [
+          { kind: 'guardEmber', lane: 0 },
+          { kind: 'guardIron', lane: 1 },
+          { kind: 'guardFrost', lane: 2 },
+          { kind: 'empty', lane: 0 },
+          { kind: 'spike', lane: 3 },
+          { kind: 'spike', lane: 1 },
+        ],
+        vault: 2,
+      };
+      const b2: Layout = {
+        forks: [
+          { kind: 'guardEmber', lane: 3 },
+          { kind: 'spike', lane: 2 },
+          { kind: 'empty', lane: 1 },
+          { kind: 'guardIron', lane: 1 },
+          { kind: 'guardFrost', lane: 2 },
+          { kind: 'spike', lane: 3 },
+        ],
+        vault: 2,
+      };
+      const v2 = await expectSameView(a2, b2, route2, crew2, 'weak guard hit; guards on unwalked lanes');
+      expect(v2.forkEvents).to.deep.eq(['weak', 'clear', 'clear', 'clear', 'clear', 'clear']);
+      expect(v2.hpAfter).to.deep.eq([30, 30, 30, 30, 30, 30]);
+      expect(v2.vaulted).to.eq(true);
+
+      // Pair 3: the crew survives and misses the vault; the vault moves between two unwalked gate lanes, and a
+      // covering spike stays while the unwalked lanes around it change kind.
+      const route3: Route = [2, 2, 2, 2, 2, 2, 0];
+      const crew3: Crew = ['plain', 'ember', 'plain'];
+      const a3: Layout = {
+        forks: [
+          { kind: 'spike', lane: 2 },
+          { kind: 'guardIron', lane: 0 },
+          { kind: 'axe', lane: 3 },
+          { kind: 'empty', lane: 2 },
+          { kind: 'vent', lane: 1 },
+          { kind: 'grate', lane: 0 },
+        ],
+        vault: 1,
+      };
+      const b3: Layout = {
+        forks: [
+          { kind: 'spike', lane: 2 },
+          { kind: 'vent', lane: 0 },
+          { kind: 'guardIron', lane: 3 },
+          { kind: 'grate', lane: 1 },
+          { kind: 'empty', lane: 2 },
+          { kind: 'axe', lane: 3 },
+        ],
+        vault: 3,
+      };
+      const v3 = await expectSameView(a3, b3, route3, crew3, 'vault and kinds on unwalked lanes');
+      expect(v3.forkEvents).to.deep.eq(['hit', 'clear', 'clear', 'clear', 'clear', 'clear']);
+      expect(v3.vaulted).to.eq(false);
+    });
+
+    it('control: a guard on L + 1 does not cover L, so it must differ from one on L - 1', async function () {
+      this.timeout(300_000);
+      // Shows the harness can see a difference: B's guard sits on L + 1 (covers L + 1, L + 2), A's on L - 1.
+      const route: Route = [0, 0, 0, 0, 0, 0, 1];
+      const crew: Crew = ['plain', 'plain', 'plain'];
+      const forks = (lane: Lane): Layout['forks'] => [
+        { kind: 'guardIron', lane },
+        { kind: 'empty', lane: 0 },
+        { kind: 'empty', lane: 0 },
+        { kind: 'empty', lane: 0 },
+        { kind: 'empty', lane: 0 },
+        { kind: 'empty', lane: 0 },
+      ];
+      const va = await raiderView({ forks: forks(3), vault: 1 }, route, crew);
+      const vb = await raiderView({ forks: forks(1), vault: 1 }, route, crew);
+      expect(va.forkEvents[0]).to.eq('hit');
+      expect(vb.forkEvents[0]).to.eq('clear');
+      expect(va.hpAfter).to.not.deep.eq(vb.hpAfter);
+    });
+
+    it('24 random layouts against a twin that differs only off the walked path', async function () {
+      this.timeout(900_000);
+      const r = rng(31337);
+      const lanes = [0, 1, 2, 3] as Lane[];
+      let differed = 0;
+      for (let i = 0; i < 24; i++) {
+        const a = randomLayout(r);
+        const route = biasedRoute(r, a);
+        const crew = randomCrew(r);
+        const want = resolveRaid(route, crew, a, 0, 0);
+        const reached = (j: number) => j === 0 || want.hpAfter[j - 1]! > 0;
+        const alive = want.hpAfter[5]! > 0;
+        // The twin keeps exactly what the walked lane meets at each reached fork (a guard may switch to its
+        // other covering spot), and draws everything else afresh within the same budget: pieces that don't
+        // cover the walked lane at reached forks, anything at forks after the fall, and an unwalked vault lane.
+        const forks: Layout['forks'] = Array.from({ length: 6 }, () => ({ kind: 'empty' as PieceKind, lane: 0 as Lane }));
+        const fixed = a.forks.map((f, j) => reached(j) && covers(f, route[j]!));
+        let left = 12;
+        for (const [j, f] of a.forks.entries()) {
+          if (!fixed[j]) continue;
+          const L = route[j]!;
+          forks[j] = isGuard(f.kind) ? { kind: f.kind, lane: r() < 0.5 ? L : (((L + 3) % 4) as Lane) } : { ...f };
+          left -= PIECE_COST[f.kind as PlacedKind];
+        }
+        for (let j = 0; j < 6; j++) {
+          if (fixed[j]) continue;
+          const options = PLACED_KINDS.filter((k) => PIECE_COST[k] <= left);
+          const kind: PieceKind = r() < 0.3 || options.length === 0 ? 'empty' : pick(r, options);
+          const free = reached(j) ? lanes.filter((l) => !covers({ kind, lane: l }, route[j]!)) : lanes;
+          forks[j] = { kind, lane: pick(r, free) };
+          if (kind !== 'empty') left -= PIECE_COST[kind];
+        }
+        const gate = route[6]!;
+        const vault = alive && a.vault === gate ? gate : pick(r, alive ? lanes.filter((l) => l !== gate) : lanes);
+        const b: Layout = { forks, vault };
+        // The rules agree the twin is indistinguishable; the contract must too.
+        const twin = resolveRaid(route, crew, b, 0, 0);
+        expect(twin.hpAfter, `case ${i}`).to.deep.eq(want.hpAfter);
+        expect(twin.forkEvents, `case ${i}`).to.deep.eq(want.forkEvents);
+        expect(twin.vaulted, `case ${i}`).to.eq(want.vaulted);
+        if (packLayout(a) !== packLayout(b)) differed++;
+        const v = await expectSameView(a, b, route, crew, `case ${i}: ${JSON.stringify({ a, b, route, crew })}`);
+        expect(v.hpAfter, `case ${i}`).to.deep.eq(want.hpAfter);
+        expect(v.forkEvents, `case ${i}`).to.deep.eq(want.forkEvents);
+      }
+      expect(differed).to.be.at.least(20);
+    });
   });
 
   it('settle: verifies the KMS proof, moves trophies once, rejects a forged result', async function () {
