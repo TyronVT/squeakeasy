@@ -84,17 +84,23 @@ async function recordStages(page: Page): Promise<void> {
   });
 }
 
-/** Skip through the replay until the result card shows. */
+/**
+ * Skip through the replay until the result card shows. Enter on the focused Skip button: a keyboard
+ * press needs no stable frame, so a slow software-rendered replay never swallows it.
+ */
 async function skipToResult(page: Page): Promise<void> {
   const result = page.getByTestId('result-card');
-  for (let i = 0; i < 6 && !(await result.isVisible()); i++) {
-    await page
-      .getByRole('button', { name: 'Skip', exact: true })
-      .click({ timeout: 2_000 })
-      .catch(() => undefined);
-    await result.waitFor({ timeout: 2_500 }).catch(() => undefined);
-  }
-  await expect(result).toBeVisible({ timeout: 20_000 });
+  const skip = page.getByRole('button', { name: 'Skip', exact: true });
+  await expect
+    .poll(
+      async () => {
+        if (await result.isVisible()) return true;
+        if (await skip.isEnabled().catch(() => false)) await skip.press('Enter', { timeout: 3_000 }).catch(() => undefined);
+        return result.isVisible();
+      },
+      { timeout: 90_000, intervals: [2_000] },
+    )
+    .toBe(true);
 }
 
 async function pickRandomAndLaunch(page: Page): Promise<void> {
@@ -141,7 +147,7 @@ test.describe('/raid', () => {
   });
 
   test('raid a rival: keyboard + click route, stepper, replay, skip, result', async ({ page }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(210_000);
     const problems = watchConsole(page);
     await openList(page);
     await startRaid(page, 'p1');
@@ -197,12 +203,13 @@ test.describe('/raid', () => {
     const stepper = page.getByTestId('raid-stepper');
     await expect(stepper).toBeVisible();
     await expect(page.getByTestId('raid-status')).toHaveAttribute('aria-live', 'polite');
-    // The FHE cost note sits behind the stepper's [i].
-    await stepper.getByRole('button', { name: 'Info: What the chain is doing' }).click();
+    // The FHE cost note sits behind the stepper's [i] (opened from the keyboard: the stepper draws
+    // itself on, so a pointer click would wait for it to hold still).
+    await stepper.getByRole('button', { name: 'Info: What the chain is doing' }).press('Enter');
     await expect(stepper.getByRole('note')).toContainText('4.5M of the 20M HCU cap');
     await page.keyboard.press('Escape');
-    await expect(stepper.locator('[data-stage="submitted"]')).toHaveAttribute('aria-current', 'step', { timeout: 10_000 });
-    await page.screenshot({ path: shot('M5-raid-stages') });
+    // `recordStages` checks every stage in order below; a slow browser may already be past the stepper here.
+    if (await stepper.isVisible()) await page.screenshot({ path: shot('M5-raid-stages') });
 
     // Replay plays.
     const progress = page.getByRole('progressbar', { name: 'Replay progress' });
@@ -258,7 +265,7 @@ test.describe('/raid', () => {
   });
 
   test('raid a bandit camp (reduced motion): cleared today, energy drops', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const problems = watchConsole(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openList(page);
@@ -296,7 +303,7 @@ test.describe('/raid', () => {
   });
 
   test('a raid that fails mid-transaction: toast, back to the list, nothing spent', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const problems = watchConsole(page);
     await openList(page);
     const hud = page.getByTestId('hud');
@@ -334,7 +341,7 @@ test.describe('/raid on a phone', () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
   test('stacks with no horizontal scroll, controls ≥ 44 px', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const problems = watchConsole(page);
     await openList(page);
     await noOverflow(page);

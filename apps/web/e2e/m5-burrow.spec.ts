@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
  * is the whole v2 draft; the piece editor itself is covered by p4-burrow.spec.ts.
  */
 const MILESTONE = 'M5';
+// The scene now draws v2 hazards and guard mice (P4): give slow machines room.
+test.describe.configure({ timeout: 240_000 });
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
 
 function watchConsole(page: Page): string[] {
@@ -62,7 +64,7 @@ async function sealAndLand(page: Page): Promise<void> {
       return !!h && h.sealed && h.chipLanded && !h.sealing && !h.dirty;
     },
     null,
-    { timeout: 15_000 },
+    { timeout: 45_000 }, // the seal runs on rAF: slow on a loaded software-GL box
   );
 }
 
@@ -90,7 +92,7 @@ test.describe('/burrow on desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test('rig by keyboard and click, seal, re-rig fee, bank, incoming raid and its replay', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     const problems = watchConsole(page);
     await open(page);
     await expect(page).toHaveTitle('Squeakeasy · My burrow');

@@ -185,8 +185,11 @@ test.describe('/raid v2', () => {
   });
 
   test('a raid with an ember crew reaches the replay', async ({ page }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(240_000);
     const problems = watchConsole(page);
+    // Reduced motion: the replay cross-fades instead of travelling, which keeps this test quick on
+    // software-rendered CI browsers (the full-motion replay is covered by m5-raid).
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await openList(page);
     await openCrew(page, 'c1A');
     for (const n of [1, 2, 3]) {
@@ -214,15 +217,19 @@ test.describe('/raid v2', () => {
     await expect(page.getByRole('progressbar', { name: 'Replay progress' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('raid-flow')).toHaveAttribute('data-view', 'replay');
 
+    // Skip to the result: Enter on the focused Skip button (keyboard, so a slow frame never blocks the press).
     const result = page.getByTestId('result-card');
-    for (let i = 0; i < 6 && !(await result.isVisible()); i++) {
-      await page
-        .getByRole('button', { name: 'Skip', exact: true })
-        .click({ timeout: 2_000 })
-        .catch(() => undefined);
-      await result.waitFor({ timeout: 2_500 }).catch(() => undefined);
-    }
-    await expect(result).toBeVisible({ timeout: 20_000 });
+    const skip = page.getByRole('button', { name: 'Skip', exact: true });
+    await expect
+      .poll(
+        async () => {
+          if (await result.isVisible()) return true;
+          if (await skip.isEnabled().catch(() => false)) await skip.press('Enter', { timeout: 3_000 }).catch(() => undefined);
+          return result.isVisible();
+        },
+        { timeout: 120_000, intervals: [2_000] },
+      )
+      .toBe(true);
     await expect(result.getByRole('img', { name: /of 3 stars/ })).toBeVisible();
     expect(problems).toEqual([]);
   });

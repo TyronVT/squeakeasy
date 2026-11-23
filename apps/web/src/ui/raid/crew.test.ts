@@ -53,7 +53,7 @@ describe('matchups (BEATS and PIECES only)', () => {
     for (const h of HAZARD_ELEMENTS) expect(BEATS[counterOf(h)]).toBe(h);
     expect(counterOf('ember')).toBe('iron');
     expect(elementHint('iron')).toBe('counters Ember');
-    expect(elementHint('plain')).toBe('steady: never weak');
+    expect(elementHint('plain')).toBe('never weak');
   });
 
   it('lists notes only for the pieces a manifest holds', () => {

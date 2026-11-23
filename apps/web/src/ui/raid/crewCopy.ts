@@ -59,7 +59,7 @@ export function counterOf(hazard: HazardElement): HazardElement {
 
 /** What a crew element does, in a few words: "counters Frost", "steady: never weak". */
 export function elementHint(element: Element): string {
-  if (element === 'plain') return 'steady: never weak';
+  if (element === 'plain') return 'never weak';
   return `counters ${ELEMENT_LABEL[BEATS[element]]}`;
 }
 

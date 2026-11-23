@@ -113,7 +113,7 @@ async function sealAndLand(page: Page): Promise<void> {
       return !!h && h.sealed && h.chipLanded && !h.sealing && !h.dirty;
     },
     null,
-    { timeout: 15_000 },
+    { timeout: 45_000 }, // the seal runs on rAF: slow on a loaded software-GL box
   );
 }
 
