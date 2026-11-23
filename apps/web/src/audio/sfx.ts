@@ -46,7 +46,7 @@ function save(s: AudioSettings): void {
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-type HowlerLib = typeof import('howler');
+export type HowlerLib = typeof import('howler');
 
 class Sfx {
   private howls = new Map<SfxName, Howl>();
@@ -85,6 +85,11 @@ class Sfx {
   /** True after the first pointer or key gesture on the page. */
   get unlocked(): boolean {
     return this._unlocked;
+  }
+
+  /** The loaded howler module (null until the first gesture). The music player shares it. */
+  get howler(): HowlerLib | null {
+    return this.lib;
   }
 
   get volume(): number {

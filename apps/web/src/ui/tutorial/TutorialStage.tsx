@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Reac
 import { GATE, type Lane, type Layout } from '@squeakeasy/rules';
 import type { DefenseReport, RaidResult } from '@/client/GameClient';
 import { trapTypeFor, type TrapType } from '@/art/Trap';
-import { sfx } from '@/audio/sfx';
+import { replayAudio } from '@/audio/music';
 import { compileReplay } from '@/replay/compile';
 import type { ReplayController } from '@/replay/ReplayController';
 import type { ReplayStage } from '@/replay/stage';
@@ -149,7 +149,7 @@ export default function TutorialStage(props: TutorialStageProps): ReactElement {
         const input = view === 'raidReplay' ? raiderInput(replaySource as RaidResult) : defenderInput(replaySource as DefenseReport);
         const stage = createReplayStage(scene);
         stage.setup(input);
-        const ctl = compileReplay(input, stage, { reducedMotion: reducedRef.current, audio: (name, cue) => sfx.play(name, cue) });
+        const ctl = compileReplay(input, stage, { reducedMotion: reducedRef.current, audio: replayAudio });
         next = { kind: 'replay', ctl, stage };
       }
     } catch (err) {

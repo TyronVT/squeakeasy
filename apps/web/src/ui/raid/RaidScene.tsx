@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Reac
 import type { RaidResult } from '@/client/GameClient';
 import type { IntelDot } from '@/client/GameClient';
 import { trapTypeFor } from '@/art/Trap';
-import { sfx } from '@/audio/sfx';
+import { replayAudio } from '@/audio/music';
 import { compileReplay } from '@/replay/compile';
 import type { ReplayController } from '@/replay/ReplayController';
 import type { ReplayStage } from '@/replay/stage';
@@ -162,7 +162,7 @@ export default function RaidScene(props: RaidSceneProps): ReactElement {
       const input = raiderInput(replay);
       const stage = createReplayStage(scene);
       stage.setup(input);
-      const ctl = compileReplay(input, stage, { reducedMotion, audio: (name, cue) => sfx.play(name, cue) });
+      const ctl = compileReplay(input, stage, { reducedMotion, audio: replayAudio });
       entry = { key: replay.result, ctl, stage };
     } catch (err) {
       console.error('Squeakeasy: replay failed to compile', err);

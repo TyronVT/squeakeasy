@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { GATE, gateReached, type Lane } from '@squeakeasy/rules';
 import type { DefenseReport, LoopPhase, RaidResult, RaidStage } from '@/client/GameClient';
+import { useMusic } from '@/audio/music';
 import { sfx } from '@/audio/sfx';
 import type { ReplayController } from '@/replay/ReplayController';
 import { completeRoute, EMPTY_PICKS, pickLane, pickedCount, type RoutePicks } from '@/scene/routePicks';
@@ -188,6 +189,8 @@ export function Tutorial(): ReactElement {
   }, []);
 
   const view = stageViewFor(step);
+  // Practice replays chase; the rest of Heist school keeps the route's base track.
+  useMusic(step === 'replay' || step === 'defense' ? 'chase' : null);
   const route = completeRoute(picks);
 
   // ---- Raid ---------------------------------------------------------------------

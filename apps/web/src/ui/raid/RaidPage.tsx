@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { packColumns, SQUAD_HP } from '@squeakeasy/rules';
 import { hashSeed } from '@/art/rng';
+import { resultTrack, useMusic } from '@/audio/music';
 import { css } from '@/art/tokens';
 import { getClient } from '@/client';
 import type { IntelDot, RaidStage, TargetSummary } from '@/client/GameClient';
@@ -300,6 +301,9 @@ export default function RaidPage(): ReactElement {
 
   const onPick = useCallback((col: number, lane: number) => setPicks((p) => pickLane(p, col, lane)), []);
   const seed = useMemo(() => (target ? hashSeed(`burrow:${target.id}`) % 100_000 : 1), [target]);
+
+  // Casing the joint is the route's base track; the replay chases, the result plays its sting.
+  useMusic(view.kind !== 'replay' ? null : finished ? resultTrack(view.source.result.outcome.stars >= 1) : 'chase');
 
   const cinema = view.kind === 'replay' && !finished;
   const frame = (title: string, kicker: string, children: ReactElement) => (

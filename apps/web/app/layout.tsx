@@ -5,6 +5,7 @@ import { ChainGate } from '@/ui/chain/ChainGate';
 import { Hud } from '@/ui/hud/Hud';
 import { ToastRegion } from '@/ui/common/ToastRegion';
 import { ClickBurst } from '@/ui/kit/ClickBurst';
+import { MusicDirector } from '@/ui/audio/MusicDirector';
 import { RouteVeil } from '@/ui/kit/RouteVeil';
 import { THEME_INIT_SCRIPT } from '@/ui/kit/themeCore';
 import { ONBOARDING_GATE_SCRIPT } from '@/tutorial/onboarded';
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ToastRegion />
         <RouteVeil />
         <ClickBurst />
+        <MusicDirector />
       </body>
     </html>
   );
