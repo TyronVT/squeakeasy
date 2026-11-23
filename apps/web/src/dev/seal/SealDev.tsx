@@ -187,7 +187,7 @@ export default function SealDev(): ReactElement {
         {observer
           ? 'Observer view: every cell is sealed and nothing is drawn underneath. The chain only holds the handle.'
           : status === 'open'
-            ? 'Your burrow, as only you see it: traps on six forks and the vault behind the back door. Seal it so nobody can see in, not even us.'
+            ? 'Your burrow, as only you see it: traps on six forks and the vault behind the back door. Seal it to encrypt the layout so only your wallet can decrypt it.'
             : 'Sealed. Raiders see fog and padlocks; you still see your traps under the fog.'}
       </p>
 

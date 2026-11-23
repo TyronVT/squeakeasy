@@ -125,7 +125,7 @@ test.describe('/burrow on desktop', () => {
     await expect(page.getByTestId('toast')).toContainText('Layout 1 encrypted and sealed');
     await expect(page.getByTestId('slot-0')).toContainText('Sealed');
     await expectChipInPanel(page);
-    await expect(page.getByRole('heading', { name: 'Sealed as euint16' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Burrow sealed' })).toBeVisible();
     await expect(page.getByTestId('encrypt-seal')).toBeDisabled();
     await page.waitForTimeout(300);
     await page.screenshot({ path: shot(`${MILESTONE}-burrow-sealed`), fullPage: true });
@@ -194,7 +194,7 @@ test.describe('/burrow on desktop', () => {
     await sealAndLand(page);
     const packed = (await hook(page)).packed!;
     await setObserver(page, true);
-    await expect(page.getByRole('heading', { name: 'What the chain sees' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'What rivals see' })).toBeVisible();
     await expect(page.getByTestId('packed-value')).not.toContainText(String(packed));
     await expect(page.getByTestId('handle-chip')).toBeVisible();
     await expect(page.getByTestId('bank-pantry').locator('[data-handle]')).toBeVisible();
@@ -207,7 +207,7 @@ test.describe('/burrow on desktop', () => {
     expect((await hook(page)).draft).toEqual(before);
 
     await setObserver(page, false);
-    await expect(page.getByRole('heading', { name: 'Sealed as euint16' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Burrow sealed' })).toBeVisible();
     expect(problems, 'console errors/warnings').toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import { useLayoutEffect, useMemo, useRef, type ReactElement, type ReactNode, ty
 import { COLUMNS } from '@squeakeasy/rules';
 import { bitGroups, hex16, shortHandle } from '@/client/handles';
 import { PadlockIcon } from '@/ui/icons';
+import { InfoTip } from '@/ui/kit/InfoTip';
 import styles from './PackedBitsPanel.module.css';
 
 /** The handle chip: not shown, flying in from a viewport point, or sitting in its slot. */
@@ -20,6 +21,8 @@ export interface PackedBitsPanelProps {
   heading: string;
   /** A line under the heading. */
   description?: ReactNode;
+  /** Technical detail for the [i] button next to the heading (phrasing content). */
+  info?: ReactNode;
   /** Chain observer view: the bits are masked; only the handle is readable. */
   observer: boolean;
   chip: ChipState;
@@ -89,6 +92,7 @@ export function PackedBitsPanel({
   handle,
   heading,
   description,
+  info,
   observer,
   chip,
   onChipLanded,
@@ -115,11 +119,14 @@ export function PackedBitsPanel({
       data-testid="packed-panel"
     >
       <div className={styles.panelHead}>
-        <h2 id="packed-heading" className={styles.panelTitle}>
-          {heading}
-        </h2>
+        <div className={styles.titleRow}>
+          <h2 id="packed-heading" className={styles.panelTitle}>
+            {heading}
+          </h2>
+          {info ? <InfoTip label="How sealing works">{info}</InfoTip> : null}
+        </div>
         <div className={styles.handleRow}>
-          <span className={styles.handleLabel}>Handle</span>
+          <span className={styles.handleLabel}>Seal</span>
           <span className={styles.chipSlot} data-testid="chip-slot">
             {chip.phase === 'none' ? (
               <span className={styles.chipEmpty}>{emptyText}</span>
@@ -132,7 +139,7 @@ export function PackedBitsPanel({
                 title={handle}
                 // role="img": aria-label on a plain span is ignored by many screen readers (ARIA 1.2).
                 role="img"
-                aria-label={`Ciphertext handle ${short}`}
+                aria-label={`Seal ${short}`}
               >
                 <PadlockIcon size={18} />
                 <span className={styles.chipText}>{short}</span>
@@ -143,7 +150,7 @@ export function PackedBitsPanel({
       </div>
       {description ? <p className={styles.description}>{description}</p> : null}
 
-      <ol className={styles.bits} aria-label="euint16 bits per column, F1 first">
+      <ol className={styles.bits} aria-label="Layout code per column, F1 first">
         {groups.map((g) => (
           <li key={g.col} className={styles.group} data-gate={g.col === COLUMNS - 1 ? 'true' : undefined}>
             <span className={styles.groupLabel}>
@@ -172,7 +179,7 @@ export function PackedBitsPanel({
             {note ? <span className={styles.note}> {note}</span> : null}
           </>
         ) : (
-          <span className={styles.note}>{observerNote ?? 'The packed value is encrypted. Observers see only the handle.'}</span>
+          <span className={styles.note}>{observerNote ?? 'Rivals see only the seal, never your traps.'}</span>
         )}
       </p>
     </section>

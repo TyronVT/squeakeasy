@@ -1,20 +1,20 @@
 'use client';
-// "How it works" overlay menu (Clash treasure-panel style): the loop ring, the play rhythm, the
-// one-raid-one-transaction strip and why only FHE fits (SPEC §1, §4). Copy lives in src/copy.ts.
+// "How it works" overlay menu (Clash treasure-panel style): the loop ring, the play rhythm and why
+// your burrow is safe (SPEC §1, §4). Game terms on screen; the FHE detail sits behind [i] buttons.
+// Copy lives in src/copy.ts.
 import type { CSSProperties, ReactElement } from 'react';
-import { HOME_INTRO, HOW_TABS, RAID_STEPS, RHYTHM, STEP_BADGE, WHY_FHE, WHY_FHE_LEDE, type HowTab } from '@/copy';
+import { HOME_INTRO, HOME_INTRO_INFO, HOW_TABS, RHYTHM, SAFE_LEDE, SAFE_POINTS, SAFE_RAID_STEPS, type HowTab } from '@/copy';
 import { useGame, useGameReady } from '@/store/useGame';
-import { ClockIcon, LockGlyph } from '@/ui/common';
-import { InfoIcon, PadlockIcon, PlayIcon } from '@/ui/icons';
-import { HudButton, MenuSheet } from '@/ui/kit';
+import { ClockIcon } from '@/ui/common';
+import { PadlockIcon, PlayIcon } from '@/ui/icons';
+import { HudButton, InfoTip, MenuSheet } from '@/ui/kit';
 import { LoopRing } from './LoopMap';
 import styles from './how.module.css';
 
 const ICONS: Record<HowTab, ReactElement> = {
   loop: <PlayIcon />,
   rhythm: <ClockIcon size={22} />,
-  tx: <InfoIcon />,
-  fhe: <PadlockIcon size={22} />,
+  safe: <PadlockIcon size={22} />,
 };
 
 export interface HowItWorksProps {
@@ -46,7 +46,10 @@ export function HowItWorks({ open, tab, onTab, onClose }: HowItWorksProps): Reac
       {tab === 'loop' ? (
         <div className={styles.pane}>
           <h3 className={styles.h}>The loop: hide a burrow, raid sleeping ones</h3>
-          <p className={styles.lede}>{HOME_INTRO}</p>
+          <p className={styles.lede}>
+            {HOME_INTRO}
+            <InfoTip label="How your burrow is sealed">{HOME_INTRO_INFO}</InfoTip>
+          </p>
           <LoopRing phase={ready ? phase : null} />
         </div>
       ) : null}
@@ -59,43 +62,31 @@ export function HowItWorks({ open, tab, onTab, onClose }: HowItWorksProps): Reac
               <div key={r.badge} className={`card ${styles.card}`} style={{ '--i': i } as CSSProperties}>
                 <span className="badge">{r.badge}</span>
                 <h4 className={styles.cardTitle}>{r.title}</h4>
-                <p>{r.body}</p>
+                <p>
+                  {r.body}
+                  {r.info ? <InfoTip label={`${r.badge}: under the hood`}>{r.info}</InfoTip> : null}
+                </p>
               </div>
             ))}
           </div>
         </div>
       ) : null}
 
-      {tab === 'tx' ? (
+      {tab === 'safe' ? (
         <div className={styles.pane}>
-          <h3 className={styles.h}>One raid is one transaction</h3>
-          <ol className={styles.seq}>
-            {RAID_STEPS.map((s, i) => (
-              <li key={s.title} className={`card ${styles.card} ${styles.seqCard}`} style={{ '--i': i } as CSSProperties}>
-                <span className={styles.seqNum} aria-hidden>
-                  {i + 1}
-                </span>
-                <span className={`badge ${s.kind}`}>
-                  {s.kind === 'enc' ? <LockGlyph /> : null}
-                  {STEP_BADGE[s.kind]}
-                </span>
-                <b>{s.title}</b>
-                <span className="muted">{s.body}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      ) : null}
-
-      {tab === 'fhe' ? (
-        <div className={styles.pane}>
-          <h3 className={styles.h}>Why only FHE</h3>
-          <p className={styles.lede}>{WHY_FHE_LEDE}</p>
+          <h3 className={styles.h}>
+            Why your burrow is safe
+            <InfoTip label="What happens in a raid" steps={SAFE_RAID_STEPS} />
+          </h3>
+          <p className={styles.lede}>{SAFE_LEDE}</p>
           <div className={styles.fhe}>
-            {WHY_FHE.map((w, i) => (
+            {SAFE_POINTS.map((w, i) => (
               <div key={w.title} className={`card ${styles.card}`} style={{ '--i': i } as CSSProperties}>
                 <b className={styles.fheTitle}>{w.title}</b>
-                <p className="muted">{w.body}</p>
+                <p className="muted">
+                  {w.body}
+                  <InfoTip label={w.title}>{w.info}</InfoTip>
+                </p>
               </div>
             ))}
           </div>

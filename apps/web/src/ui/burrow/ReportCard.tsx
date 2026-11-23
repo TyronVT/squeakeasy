@@ -4,7 +4,7 @@ import { clockLabel, type DefenseReport } from '@/client';
 import { fakeHandle } from '@/client/handles';
 import { Handle, Stars, goldNum, signed } from '@/ui/common';
 import { PlayIcon } from '@/ui/icons';
-import { HudButton, HudPanel } from '@/ui/kit';
+import { HudButton, HudPanel, InfoTip } from '@/ui/kit';
 import styles from './burrow.module.css';
 
 export interface ReportCardProps {
@@ -77,8 +77,12 @@ export function ReportCard({ report, observer, watching, disabled, onWatch }: Re
       )}
       <p className={styles.fine}>
         Layout {report.slot + 1} defended
-        {report.autoFilled ? ' (the slot was empty, so the contract auto-filled a random one)' : ''}. You can decrypt their whole route;
-        they only learned the lanes they walked.
+        {report.autoFilled ? ' (the slot was empty, so a random layout stood in)' : ''}. You can watch their whole route; they only
+        learned the lanes they walked.
+        <InfoTip label="Who sees the replay">
+          The raid outcome is encrypted and shared with two wallets only: yours and the raider&apos;s. Your copy decrypts their full
+          route; theirs shows only how far their crew got.
+        </InfoTip>
       </p>
       <HudButton
         variant="play"

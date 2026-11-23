@@ -209,7 +209,7 @@ export default function RaidScene(props: RaidSceneProps): ReactElement {
       <PixiStageLazy
         seed={seed}
         className={styles.canvasHost}
-        label={isReplay ? "Raid replay: your crew's path through the burrow" : 'The sealed burrow: every lane is encrypted'}
+        label={isReplay ? "Raid replay: your crew's path through the burrow" : 'The sealed burrow: every lane is hidden'}
         onScene={onScene}
       />
       {!isReplay && (

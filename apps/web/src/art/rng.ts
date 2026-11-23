@@ -1,4 +1,4 @@
-/** Seeded mulberry32 RNG: same seed, same decorations. */
+/** Seeded mulberry32 RNG. The same seed always returns the same sequence. */
 export function rng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {

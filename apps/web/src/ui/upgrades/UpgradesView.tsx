@@ -5,12 +5,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { UPGRADE_KEYS, UPGRADES, type UpgradeKey } from '@squeakeasy/rules';
 import { clockLabel, durationLabel, type PlayerState } from '@/client';
-import { UPGRADES_LEDE } from '@/copy';
+import { UPGRADES_INFO, UPGRADES_LEDE } from '@/copy';
 import { useGame, useGameReady } from '@/store/useGame';
 import { CoinIcon, HeartIcon, PadlockIcon } from '@/ui/icons';
 import { ClockIcon, Handle, PickIcon, TrapIcon, VaultIcon, focusLost, gold, goldNum } from '@/ui/common';
-import { HudButton, LoadingMice, shake } from '@/ui/kit';
 import { MenuRibbon, MenuShade } from './MenuTabs';
+import { HudButton, InfoTip, LoadingMice, shake } from '@/ui/kit';
 import { UPGRADE_BLURB, upgradeEffect, upgradeNow } from './effects';
 import { burst, popCard } from './fx';
 import styles from './upgrades.module.css';
@@ -62,7 +62,7 @@ function Builder({ s }: { s: PlayerState }): ReactElement {
         <div className={styles.builderBody}>
           <p className={styles.builderKicker}>Builder</p>
           <h2 className={styles.builderTitle}>Your builder is free</h2>
-          <p className={styles.builderHint}>Pick an upgrade below. One job at a time.</p>
+          <p className={styles.builderHint}>Pick an upgrade below. It builds one at a time.</p>
         </div>
         <span className={styles.ready} aria-hidden>
           Ready
@@ -223,7 +223,7 @@ function Balance({ s, observer }: { s: PlayerState; observer: boolean }): ReactE
           <span className={`${styles.pill} ${styles.total}`}>
             You have <b>{gold(s.store + s.vault)}</b> to spend
           </span>
-          <small className={styles.footNote}>Pantry first, then the vault.</small>
+          <small className={styles.footNote}>Pantry gold is spent first.</small>
         </p>
       )}
     </div>
@@ -287,7 +287,10 @@ export function UpgradesView(): ReactElement {
     <div className={styles.view}>
       <MenuShade />
       <MenuRibbon title="Workshop">
-        <p>{UPGRADES_LEDE}</p>
+        <p>
+          {UPGRADES_LEDE}
+          <InfoTip label="Paying in secret">{UPGRADES_INFO}</InfoTip>
+        </p>
       </MenuRibbon>
       {ready && s ? (
         <>

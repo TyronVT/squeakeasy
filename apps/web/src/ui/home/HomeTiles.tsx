@@ -126,7 +126,7 @@ export function HomeTiles({ onHowItWorks }: { onHowItWorks(): void }): ReactElem
           size="sm"
           href="/log"
           label="Chain log"
-          sub={<span className={styles.subLine}>{observer ? 'Observer view on' : 'What the chain sees'}</span>}
+          sub={<span className={styles.subLine}>{observer ? 'Observer view on' : 'What rivals can see'}</span>}
           art={<LogTabIcon />}
           index="04"
           testId="home-log"

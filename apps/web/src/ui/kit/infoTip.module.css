@@ -1,0 +1,120 @@
+/* [i] info button + bubble (InfoTip.tsx). The bubble uses the ink plate of IconButton's tooltip. */
+.wrap {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline: 4px;
+  line-height: 1;
+}
+
+/* A 20px dot in a 44px button (the project's target size); negative margins keep the line box
+   and the text around it where a 24px icon would put them. */
+.btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: help;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  border: 2px solid var(--ui-ink);
+  font: 700 0.78rem/1 Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  transition: transform var(--dur-1) var(--ease-out), background var(--dur-1);
+}
+@media (hover: hover) {
+  .btn:hover .dot { transform: translateY(-1px) scale(1.08); background: var(--glow); }
+}
+.btn[data-open] .dot { background: var(--glow); }
+.btn:active .dot { transform: scale(0.92); }
+.btn { border-radius: 50%; }
+.btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -9px; }
+
+/* Bubble: fixed in the top layer, positioned by InfoTip.place(). Override the popover UA box. */
+.tip {
+  display: block;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 60;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 10px 12px 11px;
+  overflow: visible;
+  background: var(--ui-ink);
+  color: var(--ui-paper);
+  border: 2px solid var(--glow);
+  border-radius: 10px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  font: 500 0.86rem/1.4 var(--font-body), system-ui, sans-serif;
+  text-align: left;
+  white-space: normal;
+  pointer-events: auto;
+}
+/* Fallback when the popover API is missing: plain show/hide. */
+.tip:not([data-open]) { display: none; }
+.tip[data-open] { animation: tipIn var(--dur-2) var(--ease-out); }
+.tip::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--arrow-x, 50%) - 7px);
+  width: 12px;
+  height: 12px;
+  background: var(--ui-ink);
+  border: 2px solid var(--glow);
+  transform: rotate(45deg);
+}
+.tip[data-side='bottom']::before { top: -8px; border-right: 0; border-bottom: 0; }
+.tip[data-side='top']::before { bottom: -8px; border-left: 0; border-top: 0; }
+
+.kicker {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--glow);
+  font: 600 0.74rem/1.2 var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.body { display: block; }
+.tip code { color: var(--glow); }
+.steps { display: block; margin-top: 6px; }
+.step { display: flex; gap: 7px; align-items: baseline; }
+.step + .step { margin-top: 4px; }
+.stepNum {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--glow);
+  color: var(--ui-ink);
+  font: 700 0.7rem/1 var(--font-heading), system-ui, sans-serif;
+}
+
+@keyframes tipIn {
+  from { opacity: 0; transform: translateY(var(--tip-from, 4px)); }
+}
+.tip[data-side='top'] { --tip-from: -4px; }
+@media (prefers-reduced-motion: reduce) {
+  .tip[data-open] { animation-name: tipFade; }
+  .dot { transition: none; }
+}
+@keyframes tipFade { from { opacity: 0; } }

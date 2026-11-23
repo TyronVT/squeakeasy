@@ -21,7 +21,7 @@ const SPECKLE = 0.15;
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
-/** Seamlessly tiling value noise in 0..1, row-major size x size. Pure; same seed, same grain. */
+/** Seamlessly tiling value noise in 0..1, row-major size x size. Pure: the same seed always produces the same grain. */
 export function paperNoise(seed: number, size = PAPER_SIZE): Float32Array {
   const rand = rng(seed);
   const out = new Float32Array(size * size);

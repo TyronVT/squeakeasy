@@ -2,7 +2,7 @@
 import { useRef, type CSSProperties, type ReactElement } from 'react';
 import { useRescueFocus } from '@/ui/common/useRescueFocus';
 import type { MockLatency, RaidStage } from '@/client/GameClient';
-import { LoadingMice } from '@/ui/kit';
+import { InfoTip, LoadingMice } from '@/ui/kit';
 import { RAID_STEPS, stepIndex } from './raidCopy';
 import styles from './raid.module.css';
 
@@ -38,7 +38,7 @@ export function StageStepper({ stage, latency }: StageStepperProps): ReactElemen
   // "Launch raid" is gone once raid() starts: land focus here so the live status is in context.
   const ref = useRef<HTMLElement>(null);
   useRescueFocus(ref, true);
-  const status = current ? `Step ${at + 1} of ${RAID_STEPS.length}: ${current.title}` : 'Replay decrypted. Rolling the tape…';
+  const status = current ? `Step ${at + 1} of ${RAID_STEPS.length}: ${current.title}` : 'The crew is back. Rolling the tape…';
   const fill = Math.min(1, (at + (current ? 0.5 : 0)) / RAID_STEPS.length);
   return (
     <section
@@ -53,9 +53,9 @@ export function StageStepper({ stage, latency }: StageStepperProps): ReactElemen
       <div className={styles.bandHead}>
         <LoadingMice size={92} className={styles.bandMice} />
         <div className={styles.bandTitles}>
-          <span className={styles.bandKicker}>Sealed transaction</span>
+          <span className={styles.bandKicker}>Raid underway</span>
           <h2 id="raid-steps-title" className={styles.bandTitle}>
-            One raid, one transaction
+            Your crew is on the move
           </h2>
           <p className={styles.status} role="status" aria-live="polite" data-testid="raid-status">
             {status}
@@ -89,8 +89,11 @@ export function StageStepper({ stage, latency }: StageStepperProps): ReactElemen
         </ol>
       </div>
       <p className={styles.bandNote}>
-        On Sepolia each FHE step takes about 12 seconds{latency === 'fast' ? '; sped up here' : ''}. Estimated ≈4.5M of the 20M HCU cap,
-        identical whether you hit traps or not.
+        A raid takes about a minute{latency === 'fast' ? ', sped up here' : ''}, whatever your crew runs into.
+        <InfoTip label="What the chain is doing" steps={RAID_STEPS.map((s) => s.tech)}>
+          The whole raid is one transaction. On Sepolia each FHE step takes about 12 seconds, and a raid uses about 4.5M of the 20M
+          HCU cap whether it hits traps or not.
+        </InfoTip>
       </p>
     </section>
   );
