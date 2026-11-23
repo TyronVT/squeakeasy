@@ -127,8 +127,9 @@ export function ResultCard({ plan, className, breakdown = false, spill = 0, vari
   const matchups = matchupLine(plan);
   const splash = variant === 'splash';
   const banner = bannerFor(plan);
-  // `outcome.trophyDelta` is the raider's; the defender sees their own side of it.
-  const trophies = perspective === 'defender' ? defenderTrophyDelta(outcome.stars) : outcome.trophyDelta;
+  // `outcome.trophyDelta` is the raider's; the defender sees their own side of it, as the client
+  // reported it (dev scenarios without a report fall back to the rules' table).
+  const trophies = perspective === 'defender' ? (plan.input.defenderTrophyDelta ?? defenderTrophyDelta(outcome.stars)) : outcome.trophyDelta;
   const sign = trophies > 0 ? '+' : trophies < 0 ? '−' : '';
   const statsAt = STAR0_MS + STAR_GAP_MS * 3;
   const store = useRollIn(outcome.storeLoot, statsAt);

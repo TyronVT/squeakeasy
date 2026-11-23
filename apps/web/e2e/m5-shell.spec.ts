@@ -122,10 +122,10 @@ test('home: hero, loop ring with the phase highlighted, keyboard links', async (
   // The FHE detail sits behind [i] buttons: hover shows it, Escape closes it before the sheet.
   const raidInfo = how.getByRole('button', { name: 'Info: What happens in a raid' });
   await raidInfo.hover();
-  await expect(how.getByRole('note').filter({ hasText: 'euint16' })).toBeVisible();
+  await expect(how.getByRole('note').filter({ hasText: 'euint32' })).toBeVisible();
   await raidInfo.click();
   await page.keyboard.press('Escape');
-  await expect(how.getByRole('note').filter({ hasText: 'euint16' })).toBeHidden();
+  await expect(how.getByRole('note').filter({ hasText: 'euint32' })).toBeHidden();
   await expect(how).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(how).toBeHidden();
@@ -142,6 +142,50 @@ test('home: hero, loop ring with the phase highlighted, keyboard links', async (
   // Visiting upgrades moves the loop phase.
   await page.getByRole('link', { name: 'Squeakeasy home' }).click();
   await expect(page.getByRole('link', { name: /^Upgrade timers.*step 6 of 6, you are here/ })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('upgrades (P4): the seven v2 tracks, and Trap kinds unlocks the axe in the rig kit', async ({ page }) => {
+  const problems = collectConsole(page);
+  await open(page, '/upgrades');
+  // PIVOT §2.7: `trap` and `hp` are gone; kinds, crew, budget and nose are new.
+  await expect(page.locator('[data-track]')).toHaveCount(7);
+  await expect(page.locator('[data-track="trap"], [data-track="hp"]')).toHaveCount(0);
+  const effects: Record<string, string> = {
+    cap: '2,000 → 3,000 gold in the pantry',
+    prod: '120 → 160 gold per hour',
+    slot: '3 → 4 rotating layouts',
+    kinds: 'unlocks swinging axe',
+    crew: 'unlocks iron mice',
+    budget: '12 → 13 rig points',
+    nose: '3 → 4 whiskers',
+  };
+  for (const [track, effect] of Object.entries(effects)) await expect(page.locator(`[data-track="${track}"]`)).toContainText(effect);
+
+  // Before the upgrade the rig kit keeps the axe locked.
+  await page.goto('/burrow');
+  await page.waitForFunction(() => window.__squeakeasyBurrow?.ready === true, null, { timeout: 60_000 });
+  const axe = page.getByTestId('piece-palette').getByRole('button', { name: /^Swinging axe/ });
+  await expect(axe).toHaveAttribute('aria-disabled', 'true');
+
+  await open(page, '/upgrades');
+  const kinds = page.locator('[data-track="kinds"]');
+  await expect(kinds).toContainText('300 gold');
+  await expect(kinds).toContainText('1h 30m');
+  await kinds.getByRole('button', { name: 'Upgrade' }).click();
+  await expect(page.getByTestId('builder')).toContainText('Building: Trap kinds → level 2');
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: '+1h' }).click();
+  await expect(page.getByTestId('builder')).toContainText('Your builder is free');
+  await expect(kinds).toContainText('Level 2 of 4');
+  await expect(kinds).toContainText('unlocks frost vent');
+
+  // The burrow editor reads the new unlocks: the axe can be picked, the frost vent is still locked.
+  await page.goto('/burrow');
+  await page.waitForFunction(() => window.__squeakeasyBurrow?.ready === true, null, { timeout: 60_000 });
+  await expect(axe).not.toHaveAttribute('aria-disabled');
+  await axe.click();
+  await expect(axe).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('piece-palette').getByRole('button', { name: /^Frost vent/ })).toHaveAttribute('aria-disabled', 'true');
   expect(problems).toEqual([]);
 });
 

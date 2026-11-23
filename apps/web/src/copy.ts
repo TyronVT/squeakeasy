@@ -52,7 +52,7 @@ export const SAFE_LEDE =
 
 /** What happens inside one raid, for the heading's [i]. */
 export const SAFE_RAID_STEPS: readonly string[] = [
-  'Your 7 lane picks are encrypted on your device into one euint16 with an input proof.',
+  'Your 7 lane picks and your crew are encrypted on your device into one euint32 with an input proof.',
   'raid() checks energy, shutters, cooldown and trophy band in plaintext.',
   'The contract fights the encrypted route against the next encrypted layout: 6 forks and the back door, at the same cost whatever happens.',
   'Loot moves between the encrypted pantries and vaults.',

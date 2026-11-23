@@ -28,6 +28,8 @@ export interface ReplayInput {
   defenderName: string;
   /** Cosmetic v1 trap art per fork, length 6. Optional: v2 art comes from events and the layout. */
   trapTypes?: ReplayTrapType[];
+  /** Defender perspective: their own trophy change, as the client reported it (`DefenseReport.trophyDelta`). */
+  defenderTrophyDelta?: number;
 }
 
 export type BeatKind =

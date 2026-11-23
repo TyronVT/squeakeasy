@@ -42,5 +42,6 @@ export function defenderReplayInput(report: DefenseReport, owner: { id: string; 
     attackerName: report.attacker,
     defenderName: owner.name,
     trapTypes: trapTypesFor(owner.id),
+    defenderTrophyDelta: report.trophyDelta,
   };
 }

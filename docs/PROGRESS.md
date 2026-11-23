@@ -2,7 +2,7 @@
 
 ## Status at a glance (2026-11-23)
 
-**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. The "Crews & Kinds" pivot (`docs/PIVOT.md`) has started: P1 (rules v2 + simulation) is done and stopped at its go / no-go gate, waiting on your decision ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)). P2 (contract v2) is done on the local FHEVM stack, beside v1 ([below](#p2-contract-v2--done-2026-11-23)). P3 (asset packs) is done; nothing uses the packs yet ([below](#p3-asset-packs--done-2026-11-23)). Next: that decision, and P0, the baseline on Sepolia (needs your funded wallets).**
+**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. The "Crews & Kinds" pivot (`docs/PIVOT.md`) has started: P1 (rules v2 + simulation) is done and stopped at its go / no-go gate, waiting on your decision ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)). P2 (contract v2) is done on the local FHEVM stack, beside v1 ([below](#p2-contract-v2--done-2026-11-23)). P3 (asset packs) is done ([below](#p3-asset-packs--done-2026-11-23)). P4 (screens on the mock client) is done in mock mode and waiting on a local Playwright run ([below](#p4-screens-on-the-mock-client--done-2026-11-23)). Next: that decision, and P0, the baseline on Sepolia (needs your funded wallets).**
 
 | # | Milestone | Status |
 |---|---|---|
@@ -20,7 +20,8 @@
 | P1 | Pivot: rules v2 + simulation | ✅ done, **stopped at the go / no-go gate**. With the rule changes (round 4): G1–G4 pass; G5 (+28.7%) and G6 (36.1%) fail narrowly |
 | P2 | Pivot: contract v2 | ✅ done on the local FHEVM stack (`SqueakeasyGameV2` beside v1); cost gate passes with at least 38% HCU headroom ([below](#p2-contract-v2--done-2026-11-23)) |
 | P3 | Pivot: asset packs A–F | ✅ done, every item in `/dev/gallery`; the art review found nothing to fix ([below](#p3-asset-packs--done-2026-11-23)) |
-| P4–P7 | Pivot: screens, sniff + revenge, upgrades, Sepolia v2 | not started |
+| P4 | Pivot: screens on the mock client | ✅ done in mock mode (rig → raid → replay on rules v2); **Playwright not yet run on a real machine** ([below](#p4-screens-on-the-mock-client--done-2026-11-23)) |
+| P5–P7 | Pivot: sniff + revenge, upgrades, Sepolia v2 | not started |
 | — | Feature freeze, Dec 10 | |
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
@@ -72,6 +73,77 @@ Everything is ready: see `docs/CHAIN.md`.
 ### 4. Dec 11–13: demo + README
 - A README titled "Squeakeasy" with the tagline, the architecture and privacy model, credits (fonts, the CC0 SFX made by our own generator) and a "no AI-generated art" note.
 - A demo video: open on the seal animation (`/dev/seal`, or Encrypt & seal on `/burrow`), then a real raid and replay, then a raided-while-asleep report.
+
+---
+
+## P4 Screens on the mock client — done (2026-11-23)
+
+PIVOT §6 P4: the v2 burrow editor, target cards with the public manifest, the crew picker, and replays with the three new beats (counter, weak hit, guard fight), all on `MockGameClient` running rules v2. Built as a foundation step (client, mock and shared contracts) and then three pieces with separate file ownership (burrow editor, raid manifest + crew picker, replay beats), followed by integration and a review. Nothing is committed yet beyond the wip commits.
+
+### Done
+- **GameClient v2** (`client/GameClient.ts`):
+  - `sealLayout(slot, layout, manifest)` and `raid(targetId, route, crew, onProgress)`, plus `PLAIN_CREW`.
+  - `PlayerState` gains `rigBudget`, `unlockedKinds` and `crewElements`, with the v2 upgrade keys (`cap`, `prod`, `slot`, `kinds`, `crew`, `budget`, `nose`).
+  - A deck slot is `{layout, manifest, saved}`. `TargetSummary.manifest` replaces `trapLevel` and `trapDamage`. `IntelDot`, `RaidResult` and `DefenseReport` carry the event kind, the crew and the v2 outcome.
+- **MockGameClient on rules v2** (`DEFAULT_RULES`):
+  - Every layout comes with a manifest that is valid for its owner. Auto-fill and rival re-rigs use `client/layouts.ts` (random, stacker, spreader and guards styles).
+  - Rivals: nyx.eth (stacker, kinds level 2), tala.base (level 0), 0xmarites (guards, kinds 3, budget 2). Camps get 6, 8 and 10 rig points.
+  - Sealing runs `manifestProblem`; a layout that doesn't match its manifest is accepted but defends nothing, as on the contract. Raids check `crewAllowed`. Intel comes from v2 `revealedCells`.
+  - Storage moved to `squeakeasy.mock.v2`. A v1 save is dropped.
+- **FhevmGameClient** still talks to contract v1. Reads are mapped onto v2 shapes; the v2-only choices (pieces other than spikes, a crew with an element, the `kinds`, `crew`, `budget` and `nose` upgrades) fail with `CHAIN_V2_PENDING`. Chain mode moves to v2 in P5.
+- **/burrow editor** (`ui/burrow/editor`):
+  - A rig kit: piece palette (paper tags with costs, locked tags say why), a "Clear fork" tag, and budget pips with a preview of what the picked piece would add.
+  - A manifest slip showing what rivals will read, the points spent and why a seal is refused.
+  - Edits come from `placeAt`: locked pieces and over-budget edits are refused with a toast. Guards that wrap from lane 4 to lane 1 are listed.
+  - The packed-bits panel shows the v2 32-bit register.
+- **/raid** (`ui/raid`):
+  - Target cards show the manifest (piece tags and counts) and its rig points. The dossier gives the v2 damage numbers and crew HP.
+  - A crew step between the target and the route: three pinned cards in lead order, an element tray for the picked mouse (locked elements stay focusable and say why), and the target's case file with the matchups its pieces touch. The case file restates `BEATS` and `PIECES` only and never predicts a fork.
+  - The route and crew go into one euint32 (`packRoute(route, crew)`); the stepper and the home explainer say so.
+- **Replay v2** (`replay/looks.ts`, `plan.ts`, `compile.ts`, `scene/replayStage.ts`):
+  - Each reached fork gets a look (clear, counter, hit, weak hit, guard fight), with the lead mouse rotating (mouse i leads forks i and i + 3).
+  - Counter: the lead's gear move, the piece's countered state, an element burst and its sound. Weak hit: a bigger shake, stars and a burst. Guard fight: alert, squeak and strike.
+  - Gold per fork comes from the rules helper `lootAt`. Narration and the result card's matchup line read the plan's looks.
+  - The defense report shows the attacker's crew (a handle in observer view) and the defending layout's manifest.
+- **Upgrades** use the seven v2 tracks. The tutorial sandbox runs on v2 with spikes and a plain crew (its rework is P6).
+- **Gallery:** the editor pieces, crew picker and replay scenarios (six new ids, including a counter and a guard hit) are in `/dev/gallery` and `/dev/replay`.
+
+### Review (2026-11-23)
+Read the P4 code in `apps/web` against CLAUDE.md, SPEC §11 and PIVOT §2–§3. Playwright and screenshots were not run (you run the specs locally).
+- **Outcomes come only from GameClient.** Screens and the scene render what the client returns. The editor, crew step and target cards call rules helpers (`manifestOf`, `budgetOf`, `manifestProblem`, `BEATS`) to check edits and word the public tables; none of them resolves a raid. Fixed one leftover: the result card worked out the defender's trophy change from the stars (v1 `defenderTrophyDelta`). It now shows `DefenseReport.trophyDelta`, carried through a new optional `ReplayInput.defenderTrophyDelta` (`replay/inputs.ts`). Dev scenarios with no report still fall back to the rules' table.
+- **Privacy rule holds.**
+  - The raider's replay input never carries a layout (new test `replay/inputs.test.ts`).
+  - The raider's stage builds art only in walked cells of reached forks. It draws only what (route, crew, outcome) imply: the hazard the lead beats on a counter, the element that beats the lead on a weak hit, a guard of the lead's element or a shadowed guard on a guard hit.
+  - Nothing is drawn past the fork where the crew fell. `revealedCells` and `eventAt` return nothing for unreached forks.
+  - The existing tests stay green: "NO-REVEAL RULE" and "RAIDER PRIVACY: different layouts with the same outcome build and play the same raider replay".
+  - Intel dots come from `revealedCells`.
+- **Accessibility (by reading the code):**
+  - Every new control is a real button with a name. Toggles use `aria-pressed`. Locked tags, elements and crew cards are `aria-disabled`, stay focusable and carry a "Not yet" note.
+  - The crew summary is `aria-live`. Manifest rows are labelled lists, and the decorative stats have screen-reader text.
+  - Targets meet 44 px: piece tags 44, element tickets 56, crew cards 168.
+  - CSS animations are covered by the global reduced-motion rule, and the replay beats take `reducedMotion`.
+  - The board editor goes through the existing `CellGrid` (Enter picks a cell).
+- **Voice and art:** no player-facing "tokens", "money" or "coins". The new pieces are tags, tickets, pinned cards and a felt tray, with no skewed plates or hatch fills. The raid room's repeating gradients are horizontal paper lines and pleats.
+- **Mock mode:** `getClient()` defaults to `MockGameClient` unless `NEXT_PUBLIC_CHAIN_MODE=fhevm`. No wallet is needed.
+
+### Tests
+- **`pnpm check`** passes: 89 rules tests, 765 web tests (1 skipped) and 28 contract tests.
+- **`pnpm build`** passes, and so does the bundle check: no route loads pixi, gsap, howler, viem or the SDK up front.
+- **Playwright was not run for this review.** An earlier run in the 4-core cloud container failed 21 of 52 tests, all on timeouts and stage-timing races with software WebGL. With 1 worker, `m5-burrow` and `m5-smoke` (the whole rig → raid → replay loop) passed. Specs to run locally:
+  - Default config: m5-smoke, p4-burrow, p4-raid, m5-burrow, m5-raid, m5-shell, m6-portrait, m7-a11y, m7-keyboard, m7-perf, theme, onboarding, m6-hud, m0.
+  - `-c playwright.gallery.config.ts`: p4-replay, replay, seal, gallery, m8-gate.
+  - `-c playwright.chain.config.ts`: m8-chain. It needs local FHEVM and still runs against contract v1.
+  - After a run, `git checkout -- docs/shots` restores the old screenshots.
+
+### Open questions
+1. **Playwright on a real machine.** Should the specs that open the stepper's [i] note (m5-raid, m7-a11y) switch the mock to 'sepolia' latency, so stages don't race the 600 ms stepper?
+2. **Low-HP pause.** SPEC §9.2 sets it at +0.4 s. With v2's 50-damage hits, a full run could reach 31.3 s, so `BEAT.lowHpPause` is now 0.3 s. Should SPEC §9.2 be amended to match?
+3. **Target cards show the manifest of the slot that defends the next raid** (the contract's public `next` pointer). Is that the intended public information, or should every slot's manifest be listed?
+4. **The smoke walk always plays a weak hit, never a counter.** Camps carry only spikes, ember grates and (camp C) axes, and a level-0 crew can only be plain or ember, so nothing a camp holds can be countered. It depends on the seeded world (seed `0x5eed`). To show a counter, it would have to raid a rival or give camps frost vents.
+5. **A countered fork always opens as a hazard** of the element the lead beats, even when the piece was a guard of that element. Counters don't say which it was, so this reveals nothing extra, but the drawing may not match the real piece. Keep it, or draw a neutral piece for counters?
+6. **Design calls the pieces left open:** the green countered intel dot; keeping the crew between raids (refitted to the unlocks) instead of resetting it to plain; guard placement and size in the replay; the phone rig kit not being sticky; how tight the 32-bit register is in the rail.
+7. **Chain mode stays on contract v1 until P5.** The m8-chain e2e and the integration test still expect a plain v1 loop. The tutorial still buys the removed 'trap' upgrade, and its counter-raid takes no gold; both are left for P6.
+8. **Shared kit hatches (from before P4).** `ui/kit/button.module.css` and `tile.module.css` still draw -45° stripes on loading and disabled buttons and tiles, which reads against CLAUDE.md's "no hatch fills". P4 didn't touch the kit. Should they be replaced (for example with a paper or felt texture) before the freeze?
 
 ---
 
