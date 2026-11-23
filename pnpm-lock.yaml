@@ -165,6 +165,9 @@ settings:
 overrides:
   '@fhevm/sdk': 0.13.9
 
+patchedDependencies:
+  '@zama-fhe/sdk@3.8.0': fdccc397f6723b7289c3a49ee34843aa65cbd57ff5c0d75878de6bac4e3bb242
+
 importers:
 
   .: {}
@@ -179,7 +182,7 @@ importers:
         version: link:../../packages/rules
       '@zama-fhe/sdk':
         specifier: 3.8.0
-        version: 3.8.0(ethers@6.17.0)(typescript@5.9.3)(viem@2.58.4(typescript@5.9.3)(zod@4.6.7))
+        version: 3.8.0(patch_hash=fdccc397f6723b7289c3a49ee34843aa65cbd57ff5c0d75878de6bac4e3bb242)(ethers@6.17.0)(typescript@5.9.3)(viem@2.58.4(typescript@5.9.3)(zod@4.6.7))
       gsap:
         specifier: ^3.15.1
         version: 3.15.1
@@ -4068,7 +4071,7 @@ snapshots:
 
   '@xmldom/xmldom@0.8.15': {}
 
-  '@zama-fhe/sdk@3.8.0(ethers@6.17.0)(typescript@5.9.3)(viem@2.58.4(typescript@5.9.3)(zod@4.6.7))':
+  '@zama-fhe/sdk@3.8.0(patch_hash=fdccc397f6723b7289c3a49ee34843aa65cbd57ff5c0d75878de6bac4e3bb242)(ethers@6.17.0)(typescript@5.9.3)(viem@2.58.4(typescript@5.9.3)(zod@4.6.7))':
     dependencies:
       '@fhevm/sdk': 0.13.9(ethers@6.17.0)(typescript@5.9.3)(viem@2.58.4(typescript@5.9.3)(zod@4.6.7))
       zod: 4.6.7

@@ -8,3 +8,5 @@ minimumReleaseAgeExclude:
 overrides:
   # One @fhevm/sdk for the web SDK and the Hardhat plugin, so local cleartext proofs verify (M8).
   '@fhevm/sdk': 0.13.9
+patchedDependencies:
+  '@zama-fhe/sdk@3.8.0': patches/@zama-fhe__sdk@3.8.0.patch
