@@ -1,6 +1,6 @@
 # Squeakeasy — Pivot plan: "Crews & Kinds"
 
-> Written 2026-11-23. Status: **proposal, not started.** Extends `SPEC.md`; where the two disagree, this file wins once P1's gate passes. Until then `SPEC.md` stands.
+> Written 2026-11-23. Status: **go, decided 2026-11-23 on the P1 simulation's round-4 rules** (`docs/balance/report.md`; changes in §2.9). Extends `SPEC.md`; where the two disagree, this file wins.
 >
 > Submission Dec 14 (AoE). Feature freeze stays Dec 10. That leaves 17 days.
 
@@ -82,6 +82,16 @@ A raid by a rival gives the defender one **revenge token** against that rival, v
 ### 2.8 Stretch (only if P6 ends early)
 Per-fork orders: Sneak / Charge (double loot or double damage) / Guard (half damage, no loot). Encoding has room for them. No drum or chant presentation.
 
+### 2.9 Changes decided at the P1 gate (round 4)
+These override §2.1–2.7 where they differ. Values are in `packages/rules/src/v2/constants.ts`.
+
+- **Numbers:** hazard damage 50, guard damage 35, rig budget 12 (HP 100, weak ×2, costs 1/2/3 unchanged).
+- **A hit costs gold:** a fork pays its pantry slice only if the crew passes it clean or counters it (`hitDropsSlice`). A hit costs that fork's slice even if the crew survives.
+- **Sniff families:** the element question (family A) is dropped; it was worth about 1%. It is replaced by the **scout**: "send a scout down lane *L* through F1–F3 (or F4–F6): which forks block it?" The answer is a 3-bit mask; any piece blocks, guards on either of their lanes. The vault question (family B) stays.
+- **Whiskers:** a scout costs 1, the vault question costs **2**. With 2 sniffs' worth per seal, a raider asks the vault question or two scouts.
+- **Privacy rule (§3.2):** a sniff answer is a deliberate, paid reveal to the asker only. The rule becomes: nothing decryptable by the raider reveals a lane the route did not walk, or any fork after the crew fell, **except what the raider's own sniff answers say**.
+- **Open after P1:** G5 (repeat-raid snowball, +28.7%) and G6 (vault rate after sniffing, 36.1%) fail narrowly. They are to be fixed and re-checked by P6's balance re-run.
+
 ## 3. What changes
 
 ### 3.1 Encoding
@@ -95,7 +105,7 @@ Kind bits: low two = element (0 plain, 1 ember, 2 iron, 3 frost), high bit = gua
 ### 3.2 Outcome and the privacy rule
 `hpAfter[]` alone cannot tell a countered hazard from a clean lane, and the replay needs to show the freeze. Add `forkEvent` (packed, 2 bits per fork: 0 clear, 1 hit, 2 weak hit, 3 countered), zeroed for every fork after the crew falls, readable by raider and defender.
 
-The rule from SPEC §4 still holds and gets a property test: **nothing decryptable by the raider reveals a lane the route did not walk, or any fork after the crew fell.** A guard hit reveals only that a guard covers the walked lane, not which of its two lanes it stands on.
+The rule from SPEC §4 still holds and gets a property test: **nothing decryptable by the raider reveals a lane the route did not walk, or any fork after the crew fell** (except the raider's own sniff answers, §2.9). A guard hit reveals only that a guard covers the walked lane, not which of its two lanes it stands on.
 
 ### 3.3 By area
 
