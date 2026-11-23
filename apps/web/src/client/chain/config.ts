@@ -23,6 +23,17 @@ export const CLEARTEXT_GATEWAY = {
   verifyingContractAddressDecryption: '0xEaaA2FC6BC259dF015Aa7Dc8e59e0B67df622721',
 } as const;
 
+/**
+ * Sepolia contracts the SDK checks the FHE public key and CRS against before encrypting (from
+ * @fhevm/sdk 0.13.9's own sepolia definition). @zama-fhe/sdk 3.8.0's preset omits them, and
+ * @fhevm/sdk 0.13.9 refuses to encrypt without KMSGeneration, so patches/@zama-fhe__sdk@3.8.0.patch
+ * passes these fields through. Drop both when @zama-fhe/sdk ships them in its preset.
+ */
+export const SEPOLIA_KEY_CONTRACTS = {
+  kmsGenerationContractAddress: '0x77389113d7000EcBCfc2bDed57202f5f46109934',
+  protocolConfigContractAddress: '0x51f9AFBc89Ea792e1a21a12AB802ab58D4dbee83',
+} as const;
+
 /** Hardhat's well-known dev accounts (public keys, local chain only; never fund them anywhere real). */
 export const DEV_ACCOUNTS = [
   '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d', // #1: the player
