@@ -2,7 +2,7 @@
 // The game loop (prototype `ringSVG` + `vLoop`), two ways:
 //  - LoopRing: 6 linked nodes around "while you're offline", the current phase highlighted, an
 //    ordered list on narrow screens. Lives in the "How it works" sheet.
-//  - LoopStepper: the same 6 steps as a compact chevron track on the home HUD (Missions panel).
+//  - LoopStepper: the same 6 steps as stops on a subway line on the home HUD (Missions panel).
 // Both name each link by its visible words first (WCAG 2.5.3), then a hidden "(step n of 6)".
 import Link from 'next/link';
 import { useId, type CSSProperties, type MouseEvent, type ReactElement } from 'react';
@@ -129,8 +129,8 @@ export function LoopRing({ phase }: { phase: LoopPhase | null }): ReactElement {
 }
 
 /**
- * Compact chevron track of the 6 loop steps (home Missions panel). The current step glows and
- * carries a bouncing marker; earlier steps read as passed.
+ * The 6 loop steps as stops on a straight subway line (home Missions panel). The current stop glows and
+ * carries a "you are here" pin; the track up to it reads as travelled.
  */
 export function LoopStepper({ phase, className }: { phase: LoopPhase | null; className?: string }): ReactElement {
   const id = useId();

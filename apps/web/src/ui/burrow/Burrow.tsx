@@ -625,7 +625,9 @@ export default function Burrow(): ReactElement {
             <span key={sealFx} className={styles.sealFx} aria-hidden>
               <span className={styles.sealBloom} />
               <span className={styles.sealStamp}>
-                <PadlockIcon size={34} /> Sealed
+                <span className={styles.sealInk}>
+                  <PadlockIcon size={34} /> Sealed
+                </span>
               </span>
             </span>
           ) : null}

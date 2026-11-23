@@ -16,9 +16,9 @@
   --grade-top: linear-gradient(180deg, rgba(14, 8, 5, 0.6) 0%, transparent 150px);
   --grade-edge: rgba(8, 4, 2, 0.55);
   --decor-line: rgba(255, 210, 122, 0.45);
-  --tag-fill: linear-gradient(100deg, rgba(14, 8, 5, 0.92), rgba(29, 18, 13, 0.8));
-  --mission-hatch: rgba(255, 210, 122, 0.06);
-  --mission-fill: linear-gradient(160deg, rgba(48, 32, 24, 0.94), rgba(22, 13, 9, 0.94));
+  /* Masking tape (tagline) and the Missions clipboard's hardboard. */
+  --tape: rgba(243, 227, 181, 0.96);
+  --board: linear-gradient(170deg, #8a5a3b 0%, #6e4329 55%, #5a3520 100%);
   --title-emboss: 0 3px 0 rgba(0, 0, 0, 0.45);
   --track: rgba(0, 0, 0, 0.45);
   --news-gold: var(--vault-gold);
@@ -43,9 +43,8 @@
   --grade-top: linear-gradient(180deg, rgba(251, 244, 230, 0.92) 0%, rgba(251, 244, 230, 0.78) 150px, transparent 220px);
   --grade-edge: rgba(125, 80, 56, 0.32);
   --decor-line: rgba(43, 26, 20, 0.55);
-  --tag-fill: linear-gradient(100deg, rgba(255, 250, 240, 0.97), rgba(251, 240, 216, 0.93));
-  --mission-hatch: rgba(43, 26, 20, 0.045);
-  --mission-fill: linear-gradient(160deg, rgba(255, 250, 240, 0.95), rgba(243, 226, 192, 0.95));
+  --tape: rgba(246, 232, 190, 0.97);
+  --board: linear-gradient(170deg, #b07a4f 0%, #946039 55%, #7d4e2e 100%);
   --title-emboss: var(--surface-emboss);
   --track: rgba(43, 26, 20, 0.14);
   --news-gold: var(--loot-text);
@@ -173,29 +172,37 @@
   6% { transform: rotate(calc((var(--l) - 4.5) * -0.6deg)) translateY(-8px); }
 }
 .tagline {
+  /* A strip of masking tape slapped under the wordmark: straight inked long edges, torn ends. */
+  --torn: polygon(0 0, 100% 0, calc(100% - 5px) 16%, 100% 33%, calc(100% - 4px) 50%, 100% 67%, calc(100% - 5px) 84%, 100% 100%, 0 100%, 5px 84%, 0 67%, 4px 50%, 0 33%, 5px 16%);
   position: relative;
   display: inline-block;
-  margin: 12px 0 0 6px;
-  padding: 6px 22px 7px 18px;
+  margin: 14px 0 0 6px;
+  padding: 7px 24px 8px;
   font: 600 clamp(0.95rem, 1.25vw, 1.15rem) / 1.25 var(--font-heading), system-ui, sans-serif;
-  color: var(--text);
+  color: var(--ui-ink);
   isolation: isolate;
+  rotate: -1.5deg;
   animation: tag-in var(--dur-4) var(--ease-out) backwards 750ms;
 }
-.tagline::before {
+/* Hard ink shadow under the tape (same torn outline, dropped 4 px). */
+.tagline::before,
+.tagline::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    linear-gradient(90deg, var(--glow) 0 6px, transparent 6px),
-    var(--tag-fill);
-  border: 2px solid rgba(var(--text-rgb), 0.2);
-  box-shadow: 0 0 0 2.5px var(--shadow-ink), 0 4px 0 2.5px var(--shadow-ink);
-  transform: skewX(-14deg);
-  border-radius: 3px;
+  clip-path: var(--torn);
 }
-@keyframes tag-in { from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-20px); } to { clip-path: inset(0 0 0 0); } }
+.tagline::before { background: var(--shadow-ink); translate: 0 4px; }
+.tagline::after {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 40%),
+    var(--tex-grain),
+    var(--tape);
+  border-block: 2.5px solid var(--shadow-ink);
+}
+/* The tape unrolls from the left. */
+@keyframes tag-in { from { opacity: 0; clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px -10px -10px 0); } }
 
 /* =================================== GREETING =================================== */
 .greet {
@@ -203,10 +210,12 @@
   align-items: flex-start;
   gap: 10px;
   margin: 0;
-  max-width: 400px;
+  max-width: 420px;
   animation: greet-in var(--dur-4) var(--ease-spring) backwards 650ms;
 }
 @keyframes greet-in { from { opacity: 0; transform: translateX(-30px) scale(0.92); } }
+.greet .bubble { transform-origin: 0 30px; animation: balloon-pop 520ms var(--ease-spring) backwards 780ms; }
+@keyframes balloon-pop { from { opacity: 0; transform: scale(0.4); } }
 .greetFace {
   flex: none;
   display: grid;
@@ -220,25 +229,31 @@
 }
 @keyframes chief-nod { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(-9deg) translateY(-2px); } 95% { transform: rotate(6deg); } }
 .bubble {
+  /* A round comic-book speech balloon with a tail curling back to the chief. */
   position: relative;
   display: grid;
   gap: 2px;
-  padding: 8px 14px 10px;
+  margin-left: 6px;
+  padding: 9px 18px 11px;
   color: var(--ui-ink);
-  background: var(--ui-paper);
-  border-radius: 4px 16px 16px 16px;
+  background: var(--tex-grain), var(--ui-paper);
+  border-radius: 22px;
   box-shadow: 0 0 0 3px var(--shadow-ink), 0 5px 0 3px var(--shadow-ink);
 }
+/* Tail: a paper square turned 45deg with only its two outer edges inked, so it merges into the
+   balloon and reads as one outlined shape. */
 .bubble::before {
   content: '';
   position: absolute;
-  left: -13px;
-  top: 12px;
-  width: 14px;
-  height: 14px;
+  left: -11px;
+  top: 15px;
+  width: 20px;
+  height: 20px;
   background: var(--ui-paper);
-  clip-path: polygon(100% 0, 0 30%, 100% 100%);
-  filter: drop-shadow(-3px 0 0 var(--shadow-ink));
+  border-left: 3px solid var(--shadow-ink);
+  border-bottom: 3px solid var(--shadow-ink);
+  border-radius: 0 0 0 4px;
+  transform: rotate(45deg);
 }
 .bubbleWho {
   font: 400 0.78rem/1.1 var(--font-display), var(--font-heading), system-ui, sans-serif;
@@ -261,23 +276,54 @@
 }
 @keyframes news-in { from { opacity: 0; transform: translateY(24px); } }
 .newsTag {
+  /* A ticket stub: rounded rect, a dashed perforation after the "on air" dot, half-circle notches
+     punched at the perforation. The ink outline is drawn around the masked shape with drop-shadows
+     (box-shadow would ignore the notches). */
+  --perf: 26px;
   position: relative;
   z-index: 1;
+  isolation: isolate;
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-right: -10px;
-  padding: 0 20px 0 12px;
+  gap: 15px;
+  margin: 3px -6px 3px 3px;
+  padding: 0 14px 0 9px;
   color: var(--ui-ink);
-  background: var(--glow);
   font: 400 0.95rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+  rotate: -2deg;
+  filter:
+    drop-shadow(2.5px 0 0 var(--shadow-ink)) drop-shadow(-2.5px 0 0 var(--shadow-ink))
+    drop-shadow(0 2.5px 0 var(--shadow-ink)) drop-shadow(0 -2.5px 0 var(--shadow-ink))
+    drop-shadow(0 3px 0 var(--shadow-ink));
+}
+.newsTag::before,
+.newsTag::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+.newsTag::before {
+  inset: 0;
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent 45%),
+    var(--tex-grain),
+    var(--glow);
+  -webkit-mask:
+    radial-gradient(circle 6px at var(--perf) 0, transparent 5.5px, #000 6px) top / 100% 51% no-repeat,
+    radial-gradient(circle 6px at var(--perf) 100%, transparent 5.5px, #000 6px) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle 6px at var(--perf) 0, transparent 5.5px, #000 6px) top / 100% 51% no-repeat,
+    radial-gradient(circle 6px at var(--perf) 100%, transparent 5.5px, #000 6px) bottom / 100% 51% no-repeat;
+}
+/* Perforation. */
+.newsTag::after {
+  top: 8px;
+  bottom: 8px;
+  left: calc(var(--perf) - 1px);
+  border-left: 2px dashed rgba(43, 26, 20, 0.55);
 }
 .newsDot {
+  flex: none;
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -360,7 +406,7 @@
   z-index: 4;
   overflow: hidden;
   pointer-events: none;
-  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
   transition: opacity var(--dur-1);
 }
 .glint::before {
@@ -388,37 +434,81 @@
 
 /* =================================== MISSIONS =================================== */
 .missions {
-  --focus-ring: var(--text);
+  /* A clipboard: hardboard backing, a ruled paper sheet, a steel clip on the top edge. Paper in both
+     themes, so the theme text tokens flip to ink inside it (the loop stepper reads them too). */
+  --text: var(--ui-ink);
+  --text-rgb: 43, 26, 20;
+  --text-soft: var(--ink-soft);
+  --focus-ring: var(--ui-ink);
+  --title-emboss: 0 2px 0 rgba(255, 255, 255, 0.9);
+  --track: rgba(43, 26, 20, 0.12);
+  --next-fill: var(--glow);
+  --next-ink: var(--ui-ink);
+  --next-line: var(--ui-ink);
+  --board-pad: 9px;
   position: relative;
   isolation: isolate;
   display: grid;
   gap: 8px;
-  padding: 10px 14px 12px;
+  margin-top: 10px;
+  padding: calc(var(--board-pad) + 14px) calc(var(--board-pad) + 12px) calc(var(--board-pad) + 10px);
+  color: var(--ui-ink);
   container-type: inline-size;
   translate: calc(3 * -18px) 0;
   animation: home-panel-in 640ms var(--ease-out) backwards 460ms;
 }
+/* Hardboard. */
+.missions::before,
+.missions::after { content: ''; position: absolute; pointer-events: none; }
 .missions::before {
-  content: '';
-  position: absolute;
   inset: 0;
+  z-index: -2;
+  background: var(--tex-grain), var(--board);
+  border: 3px solid var(--shadow-ink);
+  border-radius: 12px;
+  box-shadow: inset 0 2px 0 rgba(255, 220, 170, 0.28), 0 6px 0 var(--shadow-ink), 0 18px 40px rgba(var(--shadow-rgb), 0.45);
+}
+/* The sheet. */
+.missions::after {
+  inset: var(--board-pad);
   z-index: -1;
   background:
-    repeating-linear-gradient(-45deg, var(--mission-hatch) 0 3px, transparent 3px 11px),
-    var(--mission-fill);
-  border: 2px solid rgba(var(--text-rgb), 0.2);
-  box-shadow: 0 0 0 3px var(--shadow-ink), 0 6px 0 3px var(--shadow-ink), 0 18px 40px rgba(var(--shadow-rgb), 0.45);
-  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    var(--tex-ruled),
+    var(--tex-grain),
+    var(--card);
+  border: 2px solid rgba(43, 26, 20, 0.55);
+  border-radius: 3px;
+  box-shadow: 0 2px 0 rgba(43, 26, 20, 0.35);
 }
-/* Accent tab on the top edge. */
+/* The steel clip: a wire loop over a pressed plate, riding the top edge. */
 .missionsNotch {
   position: absolute;
-  top: -4px;
-  left: 26px;
-  width: 92px;
-  height: 7px;
-  background: var(--glow);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%);
+  z-index: 1;
+  top: -9px;
+  left: 50%;
+  width: 104px;
+  height: 22px;
+  margin-left: -52px;
+  border: 3px solid var(--shadow-ink);
+  border-radius: 7px 7px 11px 11px;
+  background:
+    radial-gradient(circle at 50% 46%, var(--shadow-ink) 0 3px, transparent 3.5px),
+    linear-gradient(180deg, #f2efe9 0%, #c9c3ba 45%, #9c958b 100%);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 3px 0 var(--shadow-ink);
+}
+.missionsNotch::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 1px);
+  width: 46px;
+  height: 14px;
+  margin-left: -23px;
+  border: 3px solid var(--shadow-ink);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: transparent;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55);
 }
 @keyframes home-panel-in {
   0% { opacity: 0; transform: perspective(900px) translateX(120px) rotateY(-24deg); }
@@ -440,8 +530,8 @@
   height: 10px;
   overflow: hidden;
   background: var(--track);
-  border: 2px solid rgba(var(--text-rgb), 0.25);
-  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  border: 2px solid rgba(43, 26, 20, 0.6);
+  border-radius: 999px;
 }
 .missionsBar > span {
   display: block;
@@ -483,7 +573,7 @@
 }
 .ckText { min-width: 0; }
 .check li[data-next] .ck { border-style: solid; border-color: var(--next-line); background: var(--next-fill); color: var(--next-ink); animation: next-pulse 1.6s ease-in-out infinite; }
-@keyframes next-pulse { 50% { box-shadow: 0 0 0 4px rgba(255, 210, 122, 0.25); } }
+@keyframes next-pulse { 50% { box-shadow: 0 0 0 4px rgba(255, 210, 122, 0.55); } }
 .check li[data-done] { color: var(--text-soft); }
 .check li[data-done] .ckText { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: rgba(var(--text-rgb), 0.45); }
 .check li[data-done] .ck {
@@ -595,7 +685,9 @@
   .buildBar { display: none; }
   .word { font-size: 2.4rem; -webkit-text-stroke-width: 6px; }
   .tagline { display: none; }
-  .missions { padding: 6px 10px; gap: 0; }
+  .missions { --board-pad: 6px; padding: calc(var(--board-pad) + 8px) calc(var(--board-pad) + 10px) calc(var(--board-pad) + 6px); gap: 0; margin-top: 8px; }
+  .missionsNotch { width: 72px; height: 16px; margin-left: -36px; top: -7px; }
+  .missionsNotch::before { width: 32px; height: 10px; margin-left: -16px; }
   .missionsTitle { font-size: 1.1rem; }
   .check,
   .missions .stepper { display: none; }
@@ -626,9 +718,9 @@
   .greet { display: none; }
   .brand { justify-self: center; text-align: center; align-self: start; }
   .word { font-size: clamp(2.3rem, 12vw, 3.2rem); -webkit-text-stroke-width: 7px; filter: drop-shadow(0 5px 0 var(--shadow-ink)); }
-  .tagline { margin: 8px 0 0; padding: 4px 14px 5px; font-size: 0.86rem; }
+  .tagline { margin: 8px 0 0; padding: 4px 18px 5px; font-size: 0.86rem; }
   .newsArea { max-width: none; }
-  .newsTag { font-size: 0.75rem; padding: 0 16px 0 8px; gap: 6px; }
+  .newsTag { --perf: 23px; font-size: 0.75rem; padding: 0 12px 0 8px; gap: 12px; }
   .rail { display: none; }
   .cornerTL,
   .cornerBR { display: none; }
@@ -639,8 +731,9 @@
   }
 
   .cluster { grid-area: cluster; transform: none; gap: 8px; justify-content: flex-start; }
-  .missions { order: -1; translate: none; padding: 6px 10px 8px; gap: 4px; }
-  .missionsNotch { display: none; }
+  .missions { --board-pad: 6px; order: -1; translate: none; margin-top: 8px; padding: calc(var(--board-pad) + 9px) calc(var(--board-pad) + 8px) calc(var(--board-pad) + 6px); gap: 4px; }
+  .missionsNotch { width: 72px; height: 16px; margin-left: -36px; top: -7px; }
+  .missionsNotch::before { width: 32px; height: 10px; margin-left: -16px; }
   .slot { translate: none; }
   .tiles {
     flex: none;

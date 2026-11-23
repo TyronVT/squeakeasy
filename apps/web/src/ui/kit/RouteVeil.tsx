@@ -1,8 +1,8 @@
 'use client';
 // Route transitions (docs/ui-revision.md "RouteVeil"): a same-origin link click (or `navigate()`)
-// shows a top progress bar at once; if the route takes longer than 150 ms, two diagonal shutters
+// shows a top progress bar at once; if the route takes longer than 150 ms, two plank doors
 // slam shut with the digging mouse in the middle; when the new pathname renders they open again.
-// A fast route (no shutters) still gets a diagonal sweep across the new screen on arrival.
+// A fast route (no shutters) still gets a lantern-edged sweep across the new screen on arrival.
 // Purely visual: nothing here takes focus or catches the pointer. Announces "Loading <page>".
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
@@ -150,7 +150,7 @@ export function RouteVeil(): ReactElement {
       <div className={styles.bar} aria-hidden>
         <i key={seq} />
       </div>
-      {/* Fast routes never reach the shutters: a diagonal ink band with a lantern edge wipes the new screen in. */}
+      {/* Fast routes never reach the shutters: a straight ink band with a lantern edge wipes the new screen in. */}
       <div className={styles.sweep} aria-hidden>
         <i key={seq} />
       </div>

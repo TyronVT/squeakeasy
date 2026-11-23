@@ -9,7 +9,7 @@ export interface HudPanelProps extends Omit<HTMLAttributes<HTMLElement>, 'title'
   kicker?: ReactNode;
   /** `glass` = dark HUD glass, paper text (default); `paper` = paper card, ink text. */
   tone?: 'glass' | 'paper';
-  /** Colour of the top rule and corner notch. `cipher` only for encryption panels (SPEC §7.2). */
+  /** Colour of the folder tab (and the tape's tint). `cipher` only for encryption panels (SPEC §7.2). */
   accent?: 'play' | 'ops' | 'glow' | 'cipher';
   /** Element to render (default `section`). */
   as?: ElementType;
@@ -23,8 +23,8 @@ export interface HudPanelProps extends Omit<HTMLAttributes<HTMLElement>, 'title'
 }
 
 /**
- * Slanted, cut-corner HUD panel. With `title`, the panel is labelled by its heading. Entrance:
- * slides + unclips in, staggered by `enter` (×70 ms).
+ * Index-card / dossier panel: folder tab on top, tape on the corner. With `title`, the panel is
+ * labelled by its heading. Entrance: the card drops onto the table, staggered by `enter` (×70 ms).
  */
 export function HudPanel({
   title,

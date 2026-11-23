@@ -27,9 +27,12 @@
   --b-vignette: rgba(11, 6, 4, 0.45);
   --b-edge-shade: rgba(11, 6, 4, 0.7);
   --b-note: linear-gradient(90deg, rgba(11, 6, 4, 0.72), rgba(11, 6, 4, 0.35));
-  --b-dock: linear-gradient(180deg, #1d120d, #0b0604);
+  --b-dock:
+    var(--tex-wood),
+    linear-gradient(180deg, #3a2519, #1d120d);
+  /* Ops drawer: halftone chrome. Seal dock: the plank shelf the seal tile stands on. */
   --b-sheet:
-    repeating-linear-gradient(-45deg, rgba(255, 210, 122, 0.035) 0 4px, transparent 4px 12px),
+    var(--tex-dots),
     linear-gradient(180deg, #3a2519, #1d120d 120px);
   --b-sheet-line: rgba(255, 210, 122, 0.25);
   --b-rail-fade: rgba(11, 6, 4, 0.8);
@@ -37,6 +40,9 @@
   --b-sweep: rgba(255, 236, 190, 0.22);
   --b-cut: #050302;
   --b-splash-dim: radial-gradient(circle at 50% 45%, rgba(11, 6, 4, 0.35), rgba(11, 6, 4, 0.82));
+  --b-cord: #c9a46a;
+  /* Worn rubber-stamp ink: fractal noise thresholded into speckled gaps (alpha = 3.3 - 4.2·R). */
+  --b-stamp-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4.2 0 0 0 3.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E") 0 0 / 140px 140px;
   position: relative;
   min-width: 0;
 }
@@ -53,10 +59,10 @@
   --b-edge-shade: rgba(110, 72, 44, 0.5);
   --b-note: linear-gradient(90deg, rgba(var(--bg-rgb), 0.95), rgba(var(--bg-rgb), 0.8));
   --b-dock:
-    repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.05) 0 4px, transparent 4px 12px),
+    var(--tex-wood),
     linear-gradient(180deg, #f6e6c6, #e7cb98);
   --b-sheet:
-    repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.045) 0 4px, transparent 4px 12px),
+    var(--tex-dots),
     linear-gradient(180deg, #fffaf0, #f6e6c6 120px);
   --b-sheet-line: rgba(255, 255, 255, 0.85);
   --b-rail-fade: rgba(var(--bg-rgb), 0.9);
@@ -68,7 +74,11 @@
 }
 
 /* ====================================================================== squad (slot tabs) */
+/* Folder tabs standing on one baseline rule (docs/ui-revision.md "Shapes and materials"): the
+   selected tab is taller, paper, and breaks the rule so it joins what lies below; the others stand
+   a step lower, a shade darker, behind the rule. */
 .squad {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -76,31 +86,49 @@
   pointer-events: none;
 }
 .squad > * { pointer-events: auto; }
+/* The baseline the tabs stand on: an ink rule with a lantern-lit lip under it. */
+.squad::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 3px;
+  background: var(--shadow-ink);
+  box-shadow: 0 2px 0 rgba(255, 210, 122, 0.28), 0 7px 12px -4px rgba(var(--shadow-rgb), 0.55);
+  pointer-events: none;
+}
 .slots {
   display: flex;
-  gap: 4px;
+  align-items: flex-end;
+  gap: 3px;
   min-width: 0;
   overflow-x: auto;
-  padding: 16px 10px 14px 8px;
+  /* No bottom padding: the scroller clips the tabs' feet, so a hovered tab rises from behind the rule. */
+  padding: 18px 10px 0 8px;
   scrollbar-width: none;
 }
 .slots::-webkit-scrollbar { display: none; }
 
 .slot {
-  --sk: -12deg;
-  --plate: var(--panel-glass);
-  --plate-line: var(--panel-line-strong);
+  /* Tabs behind the selected one: the chrome tile (opaque, so the soft text keeps 4.5:1 over soil). */
+  --plate: var(--surface-tile);
+  --plate-line: var(--panel-line);
+  --tab-h: 56px;
+  --focus-ring: var(--text);
   position: relative;
   isolation: isolate;
   display: flex;
   align-items: center;
   gap: 9px;
   flex: none;
-  min-height: 60px;
+  min-height: var(--tab-h);
   min-width: 0;
-  margin: 0 3px;
-  padding: 6px 20px 6px 12px;
+  margin: 0 0 3px;
+  padding: 8px 18px 6px 13px;
   border: 0;
+  border-radius: 10px 10px 0 0;
   background: none;
   color: var(--text);
   font: inherit;
@@ -109,43 +137,45 @@
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transform: skewX(var(--sk));
   transition: transform var(--dur-2) var(--ease-out);
   animation: slot-in var(--dur-4) var(--ease-spring) backwards;
   animation-delay: calc(var(--i, 0) * 70ms + 140ms);
 }
+/* Tabs pop up from behind the rule, one after another. */
 @keyframes slot-in {
-  from { opacity: 0; transform: skewX(var(--sk)) translateY(-24px); }
+  from { opacity: 0; transform: translateY(70%); }
 }
-/* The plate: glass, ink ring, hard drop shadow. */
+/* The tab: grain paper/glass, ink on three sides, open at the foot. Runs on past the tab's box so
+   the scroller's clip (not a drawn edge) is its bottom. */
 .slot::before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 0 0 -14px;
   z-index: -1;
+  border: 3px solid var(--shadow-ink);
+  border-bottom: 0;
+  border-radius: inherit;
   background:
+    var(--tex-grain),
     linear-gradient(180deg, var(--panel-sheen), transparent 60%),
     var(--plate);
-  border: 2px solid var(--plate-line);
-  box-shadow: 0 0 0 3px var(--shadow-ink), 0 6px 0 var(--shadow-ink);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 0 0 2px var(--plate-line), 3px 0 0 rgba(var(--shadow-rgb), 0.35);
   transition: border-color var(--dur-2), box-shadow var(--dur-2);
 }
-/* The selection bar under the plate (lantern light). */
+/* The label strip along the selected tab's top edge (lantern light). */
 .slot::after {
   content: '';
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: -13px;
-  height: 5px;
+  top: 3px;
+  left: 12px;
+  right: 12px;
+  height: 4px;
+  border-radius: 0 0 4px 4px;
   background: var(--glow);
-  box-shadow: 0 0 14px 2px rgba(255, 210, 122, 0.7);
+  box-shadow: 0 0 10px 1px rgba(255, 210, 122, 0.6);
   transform: scaleX(0);
   transition: transform var(--dur-3) var(--ease-spring);
 }
-.slot > * { transform: skewX(calc(var(--sk) * -1)); }
 .slotIndex {
   font: 400 2.1rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   color: var(--b-slot-index);
@@ -170,7 +200,7 @@
   white-space: nowrap;
 }
 .slotLock { display: inline-flex; }
-/* "Defends next": a tag clipped to the plate's top edge (keeps the plates narrow). */
+/* "Defends next": a tag clipped to the tab's top edge (keeps the tabs narrow). */
 .next {
   position: absolute;
   top: -14px;
@@ -193,37 +223,51 @@
 .next svg { flex: none; }
 .tick { flex: none; }
 
+/* Selected: raised, paper, in front of the rule (joined to the board below). */
 .slot[aria-pressed='true'] {
-  --plate: linear-gradient(160deg, #fffef9 0%, var(--ui-paper) 55%, #efe2c8 100%);
-  --plate-line: var(--outline);
+  --plate: linear-gradient(170deg, #fffef9 0%, var(--ui-paper) 55%, #efe2c8 100%);
+  --plate-line: transparent;
+  --tab-h: 66px;
+  --focus-ring: var(--ui-ink);
+  z-index: 2;
+  margin-bottom: 0;
+  padding-bottom: 9px;
   color: var(--ui-ink);
 }
+.slot[aria-pressed='true']::before {
+  background:
+    var(--tex-grain),
+    var(--plate);
+  box-shadow: 3px 0 0 rgba(var(--shadow-rgb), 0.35);
+}
 .slot[aria-pressed='true']::after { transform: scaleX(1); }
-.slot[aria-pressed='true'] .slotIndex { color: var(--ui-ink); transform: skewX(calc(var(--sk) * -1)) scale(1.08); }
+.slot[aria-pressed='true'] .slotIndex { color: var(--ui-ink); transform: scale(1.08); }
 .slot[aria-pressed='true'] small { color: var(--ink-soft); }
+/* Locked: hazard is the locked material (rule 2). */
 .slot[data-locked='true'] {
-  --plate: repeating-linear-gradient(-45deg, rgba(var(--text-rgb), 0.07) 0 6px, transparent 6px 12px), rgba(var(--bg-rgb), 0.62);
+  --plate: var(--tex-hazard), rgba(var(--bg-rgb), 0.8);
 }
-/* Light: a denser sand plate so the soft text stays >= 4.5:1 over the dark soil behind it. */
+/* Light: a denser sand tab so the soft text stays >= 4.5:1 over the dark soil behind it. */
 :root[data-theme='light'] .slot[data-locked='true'] {
-  --plate: repeating-linear-gradient(-45deg, rgba(var(--text-rgb), 0.07) 0 6px, transparent 6px 12px), rgba(var(--bg-rgb), 0.84);
+  --plate: var(--tex-hazard), rgba(var(--bg-rgb), 0.9);
 }
-.slot[data-locked='true']::before { border-style: dashed; }
+.slot[data-locked='true']::before { border-style: dashed; border-bottom: 0; }
 .slot:disabled { cursor: not-allowed; opacity: 0.5; }
+/* Inset ring: the scroller clips the tab's foot, so an outside ring would lose its bottom. */
 .slot:focus-visible {
-  outline: 3px solid var(--ui-paper);
-  outline-offset: 3px;
-  box-shadow: 0 0 0 7px var(--ui-ink);
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -8px;
 }
 @media (hover: hover) {
-  .slot:not(:disabled):hover { transform: skewX(var(--sk)) translateY(-4px); }
+  .slot:not(:disabled):not([aria-pressed='true']):hover { transform: translateY(-5px); }
   .slot:not(:disabled):hover::before {
     border-color: var(--glow);
-    box-shadow: 0 0 0 3px var(--shadow-ink), 0 10px 0 var(--shadow-ink), 0 0 22px rgba(255, 210, 122, 0.45);
+    border-bottom: 0;
   }
   .slot:not(:disabled):not([aria-pressed='true']):hover .slotIndex { color: var(--glow); }
 }
-.slot:not(:disabled):active { transform: skewX(var(--sk)) translateY(2px) scale(0.97); transition-duration: var(--dur-1); }
+.slot:not(:disabled):active { transform: translateY(2px); transition-duration: var(--dur-1); }
+.slot[aria-pressed='true']:not(:disabled):active .slotIndex { transform: scale(0.96); }
 
 /* ---- briefing toggletip ---- */
 .briefWrap { position: relative; flex: none; margin-left: auto; }
@@ -236,20 +280,38 @@
   margin: 0;
   padding: 12px 14px;
   --focus-ring: var(--text);
+  /* A pinned note: straight edges, a strip of tape on top, a slight tilt. */
   border: 2px solid var(--panel-line-strong);
-  border-radius: 3px 16px 3px 16px;
-  background: var(--panel-glass);
+  border-radius: 2px;
+  background: var(--tex-grain), var(--panel-glass);
   box-shadow: 0 0 0 3px var(--shadow-ink), 0 6px 0 var(--shadow-ink), 0 18px 36px rgba(var(--shadow-rgb), 0.45);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: var(--text);
   font-size: 0.93rem;
   line-height: 1.45;
-  animation: pop-in var(--dur-3) var(--ease-spring) backwards;
+  transform: rotate(-1.2deg);
+  animation: note-drop var(--dur-3) var(--ease-spring) backwards;
 }
+.brief::before {
+  content: '';
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  width: 78px;
+  height: 22px;
+  margin-left: -39px;
+  background: rgba(255, 236, 190, 0.62);
+  box-shadow: 0 1px 0 rgba(var(--shadow-rgb), 0.25);
+  /* Torn tape ends. */
+  clip-path: polygon(0 8%, 4% 0, 96% 6%, 100% 0, 97% 50%, 100% 100%, 95% 92%, 3% 100%, 0 94%, 4% 50%);
+  transform: rotate(2.5deg);
+}
+:root[data-theme='light'] .brief::before { background: rgba(255, 210, 122, 0.62); }
+:root[data-power='low'] .brief { backdrop-filter: none; -webkit-backdrop-filter: none; }
 .brief[hidden] { display: none; }
-@keyframes pop-in {
-  from { opacity: 0; transform: translateY(-8px) scale(0.94); }
+@keyframes note-drop {
+  from { opacity: 0; transform: translateY(-14px) rotate(-5deg); }
 }
 
 /* ====================================================================== tools */
@@ -364,33 +426,43 @@
   25% { opacity: 1; }
   100% { opacity: 0; transform: scale(1.25); }
 }
+/* The stamp's motion + shadow live on the outer span (a mask would clip them); the worn ink on the inner. */
 .sealStamp {
   position: relative;
   display: inline-flex;
+  filter: drop-shadow(0 8px 0 var(--shadow-ink)) drop-shadow(0 0 26px rgba(67, 214, 197, 0.75));
+  transform: rotate(-3deg);
+  animation:
+    stamp-slam 560ms var(--ease-spring) both,
+    stamp-out 380ms var(--ease-in) 1300ms forwards;
+}
+/* Rubber stamp: double border (the outer rim + an inner rule), grain-worn ink. */
+.sealInk {
+  display: inline-flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 26px 12px 20px;
+  padding: 14px 30px 16px 24px;
   border: 5px solid var(--cipher-deep);
-  border-radius: 6px 20px 6px 20px;
+  border-radius: 10px;
+  outline: 2px solid var(--cipher-deep);
+  outline-offset: -12px;
   background: var(--cipher-wash);
   color: var(--cipher-ink);
   font: 400 clamp(2.2rem, 5vw, 3.8rem) / 1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  box-shadow: 0 0 0 4px var(--shadow-ink), 0 9px 0 var(--shadow-ink), 0 0 50px rgba(67, 214, 197, 0.7);
-  transform: rotate(-7deg);
-  animation:
-    stamp-slam 560ms var(--ease-spring) both,
-    stamp-out 380ms var(--ease-in) 1300ms forwards;
+  box-shadow: inset 0 0 0 1px rgba(13, 74, 67, 0.25);
+  -webkit-mask: var(--b-stamp-mask);
+  mask: var(--b-stamp-mask);
 }
-.sealStamp svg { flex: none; }
+.sealInk svg { flex: none; }
 @keyframes stamp-slam {
-  0% { opacity: 0; transform: rotate(-16deg) scale(2.6); }
-  45% { opacity: 1; transform: rotate(-6deg) scale(0.9); }
-  70% { transform: rotate(-7deg) scale(1.05); }
-  100% { opacity: 1; transform: rotate(-7deg) scale(1); }
+  0% { opacity: 0; transform: rotate(-9deg) scale(2.6); }
+  45% { opacity: 1; transform: rotate(-2deg) scale(0.9); }
+  70% { transform: rotate(-3deg) scale(1.05); }
+  100% { opacity: 1; transform: rotate(-3deg) scale(1); }
 }
-@keyframes stamp-out { to { opacity: 0; transform: rotate(-7deg) scale(0.85) translateY(-14px); } }
+@keyframes stamp-out { to { opacity: 0; transform: rotate(-3deg) scale(0.85) translateY(-14px); } }
 
 /* ====================================================================== rerig note */
 .note {
@@ -405,20 +477,33 @@
 .dock { pointer-events: none; }
 .dock > * { pointer-events: auto; }
 .sealSlot { position: relative; }
-/* Ready to seal: a lantern ring breathes around the tile. */
+/* Ready to seal: four corner brackets (a viewfinder on the tile) breathe outward. Straight lines
+   only, so they frame whatever shape the tile is. */
 .sealSlot::before {
+  --c: var(--play-light);
+  --l: 22px;
   content: '';
   position: absolute;
-  inset: -7px -7px 0;
-  border: 3px solid var(--play-light);
-  clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
+  inset: -8px -8px -2px;
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / var(--l) 4px,
+    linear-gradient(var(--c) 0 0) 0 0 / 4px var(--l),
+    linear-gradient(var(--c) 0 0) 100% 0 / var(--l) 4px,
+    linear-gradient(var(--c) 0 0) 100% 0 / 4px var(--l),
+    linear-gradient(var(--c) 0 0) 0 100% / var(--l) 4px,
+    linear-gradient(var(--c) 0 0) 0 100% / 4px var(--l),
+    linear-gradient(var(--c) 0 0) 100% 100% / var(--l) 4px,
+    linear-gradient(var(--c) 0 0) 100% 100% / 4px var(--l);
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 6px rgba(200, 239, 168, 0.7));
   opacity: 0;
   pointer-events: none;
 }
+:root[data-theme='light'] .sealSlot::before { --c: var(--play-deep); filter: none; }
 .sealSlot[data-ready='true']::before { animation: ready-ring 1.6s ease-out infinite; }
 @keyframes ready-ring {
-  0% { opacity: 0.85; transform: scale(0.98); }
-  100% { opacity: 0; transform: scale(1.05, 1.12); }
+  0% { opacity: 0.95; transform: scale(0.99); }
+  100% { opacity: 0; transform: scale(1.04, 1.1); }
 }
 
 /* ====================================================================== ops rail / sheet */
@@ -435,6 +520,8 @@
   scrollbar-color: var(--b-scrollbar) transparent;
 }
 .reportSlot:empty { display: none; }
+/* Headroom for the outcome stamp that overhangs the report's top edge (the scroller would clip it). */
+.reportSlot { padding-top: 12px; }
 /* A shade at the rail's foot hints that it scrolls. */
 .railScroll::after {
   content: '';
@@ -513,18 +600,50 @@
   gap: 10px;
   margin-bottom: 12px;
 }
+/* Each balance is a burlap loot sack: weave, a sewn seam inside the edge, a cinched neck (narrow
+   top corners, round belly) and a drawstring knot on top. */
 .balance {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 9px 12px 10px;
-  border: 2px solid var(--panel-line);
-  border-radius: 3px 14px 3px 14px;
-  background: var(--b-well);
+  margin-top: 6px;
+  padding: 13px 13px 12px;
+  border: 2px solid var(--panel-line-strong);
+  border-radius: 8px 8px 22px 22px / 8px 8px 30px 30px;
+  background: var(--tex-weave), var(--b-well);
+  box-shadow: inset 0 -10px 18px -10px rgba(var(--shadow-rgb), 0.45);
 }
-.balance[data-vault] { border-color: rgba(209, 143, 18, 0.75); box-shadow: inset 0 0 22px rgba(255, 200, 61, 0.12); }
+/* Sewn seam. */
+.balance::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(var(--text-rgb), 0.28);
+  border-radius: 5px 5px 18px 18px / 5px 5px 26px 26px;
+  pointer-events: none;
+}
+/* Drawstring: a cord gathered at the neck with a knot. */
+.balance::after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 46px;
+  height: 12px;
+  margin-left: -23px;
+  background:
+    radial-gradient(circle at 50% 55%, var(--b-cord) 0 4px, var(--shadow-ink) 4.5px 6px, transparent 6.5px),
+    linear-gradient(var(--shadow-ink) 0 0) 50% 55% / 100% 5px no-repeat,
+    linear-gradient(var(--b-cord) 0 0) 50% 55% / calc(100% - 4px) 2px no-repeat;
+  pointer-events: none;
+}
+.balance[data-vault] {
+  border-color: rgba(209, 143, 18, 0.75);
+  box-shadow: inset 0 0 22px rgba(255, 200, 61, 0.12), inset 0 -10px 18px -10px rgba(var(--shadow-rgb), 0.45);
+}
+.balance[data-vault]::before { border-color: rgba(209, 143, 18, 0.55); }
 .balanceLabel {
   display: inline-flex;
   align-items: center;
@@ -606,10 +725,11 @@
   scroll-margin-top: 14px;
   animation: report-in 820ms var(--ease-spring) backwards 80ms;
 }
+/* A dossier slid across the desk: in from the side, turning flat as it lands. */
 @keyframes report-in {
-  0% { opacity: 0; transform: translateX(115%) skewX(-14deg); }
-  55% { opacity: 1; transform: translateX(-5%) skewX(4deg); }
-  80% { transform: translateX(1.5%) skewX(-1deg); }
+  0% { opacity: 0; transform: translateX(110%) rotate(7deg); }
+  55% { opacity: 1; transform: translateX(-4%) rotate(-1.5deg); }
+  80% { transform: translateX(1%) rotate(0.5deg); }
   100% { transform: none; }
 }
 .report p { margin: 8px 0 0; }
@@ -640,31 +760,34 @@
   animation: sweep 900ms var(--ease-out) 620ms forwards;
 }
 @keyframes sweep { to { transform: translateX(110%); } }
-/* The outcome stamp, slapped on the panel's top-right corner like a sticker. */
+/* The outcome, rubber-stamped across the dossier's top-right corner: double border, worn ink. */
 .reportStamp {
   position: absolute;
-  top: -6px;
-  right: 14px;
+  top: -12px;
+  right: 12px;
   z-index: 1;
   display: inline-block;
-  padding: 4px 10px 5px;
-  border: 3px solid var(--shadow-ink);
-  border-radius: 3px 10px 3px 10px;
-  background: var(--danger);
-  color: var(--ui-paper);
+  padding: 7px 12px 8px;
+  border: 3px solid currentColor;
+  border-radius: 6px;
+  outline: 1.5px solid currentColor;
+  outline-offset: -7px;
+  background: var(--panel-glass);
+  color: var(--bad-text);
   font: 400 1.05rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
-  box-shadow: 0 3px 0 var(--shadow-ink);
-  transform: rotate(6deg);
+  -webkit-mask: var(--b-stamp-mask);
+  mask: var(--b-stamp-mask);
+  transform: rotate(-3deg);
   animation: stamp-in 520ms var(--ease-spring) backwards 560ms;
 }
-.report[data-outcome='defended'] .reportStamp { background: var(--play-deep); }
+.report[data-outcome='defended'] .reportStamp { color: var(--good-text); }
 @keyframes stamp-in {
-  0% { opacity: 0; transform: rotate(20deg) scale(2.4); }
-  60% { opacity: 1; transform: rotate(4deg) scale(0.92); }
-  100% { transform: rotate(6deg) scale(1); }
+  0% { opacity: 0; transform: rotate(-9deg) scale(2.4); }
+  60% { opacity: 1; transform: rotate(-2deg) scale(0.92); }
+  100% { transform: rotate(-3deg) scale(1); }
 }
 .watch { margin-top: 2px; }
 
@@ -701,7 +824,7 @@
 :root[data-theme='light'] .letterTop,
 :root[data-theme='light'] .letterBottom {
   --lb-bg:
-    repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.06) 0 4px, transparent 4px 12px),
+    var(--tex-grain),
     linear-gradient(180deg, #f4dcab, #e7c48c);
   --lb-text: var(--ui-ink);
   --lb-soft: #5e4637;
@@ -846,22 +969,37 @@
   gap: 14px;
   width: min(540px, 100%);
 }
+/* The verdict, rubber-stamped: a double-ruled frame round the word, worn ink, slammed down. The
+   outer span moves and casts the shadow; the inner one is the masked ink (a mask clips shadows). */
 .splashWord {
-  font: 400 clamp(3rem, 8.5vw, 6.6rem) / 0.95 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  max-width: 100%;
+  font: 400 clamp(2.6rem, 8vw, 6rem) / 0.95 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  filter: drop-shadow(0 6px 0 var(--shadow-ink)) drop-shadow(0 0 40px var(--ray));
+  transform: rotate(-3deg);
+  animation: word-slam 640ms var(--ease-spring) backwards 80ms;
+}
+.splashInk {
+  display: block;
+  padding: 0.16em 0.38em 0.2em;
+  border: 0.09em solid var(--word);
+  border-radius: 0.14em;
+  outline: 0.035em solid var(--word);
+  outline-offset: -0.19em;
+  background: rgba(var(--shadow-rgb), 0.5);
+  box-shadow: inset 0 0 0 3px var(--shadow-ink);
   color: var(--word);
   letter-spacing: 0.02em;
   text-align: center;
   text-transform: uppercase;
   -webkit-text-stroke: 3px var(--shadow-ink);
   paint-order: stroke fill;
-  text-shadow: 0 7px 0 var(--shadow-ink), 0 0 44px var(--ray);
-  transform: rotate(-4deg);
-  animation: word-slam 640ms var(--ease-spring) backwards 80ms;
+  -webkit-mask: var(--b-stamp-mask);
+  mask: var(--b-stamp-mask);
 }
 @keyframes word-slam {
-  0% { opacity: 0; transform: rotate(-14deg) scale(3); }
-  50% { opacity: 1; transform: rotate(-3deg) scale(0.9); }
-  100% { transform: rotate(-4deg) scale(1); }
+  0% { opacity: 0; transform: rotate(-10deg) scale(3); }
+  50% { opacity: 1; transform: rotate(-2deg) scale(0.9); }
+  100% { transform: rotate(-3deg) scale(1); }
 }
 .splashCard { width: 100%; animation: card-rise 560ms var(--ease-out) backwards 360ms; }
 @keyframes card-rise { from { opacity: 0; transform: translateY(36px) scale(0.96); } }
@@ -910,6 +1048,7 @@
     flex: 1;
     overflow-x: auto;
     padding-left: var(--side-l);
+    scroll-padding-inline: var(--side-l) var(--side-r);
     scroll-snap-type: x proximity;
     scrollbar-width: none;
   }
@@ -986,7 +1125,7 @@
 }
 @media (max-width: 559.98px) {
   .handleText small { display: none; }
-  .slot { padding: 5px 16px 5px 10px; gap: 7px; }
+  .slot { padding: 7px 14px 5px 10px; gap: 7px; }
   .slotIndex { font-size: 1.7rem; }
 }
 /* Short landscape phones: the sheet peeks only its handle. */

@@ -44,8 +44,8 @@ export interface HudTileProps extends Omit<HTMLAttributes<HTMLElement>, 'childre
 }
 
 /**
- * The Arknights tile: a chamfered slab with a big display-font label over a faded giant glyph, a
- * thin accent rule and hatch decor. Hover lifts and tilts it toward the pointer, sweeps a sheen,
+ * The feature tile: a crate (all four corners chamfered, planks or burlap per variant, nail heads)
+ * with a big display-font label over a faded giant glyph and a thin accent rule. Hover lifts and tilts it toward the pointer, sweeps a sheen,
  * lights a lantern edge and pulls in corner brackets; press squashes it and ripples from the
  * pointer. Every state is driven by CSS (tile.module.css) plus `withFx` for pointer + sound.
  */
@@ -91,7 +91,7 @@ export function HudTile({
       <span className={styles.glow} aria-hidden />
       <span className={styles.edge} aria-hidden />
       <span className={styles.fill} data-ripple-host="">
-        <span className={styles.hatch} aria-hidden />
+        <span className={styles.hardware} aria-hidden />
         {art ? (
           <span className={styles.art} aria-hidden>
             {art}

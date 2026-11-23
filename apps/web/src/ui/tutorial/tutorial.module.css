@@ -85,7 +85,7 @@
   z-index: 69;
   margin: -6px -16px 0;
   padding: 4px 16px 8px;
-  background: linear-gradient(180deg, rgba(11, 6, 4, 0.85), rgba(11, 6, 4, 0));
+  background: linear-gradient(180deg, rgba(var(--bg-rgb), 0.88), rgba(var(--bg-rgb), 0));
   pointer-events: none;
   display: flex;
   flex-wrap: wrap;
@@ -140,7 +140,7 @@
   width: 100%;
   height: clamp(320px, calc(100svh - 300px), 640px);
   border: 3px solid var(--shadow-ink);
-  border-radius: 4px 22px 4px 22px;
+  border-radius: 12px;
   overflow: hidden;
   background: var(--soil2);
 }
@@ -172,10 +172,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
-  border-radius: 12px;
-  background: var(--panel-glass);
-  border: 1px solid var(--panel-line);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--tex-dots), var(--panel-glass);
+  border: 2px solid var(--panel-line-strong);
   font: 600 0.95rem/1 var(--font-heading), system-ui, sans-serif;
 }
 .meter b { font: 400 1.5rem/1 var(--font-display), var(--font-heading), sans-serif; color: var(--glow); }
@@ -202,12 +202,18 @@
   gap: 10px;
   justify-items: center;
   width: min(520px, 100%);
-  padding: 14px 16px;
+  padding: 16px 18px 14px;
   border: 3px solid var(--outline);
-  border-radius: 18px;
-  background: var(--card);
+  border-radius: 14px 14px 22px 22px;
+  /* Burlap: a sack of loot. The kit's --tex-weave follows the theme text colour, so it would vanish on
+     paper in dark; this one is always ink. A cord stitch runs under the top edge. */
+  background:
+    linear-gradient(90deg, rgba(43, 26, 20, 0.45) 50%, transparent 50%) 0 8px / 12px 2px repeat-x,
+    repeating-linear-gradient(0deg, rgba(43, 26, 20, 0.055) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(43, 26, 20, 0.055) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #fbf1dc, #f1dfbb);
   color: var(--ui-ink);
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 -4px 0 rgba(125, 80, 56, 0.18), 0 6px 0 var(--shadow-ink);
 }
 .bankRow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .bankSide { display: inline-flex; align-items: center; gap: 6px; font: 600 0.95rem/1 var(--font-heading), sans-serif; }
@@ -249,20 +255,84 @@
 .morning b { color: var(--loot-text); }
 
 .upgrade, .finale, .confirm {
+  position: relative;
   display: grid;
   gap: 10px;
   justify-items: center;
   width: min(460px, 100%);
   padding: 18px 20px 20px;
   border: 3px solid var(--outline);
-  border-radius: 22px;
-  background: var(--card);
+  border-radius: 6px;
+  background: var(--tex-grain), var(--card);
   color: var(--ui-ink);
   text-align: center;
-  box-shadow: 0 7px 0 rgba(0, 0, 0, 0.4), 0 24px 60px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 7px 0 var(--shadow-ink), 0 24px 60px rgba(0, 0, 0, 0.4);
   animation: tut-slam 420ms var(--ease-spring) both;
 }
-.finale { width: min(560px, 100%); }
+/* Workshop order: an index card on ruled paper with a folder tab on the top edge. */
+.upgrade {
+  margin-top: 22px;
+  border-top-left-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.6), transparent 56px),
+    var(--tex-ruled),
+    var(--card);
+  animation-name: tut-card;
+}
+.upgrade::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  bottom: 100%;
+  width: 132px;
+  height: 22px;
+  border: 3px solid var(--outline);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, #fffdf6, var(--card));
+}
+/* Graduation certificate: a double ink rule inside the edge, registration-style corner ticks. */
+.finale {
+  width: min(560px, 100%);
+  padding: 24px 24px 22px;
+  box-shadow:
+    inset 0 0 0 6px var(--card),
+    inset 0 0 0 8px var(--outline),
+    0 7px 0 var(--shadow-ink),
+    0 24px 60px rgba(0, 0, 0, 0.4);
+}
+.finale::before {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--outline), var(--outline)) 0 0 / 16px 3px,
+    linear-gradient(var(--outline), var(--outline)) 0 0 / 3px 16px,
+    linear-gradient(var(--outline), var(--outline)) 100% 0 / 16px 3px,
+    linear-gradient(var(--outline), var(--outline)) 100% 0 / 3px 16px,
+    linear-gradient(var(--outline), var(--outline)) 0 100% / 16px 3px,
+    linear-gradient(var(--outline), var(--outline)) 0 100% / 3px 16px,
+    linear-gradient(var(--outline), var(--outline)) 100% 100% / 16px 3px,
+    linear-gradient(var(--outline), var(--outline)) 100% 100% / 3px 16px;
+  background-repeat: no-repeat;
+  opacity: 0.55;
+}
+/* "Skip?" is a note pinned to the board: a lantern pushpin, a slight tilt. */
+.confirm { rotate: 1deg; padding-top: 24px; }
+.confirm::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border: 3px solid var(--outline);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #fff6dc 0 2px, var(--glow) 4px, #d99a3a 100%);
+  box-shadow: 0 3px 0 var(--shadow-ink);
+}
 .confirm p { margin: 0; }
 .upKicker {
   font: 600 0.72rem/1 var(--font-heading), system-ui, sans-serif;
@@ -318,6 +388,8 @@
 
 @keyframes tut-fade { from { opacity: 0; } }
 @keyframes tut-slam { from { opacity: 0; transform: scale(0.86) translateY(16px); } }
+/* An index card dealt onto the table. */
+@keyframes tut-card { from { opacity: 0; transform: translateY(-28px) rotate(-3deg); } 60% { opacity: 1; } }
 @keyframes tut-build { to { background-size: 100% 100%, auto; } }
 @keyframes tut-rise { from { opacity: 0; transform: translateY(40px); } }
 @keyframes tut-zzz { 50% { transform: translateY(-8px); } }

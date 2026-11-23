@@ -86,10 +86,11 @@
 }
 @keyframes menu-in { from { opacity: 0; transform: translateY(46px) scale(0.92); } }
 .menuTabs { position: relative; z-index: 1; margin: 0 26px -3px; }
+/* Picture frame: themed planks (--bezel), even r=12 corners, two lantern rivets along the top. */
 .menuFrame {
   position: relative;
   padding: 10px;
-  border-radius: 6px 28px 6px 28px;
+  border-radius: 12px;
   background: var(--bezel);
   box-shadow: 0 0 0 3px var(--shadow-ink), 0 10px 0 var(--shadow-ink), 0 34px 80px rgba(var(--shadow-rgb), 0.6);
 }
@@ -116,11 +117,12 @@
   min-height: 240px;
   padding: clamp(18px, 2.6vw, 32px);
   border: 3px solid var(--shadow-ink);
-  border-radius: 3px 20px 3px 20px;
+  border-radius: 4px;
   color: var(--ui-ink);
+  /* A sheet of drawing paper mounted in the frame. */
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 100px),
-    radial-gradient(rgba(125, 80, 56, 0.07) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    var(--tex-grain),
     var(--ui-paper);
 }
 @media (min-width: 760px) and (max-height: 960px) {
@@ -129,7 +131,7 @@
 }
 @media (max-width: 759.98px) {
   .menuWrap { padding: calc(var(--hud-top-h) + 22px) 6px 24px; }
-  .menuFrame { padding: 6px; border-radius: 4px 20px 4px 20px; }
+  .menuFrame { padding: 6px; border-radius: 10px; }
   .menuClose { right: -4px; top: -18px; }
   .menuBody { padding: 16px 12px 20px; }
   .menuTabs { margin: 0 10px -3px; }

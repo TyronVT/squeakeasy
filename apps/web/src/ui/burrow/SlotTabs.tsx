@@ -27,7 +27,7 @@ function Tick(): ReactElement {
 const MAX_SLOTS = 4;
 
 /**
- * Layout slot picker (SPEC §6 /burrow) as Arknights squad tabs: slanted plates with a big index,
+ * Layout slot picker (SPEC §6 /burrow) as folder tabs on one baseline, each with a big index,
  * Sealed / Empty: auto-fills, and which one defends next.
  */
 export function SlotTabs({ deck, selected, nextSlot, onSelect, disabled }: SlotTabsProps): ReactElement {

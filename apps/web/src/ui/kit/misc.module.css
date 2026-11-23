@@ -102,16 +102,27 @@
 }
 
 /* ---------- Marquee ---------- */
+/* Ticker tape: a punched paper strip, sprocket holes along both edges (straight lines, r=4). */
 .marquee {
+  --holes: rgba(var(--text-rgb), 0.22);
   position: relative;
   overflow: hidden;
   border: 2.5px solid var(--outline);
-  border-radius: 3px 12px 3px 12px;
+  border-radius: 4px;
   box-shadow: 0 3px 0 rgba(var(--shadow-rgb), 0.55);
   mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
 }
-.marquee[data-tone='ink'] { background: var(--panel-glass); color: var(--text); }
-.marquee[data-tone='paper'] { background: var(--ui-paper); color: var(--ui-ink); }
+.marquee[data-tone='ink'] { background: var(--tex-dots), var(--panel-glass); color: var(--text); }
+.marquee[data-tone='paper'] { --holes: rgba(43, 26, 20, 0.2); background: var(--tex-grain), var(--ui-paper); color: var(--ui-ink); }
+.marquee::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, var(--holes) 0 1.6px, transparent 2px) 0 2px / 12px 5px repeat-x,
+    radial-gradient(circle, var(--holes) 0 1.6px, transparent 2px) 0 calc(100% - 2px) / 12px 5px repeat-x;
+}
 .marqueeTrack {
   display: flex;
   width: max-content;

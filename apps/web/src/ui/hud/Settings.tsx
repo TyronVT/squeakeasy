@@ -285,6 +285,8 @@ export function Settings(): ReactElement {
           </div>
         ) : null}
       </div>
+      {/* The dossier's folder tab (shown only while the panel is open, see hud.module.css). */}
+      <span className={styles.panelTab} aria-hidden />
     </div>
   );
 }

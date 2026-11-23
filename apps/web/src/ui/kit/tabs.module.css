@@ -1,4 +1,6 @@
-/* HudTabs: raised sockets; the selected one pops up and lights. */
+/* HudTabs: folder tabs (docs/ui-revision.md "Shapes and materials"): r=10 10 0 0, standing on the
+   frame's top rule; the selected tab takes the frame's own material and drops over the rule, so it
+   joins the panel below like the tab of an open folder. */
 .tabs {
   display: flex;
   align-items: flex-end;
@@ -16,12 +18,15 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 48px;
-  padding: 6px 16px 8px;
+  min-height: 54px; /* 44px of it shows above the rule (touch target) */
+  padding: 4px 16px 14px;
   border: 3px solid var(--shadow-ink);
   border-bottom: 0;
-  border-radius: 4px 14px 0 0;
-  background: var(--surface-grad);
+  border-radius: 10px 10px 0 0;
+  background: var(--tex-grain), var(--surface-grad);
+  /* Stands ON the frame's top rule: the part that would hang over it is cut away (the tab row
+     overlaps the frame by 3px and the tab sits 4px low, so 10px = 3 + 4 + the 3px rule). */
+  clip-path: inset(-14px -14px 10px -14px);
   color: var(--text-soft);
   font: 600 1rem/1 var(--font-heading), system-ui, sans-serif;
   cursor: pointer;
@@ -40,11 +45,13 @@
 }
 .tab:active { transform: translateY(6px); transition-duration: 70ms; }
 .tab[aria-selected='true'] {
-  min-height: 56px;
-  color: var(--ui-ink);
-  background: linear-gradient(180deg, #fff 0%, var(--ui-paper) 60%);
+  min-height: 58px;
+  color: var(--text);
+  /* The frame's planks; drops 3px so it covers the frame's top rule and the two become one piece. */
+  background: var(--bezel);
   box-shadow: inset 0 4px 0 var(--glow);
   transform: translateY(3px);
+  clip-path: none;
   font: 400 1.18rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.02em;
   z-index: 1;

@@ -1,43 +1,90 @@
-/* ResourcePill: icon medallion over a slanted glass pill (Axie / Arknights top bar). */
+/* ResourcePill: a ticket stub (docs/ui-revision.md "Shapes and materials"). The medal rides on the
+   tear-off stub, the value on the ticket; between them a dashed perforation with a half-circle
+   notch bitten out of the top and bottom edges. Stub and ticket are two pieces that meet at the
+   perforation, so each piece cuts its own quarter of each notch at its own edge (0 / 100%): the notch
+   follows the medal whatever size a screen gives it, no magic offsets. Ink outline + hard lip are
+   drawn as borders inside the piece (a box-shadow would be clipped away by the notch mask). */
 .pill {
+  --tk-ink: var(--shadow-ink);
+  --tk-line: var(--panel-line-strong);
+  --tk-r: 7px;
+  --tk-lip: 4px;
   position: relative;
   isolation: isolate;
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  align-items: stretch;
   min-height: 48px;
-  padding: 4px 16px 4px 8px;
   color: var(--text);
 }
-/* The slanted plate behind the content. */
-.pill::before {
+.stub,
+.main { position: relative; display: flex; align-items: center; }
+.stub { flex: none; padding: 0 7px 1px 6px; }
+.main { flex: 1 1 auto; min-width: 0; gap: 8px; padding: 0 14px 1px 11px; }
+
+.stub::before,
+.main::before {
+  --nx: 0px;
   content: '';
   position: absolute;
-  inset: 4px 0 4px 18px;
+  inset: 3px 0 0;
   z-index: -1;
-  background:
-    linear-gradient(180deg, var(--panel-sheen), transparent 60%),
-    var(--panel-glass);
-  border: 2px solid var(--panel-line-strong);
-  box-shadow: 0 0 0 2.5px var(--shadow-ink), 0 4px 0 2.5px var(--shadow-ink);
-  transform: skewX(-14deg);
-  border-radius: 3px;
+  border: 2.5px solid var(--tk-ink);
+  border-bottom-width: calc(2.5px + var(--tk-lip));
+  background-origin: border-box;
+  /* The notch: two half-height mask layers, each with one hole on this piece's perforation edge. */
+  -webkit-mask:
+    radial-gradient(circle at var(--nx) 0, #0000 calc(var(--tk-r) - 0.5px), #000 var(--tk-r)) top / 100% 51% no-repeat,
+    radial-gradient(circle at var(--nx) calc(100% - var(--tk-lip)), #0000 calc(var(--tk-r) - 0.5px), #000 var(--tk-r)) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle at var(--nx) 0, #0000 calc(var(--tk-r) - 0.5px), #000 var(--tk-r)) top / 100% 51% no-repeat,
+    radial-gradient(circle at var(--nx) calc(100% - var(--tk-lip)), #0000 calc(var(--tk-r) - 0.5px), #000 var(--tk-r)) bottom / 100% 51% no-repeat;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  /* Ink rim + hairline around each notch (the border itself is cut away there). */
+  --ring: transparent calc(var(--tk-r) - 0.5px), var(--tk-ink) var(--tk-r) calc(var(--tk-r) + 2.5px),
+    var(--tk-line) calc(var(--tk-r) + 2.6px) calc(var(--tk-r) + 4px), transparent calc(var(--tk-r) + 4.5px);
+}
+/* Stub: a shade denser than the ticket, like card stock that was torn off a roll. */
+.stub::before {
+  --nx: 100%;
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+  background:
+    radial-gradient(circle at var(--nx) 0, var(--ring)),
+    radial-gradient(circle at var(--nx) calc(100% - var(--tk-lip)), var(--ring)),
+    var(--tex-grain),
+    linear-gradient(rgba(var(--text-rgb), 0.07), rgba(var(--text-rgb), 0.07)),
+    var(--panel-glass);
+  box-shadow: inset 1.5px 0 0 var(--tk-line), inset 0 1.5px 0 var(--tk-line), inset 0 -1.5px 0 var(--tk-line);
+}
+/* Ticket: 1px under the stub so no hairline seam shows between the two pieces. */
+.main::before {
+  --nx: 1px;
+  left: -1px;
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+  background:
+    linear-gradient(180deg, var(--panel-sheen), transparent 60%),
+    repeating-linear-gradient(180deg, rgba(var(--text-rgb), 0.5) 0 4px, transparent 4px 8px) 0 0 / 2px 100% no-repeat,
+    radial-gradient(circle at var(--nx) 0, var(--ring)),
+    radial-gradient(circle at var(--nx) calc(100% - var(--tk-lip)), var(--ring)),
+    var(--tex-grain),
+    var(--panel-glass);
+  box-shadow: inset 0 1.5px 0 var(--tk-line), inset -1.5px 0 0 var(--tk-line), inset 0 -1.5px 0 var(--tk-line);
 }
 .medal {
   position: relative;
   flex: none;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--surface-medal);
   border: 2.5px solid var(--shadow-ink);
   box-shadow: 0 0 0 2px var(--halo), 0 3px 0 var(--shadow-ink);
 }
-.medal > svg { width: 30px; height: 30px; }
+.medal > svg { width: 28px; height: 28px; }
 .body { display: grid; min-width: 0; line-height: 1.1; }
 .line { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
 .value {
@@ -79,7 +126,7 @@
   color: var(--bad-text);
   background: rgba(var(--bg-rgb), 0.92);
   border: 2px solid currentColor;
-  border-radius: 3px 10px 3px 10px;
+  border-radius: 6px;
   box-shadow: 0 3px 0 var(--shadow-ink), 0 0 14px rgba(var(--shadow-rgb), 0.5);
   text-shadow: var(--text-emboss);
   pointer-events: none;
@@ -94,9 +141,13 @@
   75% { opacity: 1; transform: translateY(10px); }
   100% { opacity: 0; transform: translateY(22px); }
 }
-/* The pill itself flashes when its number changes. */
-.pill[data-flash]::before { animation: pill-flash 700ms var(--ease-out); }
+/* The ticket flashes its rim when its number changes. */
+.pill[data-flash] .stub::before,
+.pill[data-flash] .main::before { animation: pill-flash 700ms var(--ease-out); }
 @keyframes pill-flash {
-  0% { box-shadow: 0 0 0 2.5px var(--shadow-ink), 0 4px 0 2.5px var(--shadow-ink), 0 0 0 0 var(--glow); }
-  25% { box-shadow: 0 0 0 2.5px var(--glow), 0 4px 0 2.5px var(--shadow-ink), 0 0 22px 4px rgba(255, 210, 122, 0.55); }
+  25% { border-color: var(--glow); }
+}
+/* Phones: the HUD squeezes the ticket to ~40px, so smaller notches keep the bite in proportion. */
+@media (max-width: 759.98px), (max-height: 499.98px) {
+  .pill { --tk-r: 5px; --tk-lip: 3px; }
 }
