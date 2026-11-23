@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect as baseExpect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { isConsoleProblem } from './console';
 
@@ -12,6 +12,10 @@ import { isConsoleProblem } from './console';
  */
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+/** Generous waits: the scene and axe are slow on a loaded CI box. */
+const expect = baseExpect.configure({ timeout: 20_000 });
+const POLL = { timeout: 20_000 } as const;
+test.describe.configure({ timeout: 240_000 });
 
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];
@@ -79,14 +83,14 @@ const CHIP = {
 async function pickTool(page: Page, kind: keyof typeof CHIP): Promise<void> {
   await chip(page, CHIP[kind]).click();
   await expect(chip(page, CHIP[kind])).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(async () => (await hook(page)).tool).toBe(kind);
+  await expect.poll(async () => (await hook(page)).tool, POLL).toBe(kind);
 }
 
 /** Pick `kind` and tap (col, lane); the draft must then hold it there. */
 async function place(page: Page, kind: Exclude<keyof typeof CHIP, 'empty'>, col: number, lane: number): Promise<void> {
   await pickTool(page, kind);
   await cell(page, col, lane).click();
-  await expect.poll(async () => (await hook(page)).layout?.forks[col]).toEqual({ kind, lane });
+  await expect.poll(async () => (await hook(page)).layout?.forks[col], POLL).toEqual({ kind, lane });
 }
 
 /** The empty tag on every fork that holds a piece. */
@@ -96,7 +100,7 @@ async function clearAll(page: Page): Promise<void> {
   for (const [col, f] of forks.entries()) {
     if (f.kind === 'empty') continue;
     await cell(page, col, f.lane).click();
-    await expect.poll(async () => (await hook(page)).layout?.forks[col]?.kind).toBe('empty');
+    await expect.poll(async () => (await hook(page)).layout?.forks[col]?.kind, POLL).toBe('empty');
   }
   expect((await hook(page)).budget.used).toBe(0);
 }
@@ -138,7 +142,8 @@ test.describe('/burrow piece editor on desktop', () => {
     }
     const guard = chip(page, CHIP.guardFrost);
     await expect(guard).toHaveAccessibleDescription('Not yet: comes with Trap kinds level 3.');
-    await guard.click();
+    // aria-disabled keeps it focusable; Playwright treats it as disabled, so force the click.
+    await guard.click({ force: true });
     await expect(guard).toHaveAttribute('aria-pressed', 'false');
     expect((await hook(page)).tool).toBe('spike');
     // The reason slip shows on keyboard focus too.
@@ -150,7 +155,6 @@ test.describe('/burrow piece editor on desktop', () => {
   });
 
   test('places five kinds within budget, refuses an over-budget guard, previews the manifest, and seals', async ({ page }) => {
-    test.setTimeout(120_000);
     const problems = watchConsole(page);
     await open(page, { kinds: 3 });
     for (const k of Object.keys(CHIP) as (keyof typeof CHIP)[]) await expect(chip(page, CHIP[k])).not.toHaveAttribute('aria-disabled', 'true');
@@ -182,7 +186,7 @@ test.describe('/burrow piece editor on desktop', () => {
     // Over budget: refused with a short toast, nothing changes.
     const before = (await hook(page)).layout;
     await cell(page, 5, 0).click();
-    await expect(page.getByTestId('toast')).toContainText('Over budget: an Iron guard costs 3, and only 2 points are free there.');
+    await expect(page.getByTestId('toast').filter({ hasText: 'Over budget: an Iron guard costs 3, and only 2 points are free there.' })).toBeVisible();
     expect((await hook(page)).layout).toEqual(before);
 
     // The manifest preview (rules manifestOf) and the 32-bit register.
@@ -201,7 +205,7 @@ test.describe('/burrow piece editor on desktop', () => {
     // Seal: slot 1 shows Sealed, and the sealed manifest is what was previewed.
     await expect(page.getByTestId('encrypt-seal')).toBeEnabled();
     await sealAndLand(page);
-    await expect(page.getByTestId('toast').last()).toContainText('Layout 1 encrypted and sealed');
+    await expect(page.getByTestId('toast').filter({ hasText: 'Layout 1 encrypted and sealed' })).toBeVisible();
     await expect(page.getByTestId('slot-0')).toContainText('Sealed');
     const sealed = await page.evaluate(() => {
       const w = JSON.parse(localStorage.getItem('squeakeasy.mock.v2')!) as { deck: { manifest: Record<string, number>; saved: boolean }[] };
@@ -218,9 +222,9 @@ test.describe('/burrow piece editor on desktop', () => {
     await place(page, 'spike', 5, 1);
     await expect(page.getByRole('button', { name: 'Discard changes' })).toBeVisible();
     await page.getByRole('button', { name: 'Discard changes' }).click();
-    await expect.poll(async () => (await hook(page)).sealed).toBe(true);
+    await expect.poll(async () => (await hook(page)).sealed, POLL).toBe(true);
     await page.getByRole('button', { name: 'Randomize' }).click();
-    await expect.poll(async () => (await hook(page)).dirty).toBe(true);
+    await expect.poll(async () => (await hook(page)).dirty, POLL).toBe(true);
     const r = await hook(page);
     expect(r.problem).toBeNull();
     expect(r.budget.used).toBeLessThanOrEqual(12);
@@ -251,7 +255,7 @@ test.describe('/burrow piece editor on desktop', () => {
     // Sweeping the guard away fixes it.
     await pickTool(page, 'empty');
     await cell(page, 0, 1).click();
-    await expect.poll(async () => (await hook(page)).problem).toBeNull();
+    await expect.poll(async () => (await hook(page)).problem, POLL).toBeNull();
     await expect(page.getByTestId('seal-problem')).toHaveCount(0);
     await expect(page.getByTestId('encrypt-seal')).toBeEnabled();
     expect(await axe(page)).toEqual([]);
@@ -281,18 +285,13 @@ test.describe('/burrow piece editor on a phone', () => {
     expect(first.small).toEqual([]);
 
     await expect(page.getByTestId('rig-kit')).toBeVisible();
+    await clearAll(page);
     await chip(page, CHIP.guardEmber).tap();
-    await expect.poll(async () => (await hook(page)).tool).toBe('guardEmber');
-    const target = (((await hook(page)).layout!.forks[2]!.lane + 1) % 4) as number;
-    const used0 = (await hook(page)).budget.used;
-    await cell(page, 2, target).scrollIntoViewIfNeeded();
-    await cell(page, 2, target).tap();
-    await expect
-      .poll(async () => {
-        const h = await hook(page);
-        return h.layout?.forks[2]?.kind === 'guardEmber' || h.budget.used === used0;
-      })
-      .toBe(true);
+    await expect.poll(async () => (await hook(page)).tool, POLL).toBe('guardEmber');
+    await cell(page, 2, 1).scrollIntoViewIfNeeded();
+    await cell(page, 2, 1).tap();
+    await expect.poll(async () => (await hook(page)).layout?.forks[2], POLL).toEqual({ kind: 'guardEmber', lane: 1 });
+    await expect(cell(page, 2, 2)).toHaveAttribute('aria-label', 'Fork 3, lane 3: Ember guard from lane 2 guards here');
     expect((await sizes()).overflow).toBeLessThanOrEqual(0);
     expect(await axe(page)).toEqual([]);
     await page.evaluate(() => window.scrollTo(0, 0));

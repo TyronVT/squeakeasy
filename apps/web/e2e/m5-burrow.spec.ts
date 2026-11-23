@@ -2,7 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
-/** /burrow (SPEC §6): rig, seal, re-rig fee, bank, incoming raid → defender replay, observer, phone. */
+/**
+ * /burrow (SPEC §6): rig, seal, re-rig fee, bank, incoming raid → defender replay, observer, phone.
+ * Since P4 the hook's `draft` is the v2 layout's 7 lanes (`lanesOf`: 0 for a bare fork) and `layout`
+ * is the whole v2 draft; the piece editor itself is covered by p4-burrow.spec.ts.
+ */
 const MILESTONE = 'M5';
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
 
@@ -111,7 +115,8 @@ test.describe('/burrow on desktop', () => {
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await hook(page)).draft?.[1]).toBe(target);
     await expect(cell(page, 1, target)).toHaveAttribute('aria-pressed', 'true');
-    await expect(cell(page, 1, target)).toHaveAttribute('aria-label', /^Fork 2, lane \d: trap here$/);
+    // The rig kit starts on the spike (P4): Enter sets a spike on that lane.
+    await expect(cell(page, 1, target)).toHaveAttribute('aria-label', /^Fork 2, lane \d: Spike here$/);
 
     // Click: move the vault behind another back door.
     const door = ((start.draft![6]! + 1) % 4) as number;

@@ -54,13 +54,14 @@ test.describe('Encrypt & seal (/dev/seal)', () => {
     const before = await hook(page);
     expect(before).toMatchObject({ ready: true, sealed: false, observer: false, chipLanded: false });
     expect(before.packed).toBeGreaterThanOrEqual(0);
-    expect(before.packed).toBeLessThan(1 << 14);
+    // A v2 layout packs into all 32 bits of an euint32 (PIVOT §3.1).
+    expect(before.packed).toBeLessThan(2 ** 32);
     await expect(page.getByTestId('packed-value')).toContainText(String(before.packed));
     await expect(page.getByRole('button', { name: 'Edit again' })).toBeDisabled();
 
     await sealAndLand(page);
     await expectChipInPanel(page);
-    await expect(page.getByRole('heading', { name: 'Sealed as euint16' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sealed as euint32' })).toBeVisible();
     await page.waitForTimeout(300);
     await page.screenshot({ path: shot(`${MILESTONE}-seal-sealed`), fullPage: true });
 
@@ -106,7 +107,7 @@ test.describe('Encrypt & seal (/dev/seal)', () => {
     await page.screenshot({ path: shot(`${MILESTONE}-seal-observer`), fullPage: true });
     await page.locator('main').getByLabel('Chain observer view').uncheck();
     await expect.poll(async () => (await hook(page)).observer).toBe(false);
-    await expect(page.getByRole('heading', { name: 'Sealed as euint16' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sealed as euint32' })).toBeVisible();
 
     // Turning the observer view on mid-seal cuts the seal to its end.
     await page.getByRole('button', { name: 'Edit again' }).click();
