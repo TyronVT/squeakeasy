@@ -1,0 +1,158 @@
+/* Tutorial coach (CoachMark.tsx): dim + spotlight, pointing paw, crew-boss speech bubble.
+   Sits under the tutorial header (Skip stays live) and above everything else. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.dim {
+  position: fixed;
+  inset: 0;
+  color: rgba(8, 4, 2, 0.62);
+  pointer-events: none;
+  animation: coach-fade var(--dur-2, 220ms) var(--ease-out) both;
+}
+
+/* Lantern-light ring around each spotlight hole (SPEC §7.2: highlights are lantern, never gold). */
+.ring {
+  position: fixed;
+  border-radius: 16px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 3px var(--glow),
+    0 0 0 6px rgba(43, 26, 20, 0.85),
+    0 0 26px 8px rgba(255, 210, 122, 0.5);
+  animation: coach-ring 1.4s ease-in-out infinite;
+}
+
+/* Talk steps: a tap anywhere moves on. */
+.tapCatcher {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The paw points straight down at the target; near the top edge it flips and points up. */
+.paw {
+  position: fixed;
+  z-index: 1;
+  width: 48px;
+  height: 64px;
+  margin-left: -24px;
+  margin-top: -66px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35));
+  transform-origin: 50% 100%;
+  animation: coach-bob 0.9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.paw svg { display: block; }
+.paw[data-up] { margin-top: 2px; transform-origin: 50% 0; }
+.paw[data-up] svg { transform: rotate(180deg); }
+/* Tapping a button from its lower-right corner: the fingertip stays on the point, the paw trails down-right. */
+.paw[data-side] { animation-name: coach-bob-side; }
+.paw[data-side] svg { transform: rotate(145deg); transform-origin: 50% 100%; }
+
+.bubbleWrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+.bubbleWrap[data-dock='top'] {
+  bottom: auto;
+  top: calc(var(--tut-head-h, 64px) + 96px);
+}
+
+.bubble {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  width: min(640px, 100%);
+  padding: 10px 14px 10px 6px;
+  border: 3px solid var(--outline);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ui-ink);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 16px 40px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+  animation: coach-pop 320ms var(--ease-spring) both;
+}
+/* Speech-bubble tail toward the portrait. */
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: 34px;
+  bottom: -14px;
+  width: 22px;
+  height: 14px;
+  background: var(--card);
+  border: 3px solid var(--outline);
+  border-top: 0;
+  clip-path: polygon(0 0, 100% 0, 30% 100%);
+}
+.bubbleWrap[data-dock='top'] .bubble::after { display: none; }
+
+.portrait {
+  align-self: end;
+  margin: -34px 0 -6px;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.25));
+}
+
+.say { min-width: 0; }
+.name {
+  display: block;
+  font: 600 0.72rem/1.1 var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.line {
+  margin: 2px 0 0;
+  font: 700 1.05rem/1.35 var(--font-body), system-ui, sans-serif;
+  text-wrap: pretty;
+}
+
+.next { justify-self: end; }
+
+@media (max-width: 559px) {
+  .bubble { grid-template-columns: auto 1fr; padding-right: 10px; }
+  .portrait { width: 60px; height: 60px; }
+  .line { font-size: 0.98rem; }
+  .next { grid-column: 1 / -1; justify-self: stretch; }
+}
+
+@keyframes coach-fade { from { opacity: 0; } }
+@keyframes coach-pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+}
+@keyframes coach-ring {
+  50% { box-shadow: 0 0 0 4px var(--glow), 0 0 0 7px rgba(43, 26, 20, 0.85), 0 0 36px 12px rgba(255, 210, 122, 0.65); }
+}
+@keyframes coach-bob {
+  50% { transform: translateY(-12px) scaleY(1.04); }
+}
+@keyframes coach-bob-side {
+  50% { transform: translate(7px, 10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dim, .ring, .paw, .bubble { animation: none; }
+}
+:global(html[data-motion='reduce']) .dim,
+:global(html[data-motion='reduce']) .ring,
+:global(html[data-motion='reduce']) .paw,
+:global(html[data-motion='reduce']) .bubble { animation: none; }

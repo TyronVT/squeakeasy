@@ -69,6 +69,46 @@ Everything is ready: see `docs/CHAIN.md`.
 
 ---
 
+## Onboarding: Heist school (feat/onboarding) — done (2026-11-23), awaiting review
+
+The "How it works" sheet explained the loop. This replaces the explanation with a ~3 minute first-run tutorial in which the player plays one pass of the loop.
+
+### Done
+- **`/tutorial` ("Heist school")** in 5 chapters, with progress pips and Skip always on screen:
+  1. **Raid.** Sneak into Nyx's sealed burrow: pick 7 lanes, hit Go, watch the replay, collect the loot. The coach then points at a lane you never walked: "Still sealed. Even we can't peek."
+  2. **Rig.** Nyx wakes up angry. Hide 6 traps (Fill the rest unlocks after 2), hide the vault, seal it (the full seal animation), then toggle **Raider's eye** to see it the way Nyx does.
+  3. **Bank.** Slide pantry gold into the vault.
+  4. **Sleep.** Go to bed. Nyx raids you at 02:13, and the defender replay shows your traps stopping Nyx at F3. Then the report, the shutters going down, and the gold your mine dug overnight.
+  5. **Grow.** Buy Trap damage Lv 2 (the build timer is sped up), then a recap card with the loop ring lighting up node by node. **Start for real** ends it.
+- **Standard game first-run patterns:** a coach character (Pip, the crew boss) says one short line per step in a speech bubble. The screen dims except the spotlighted targets, with a lantern ring and a bouncing paw: it points down at board columns and taps buttons from their lower-right corner so labels stay readable. Rewards count into a sticky resource bar. Each step renders only the controls it needs.
+- **Sandbox, no `GameClient`:**
+  - `src/tutorial/sandbox.ts` is a practice world: no wallet and no transactions, the same in mock and chain mode.
+  - Outcomes still come from `resolveRaid` (as in the replay scenarios), on Nyx's fixed layout.
+  - Nyx's counter-route (`counterRoute`) is built from the player's own layout. It always walks into their first 3 traps, goes down at F3 (0 stars, so the report reads Defended) and picks the wrong back door.
+  - Tutorial gold never carries into the real game.
+- **Gate:**
+  - An inline `<head>` script (`ONBOARDING_GATE_SCRIPT`) sends a first-time player on any game route to `/tutorial?next=<where they were going>` before first paint. `/dev/*` and `/tutorial` are exempt.
+  - The flag is `localStorage['squeakeasy.onboarded'] = '1'`, set on finish or skip.
+  - If storage is blocked, the gate never redirects, so it can't loop.
+  - `safeNext` only follows same-app paths.
+  - `ChainGate`, the fallback TopBar and the raid notice stay off `/tutorial`, so chain mode asks for the wallet only after the tutorial.
+- **Replay it:** "Replay Heist school" in Settings, and "Play the tutorial" in the How it works footer.
+- **Code:**
+  - `src/tutorial/{script,sandbox,onboarded}.ts`, pure TypeScript, with 10 tests.
+  - `src/ui/tutorial/`: `Tutorial`, `TutorialStage` (one Pixi app; its owner switches between RouteBoard, raider replay, EditBoard and defender replay, so the art kit bakes once) and `CoachMark`.
+  - `EditBoard.setLayout` now accepts `null` lanes (empty columns) so the tutorial can rig from scratch. `/burrow` always passes full layouts, so it behaves as before.
+- **e2e:**
+  - `e2e/onboarding.spec.ts` covers the redirect plus Skip (with confirm) landing on `next`, and the whole loop end to end.
+  - Every Playwright config seeds the onboarded flag through `storageState`, and the specs that wipe localStorage put it back (`e2e/onboarded.ts`).
+
+### Open questions
+1. **SPEC §0 says the UI never computes outcomes.** The tutorial does compute them, through `@squeakeasy/rules` in a sandbox that never touches the `GameClient`, the same way `replay/scenarios.ts` does. Is that OK, or should it be wrapped as a `TutorialGameClient`?
+2. **Dev only:** the redirect logs "preloaded but not used" warnings for the replaced first document. The onboarding spec filters them.
+3. **`apps/web/.env.local` sets `NEXT_PUBLIC_CHAIN_MODE=fhevm`.** E2E needs `NEXT_PUBLIC_CHAIN_MODE=mock` set in the environment. Without a wallet, `/upgrades` throws "Connect a wallet first." as an uncaught page error behind the ChainGate. That's a pre-existing issue, not new here.
+4. **`PW_PORT`:** when port 3100 or 3101 is already taken, Playwright's `reuseExistingServer` silently tests whatever server is running there. Set `PW_PORT=<free port>` to avoid that. The last full run (`PW_PORT=3120 NEXT_PUBLIC_CHAIN_MODE=mock`) passed 51/52. The one failure, `m6-hud` "every page… quick nav in More", passed 15/15 when run alone, so it's a flake under 5 workers.
+
+---
+
 ## M8 Chain integration — done on a local FHEVM chain (2026-11-22), awaiting review
 
 Branch `feat/m8-chain`. There was no contract in the repo and no contract dev, so (your call) I wrote it. Raiders decrypt only the HP trajectory (SPEC §12). Everything is tested locally first; deploying to Sepolia is left for you to run with your own wallets, so no keys ever touch this session.

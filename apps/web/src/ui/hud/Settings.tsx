@@ -221,6 +221,12 @@ export function Settings(): ReactElement {
           <span className={styles.fieldTitle}>Sound</span>
           <SoundControls />
         </div>
+        <div className={styles.field}>
+          <span className={styles.fieldTitle}>Tutorial</span>
+          <HudButton size="sm" variant="paper" href="/tutorial" testId="settings-tutorial" onClick={() => setOpen(false)}>
+            Replay Heist school
+          </HudButton>
+        </div>
         {canReset ? (
           <div className={styles.field}>
             {confirming ? (

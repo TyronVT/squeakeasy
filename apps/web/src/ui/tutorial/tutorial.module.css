@@ -1,0 +1,320 @@
+/* /tutorial, "Heist school" (Tutorial.tsx). Game-screen look from the HUD tokens: dark burrow
+   background, chunky paper cards, lantern highlights, gold only for gold (SPEC §7.2). */
+.page {
+  --tut-head-h: 64px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 100svh;
+  padding: 0 16px calc(150px + env(safe-area-inset-bottom));
+  background: var(--bg-grad, var(--bg));
+  color: var(--text);
+}
+
+/* ---------- header: brand, chapter pips, Skip (above the coach so Skip is always live) ---------- */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tut-head-h);
+  margin: 0 -16px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+  background: var(--bar-fade-strong);
+}
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.kicker {
+  display: block;
+  font: 600 0.68rem/1 var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--glow);
+}
+.title { margin: 2px 0 0; font: 400 1.25rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; color: var(--text); text-shadow: var(--text-emboss); }
+.skip { margin-left: auto; flex: none; }
+
+.pips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.pip { display: flex; align-items: center; gap: 5px; color: var(--text-soft); }
+.pip + .pip::before {
+  content: '';
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--hud-line);
+  margin-right: 1px;
+}
+.pip[data-state='done'] + .pip::before { background: var(--play); }
+.pipDot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--outline);
+  border-radius: 50%;
+  background: var(--panel-glass-soft);
+  font: 600 0.8rem/1 var(--font-heading), system-ui, sans-serif;
+  color: var(--text-soft);
+}
+.pip[data-state='done'] .pipDot { background: var(--play); color: var(--ui-ink); }
+.pip[data-state='now'] .pipDot { background: var(--glow); color: var(--ui-ink); box-shadow: 0 0 0 3px rgba(255, 210, 122, 0.35); }
+.pipLabel { font: 600 0.82rem/1 var(--font-heading), system-ui, sans-serif; }
+.pip[data-state='now'] .pipLabel { color: var(--text); }
+
+@media (max-width: 759px) {
+  .brand > span { display: none; }
+  .pipLabel { display: none; }
+  .pip[data-state='now'] .pipLabel { display: inline; }
+  .pip + .pip::before { width: 8px; }
+}
+
+/* ---------- resource strip ---------- */
+/* Sticky under the header and above the coach's dim: rewards always land somewhere visible. */
+.res {
+  position: sticky;
+  top: var(--tut-head-h);
+  z-index: 69;
+  margin: -6px -16px 0;
+  padding: 4px 16px 8px;
+  background: linear-gradient(180deg, rgba(11, 6, 4, 0.85), rgba(11, 6, 4, 0));
+  pointer-events: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.shutters {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 2px solid var(--outline);
+  border-radius: 999px;
+  background: var(--cipher-wash);
+  color: var(--cipher-ink);
+  font: 600 0.85rem/1 var(--font-heading), system-ui, sans-serif;
+  animation: tut-slam 420ms var(--ease-spring) both;
+}
+
+@media (max-width: 559px) {
+  .res { flex-wrap: nowrap; gap: 4px; }
+  .pill { flex: 1 1 0; min-width: 0; min-height: 40px; gap: 4px; padding: 2px 8px 2px 2px; }
+  .pill::before { inset: 3px 0 3px 12px; }
+  .pill [data-part='medal'] { width: 30px; height: 30px; border-width: 2px; }
+  .pill [data-part='medal'] > svg { width: 22px; height: 22px; }
+  .pill [data-part='value'] { font-size: 1.02rem; }
+  .shutters { flex: none; padding: 6px 8px; }
+  .shuttersWord { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* ---------- the burrow ---------- */
+.stageWrap { position: relative; }
+.stageTag {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  left: 12px;
+  padding: 4px 10px;
+  border: 2px solid var(--outline);
+  border-radius: 999px;
+  background: var(--ops);
+  color: var(--ui-paper);
+  font: 600 0.8rem/1.1 var(--font-heading), system-ui, sans-serif;
+  pointer-events: none;
+}
+.stageTag[data-own] { background: var(--play); color: var(--ui-ink); }
+
+.stage {
+  --focus-ring: var(--ui-paper);
+  position: relative;
+  width: 100%;
+  height: clamp(320px, calc(100svh - 300px), 640px);
+  border: 3px solid var(--shadow-ink);
+  border-radius: 4px 22px 4px 22px;
+  overflow: hidden;
+  background: var(--soil2);
+}
+.stage:focus-visible { outline: 4px solid var(--ui-paper); outline-offset: -6px; }
+.stage > div:not(.canvasHost) { z-index: 2; }
+.canvasHost { position: absolute; inset: 0; }
+.canvasHost canvas { display: block; }
+.stageLoading { display: grid; place-items: center; }
+.mark { position: absolute; z-index: 2; pointer-events: none; border-radius: 14px; }
+
+@media (max-width: 719px) {
+  .stage { width: calc(100% + 32px); margin-inline: -16px; border-inline: 0; border-radius: 0; height: min(76svh, 680px); min-height: 420px; }
+  .stage.stageReplay { height: clamp(320px, calc(100svh - 260px), 600px); min-height: 0; }
+}
+
+/* ---------- command deck ---------- */
+.deck {
+  display: flex;
+  justify-content: center;
+}
+.deckRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+}
+.meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--panel-glass);
+  border: 1px solid var(--panel-line);
+  font: 600 0.95rem/1 var(--font-heading), system-ui, sans-serif;
+}
+.meter b { font: 400 1.5rem/1 var(--font-display), var(--font-heading), sans-serif; color: var(--glow); }
+.transport { width: min(720px, 100%); }
+
+/* Bank: one slider, one button. */
+.bank {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: min(520px, 100%);
+  padding: 14px 16px;
+  border: 3px solid var(--outline);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ui-ink);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+}
+.bankRow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.bankSide { display: inline-flex; align-items: center; gap: 6px; font: 600 0.95rem/1 var(--font-heading), sans-serif; }
+.bankSide b { font: 400 1.35rem/1 var(--font-display), var(--font-heading), sans-serif; color: var(--vault-deep); }
+.bankArrow { font: 700 1.4rem/1 var(--font-heading), sans-serif; color: var(--ink-soft); }
+.bankSlider { width: 100%; }
+.bankSlider input { width: 100%; height: 44px; accent-color: var(--vault-deep); cursor: pointer; }
+
+/* ---------- overlays (loot splash, report, workshop, finale, skip) ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--tut-head-h) + 70px) 16px calc(150px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: rgba(8, 4, 2, 0.45);
+  animation: tut-fade var(--dur-2, 220ms) var(--ease-out) both;
+}
+.overlay[data-top] { z-index: 80; padding-bottom: 16px; background: rgba(8, 4, 2, 0.72); }
+.overlayActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 6px; }
+
+.reportWrap { display: grid; gap: 12px; justify-items: center; width: min(560px, 100%); }
+.reportWrap > :first-child { width: 100%; }
+.morning {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--panel-glass);
+  color: var(--text);
+  font-weight: 700;
+}
+.morning b { color: var(--loot-text); }
+
+.upgrade, .finale, .confirm {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: min(460px, 100%);
+  padding: 18px 20px 20px;
+  border: 3px solid var(--outline);
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--ui-ink);
+  text-align: center;
+  box-shadow: 0 7px 0 rgba(0, 0, 0, 0.4), 0 24px 60px rgba(0, 0, 0, 0.4);
+  animation: tut-slam 420ms var(--ease-spring) both;
+}
+.finale { width: min(560px, 100%); }
+.confirm p { margin: 0; }
+.upKicker {
+  font: 600 0.72rem/1 var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.upTitle { display: inline-flex; align-items: center; gap: 8px; margin: 0; font: 600 1.4rem/1.1 var(--font-heading), sans-serif; }
+.upLevels { margin: 0; font: 400 1.6rem/1 var(--font-display), var(--font-heading), sans-serif; }
+.upLevels b { color: var(--play-deep); }
+.upEffect { margin: 0; font-weight: 700; }
+.upEffect s { color: var(--ink-soft); }
+.upEffect b { color: var(--bad); }
+.build { display: grid; gap: 6px; width: 100%; font-weight: 700; color: var(--ink-soft); }
+.buildBar {
+  height: 16px;
+  border: 2px solid var(--outline);
+  border-radius: 999px;
+  background:
+    linear-gradient(var(--play), var(--play)) left / 0% 100% no-repeat,
+    var(--ui-paper);
+  animation: tut-build var(--ms, 1800ms) linear forwards;
+}
+
+.finTitle { margin: 0; font: 400 1.8rem/1.05 var(--font-display), var(--font-heading), sans-serif; }
+.ring { width: min(360px, 100%); color: var(--ui-ink); }
+.recap { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; text-align: left; font-weight: 700; }
+.recap li { display: flex; align-items: center; gap: 8px; }
+.small { margin: 0; font-size: 0.86rem; color: var(--ink-soft); }
+
+/* ---------- night ---------- */
+.night {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  background: radial-gradient(circle at 50% 30%, #1d2a4a 0%, #0b0f1e 70%);
+  color: #e6ecff;
+  text-align: center;
+  animation: tut-fade 500ms ease-out both;
+}
+.night[data-alarm] { animation: tut-alarm 0.5s ease-in-out 3; }
+.moon { color: #ffe9a8; filter: drop-shadow(0 0 24px rgba(255, 233, 168, 0.55)); animation: tut-rise 1.2s var(--ease-out) both; }
+.zzz { font: 400 2rem/1 var(--font-display), var(--font-heading), sans-serif; letter-spacing: 0.1em; opacity: 0.8; }
+.zzz span { display: inline-block; animation: tut-zzz 1.2s ease-in-out infinite; }
+.zzz span:last-child { animation-delay: 0.2s; }
+.nightClock { margin: 0; font: 400 2.4rem/1 var(--font-display), var(--font-heading), sans-serif; }
+.nightLine { margin: 0; font: 700 1.2rem/1.3 var(--font-body), sans-serif; }
+.night[data-alarm] .nightLine { color: #ffb4aa; font-size: 1.5rem; }
+
+@keyframes tut-fade { from { opacity: 0; } }
+@keyframes tut-slam { from { opacity: 0; transform: scale(0.86) translateY(16px); } }
+@keyframes tut-build { to { background-size: 100% 100%, auto; } }
+@keyframes tut-rise { from { opacity: 0; transform: translateY(40px); } }
+@keyframes tut-zzz { 50% { transform: translateY(-8px); } }
+@keyframes tut-alarm { 50% { background: radial-gradient(circle at 50% 30%, #4a1d24 0%, #1e0b0e 70%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .shutters, .overlay, .upgrade, .finale, .confirm, .night, .moon, .zzz span { animation: none; }
+  .buildBar { animation-timing-function: steps(4); }
+}
+:global(html[data-motion='reduce']) .shutters,
+:global(html[data-motion='reduce']) .overlay,
+:global(html[data-motion='reduce']) .upgrade,
+:global(html[data-motion='reduce']) .finale,
+:global(html[data-motion='reduce']) .confirm,
+:global(html[data-motion='reduce']) .night,
+:global(html[data-motion='reduce']) .moon,
+:global(html[data-motion='reduce']) .zzz span { animation: none; }

@@ -38,9 +38,14 @@ export function HowItWorks({ open, tab, onTab, onClose }: HowItWorksProps): Reac
       onTab={(id) => onTab(id as HowTab)}
       testId="how-it-works"
       footer={
-        <HudButton variant="play" icon={<PlayIcon />} onClick={onClose}>
-          Got it
-        </HudButton>
+        <>
+          <HudButton variant="ops" href="/tutorial" testId="how-tutorial">
+            Play the tutorial
+          </HudButton>
+          <HudButton variant="play" icon={<PlayIcon />} onClick={onClose}>
+            Got it
+          </HudButton>
+        </>
       }
     >
       {tab === 'loop' ? (

@@ -20,6 +20,7 @@ async function open(page: Page): Promise<void> {
     if (sessionStorage.getItem('burrow-e2e')) return;
     sessionStorage.setItem('burrow-e2e', '1');
     localStorage.clear();
+    localStorage.setItem('squeakeasy.onboarded', '1'); // e2e/onboarded.ts
   });
   await page.goto('/burrow');
   await page.waitForFunction(() => window.__squeakeasyBurrow?.ready === true, null, { timeout: 60_000 });

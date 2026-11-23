@@ -103,6 +103,7 @@ async function fresh(page: Page): Promise<void> {
     if (sessionStorage.getItem('a11y-e2e')) return;
     sessionStorage.setItem('a11y-e2e', '1');
     localStorage.clear();
+    localStorage.setItem('squeakeasy.onboarded', '1'); // e2e/onboarded.ts
   });
 }
 

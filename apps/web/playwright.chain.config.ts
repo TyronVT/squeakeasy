@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { onboardedState } from './e2e/onboarded';
 import { launchOptions } from './playwright.config';
 
 /**
@@ -15,7 +16,7 @@ export default defineConfig({
   testMatch: /m8-chain\.spec\.ts/,
   reporter: 'list',
   timeout: 240_000,
-  use: { baseURL: `http://localhost:${PORT}` },
+  use: { baseURL: `http://localhost:${PORT}`, storageState: onboardedState(`http://localhost:${PORT}`) },
   projects: [{ name: 'chain', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, launchOptions } }],
   webServer: {
     command: `pnpm --filter @squeakeasy/contracts deploy:local && NEXT_PUBLIC_CHAIN_MODE=fhevm pnpm build && NEXT_PUBLIC_CHAIN_MODE=fhevm pnpm start -p ${PORT}`,

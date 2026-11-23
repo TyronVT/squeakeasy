@@ -136,7 +136,7 @@ export class EditBoard {
   private _reduced = false;
   private destroyed = false;
   /** Last layout drawn (columns that change on the next `setLayout` pop in). */
-  private lastLayout: Layout | null = null;
+  private lastLayout: readonly (Lane | null)[] | null = null;
   private lastTypes: readonly TrapType[] = [];
   /** Hover / keyboard-focus preview (M5): a faint ghost of the column's trap or vault. */
   private hoverCell: { col: number; lane: Lane } | null = null;
@@ -176,8 +176,9 @@ export class EditBoard {
   /**
    * Show the owner's layout: armed traps at `layout[0..5]`, the vault door at `layout[6]` (under
    * fog when sealed). Columns whose lane changed since the last call pop in (M5 editor feedback).
+   * A `null` lane leaves that column empty (the tutorial rigs a burrow from scratch).
    */
-  setLayout(layout: Layout, trapTypes: readonly TrapType[]): void {
+  setLayout(layout: Layout | readonly (Lane | null)[], trapTypes: readonly TrapType[]): void {
     if (layout.length !== COLUMNS) throw new RangeError(`EditBoard: layout needs ${COLUMNS} lanes`);
     const prev = this.lastLayout;
     const sameTypes = this.lastTypes.length === trapTypes.length && this.lastTypes.every((t, i) => t === trapTypes[i]);
@@ -186,6 +187,7 @@ export class EditBoard {
     this.lastTypes = [...trapTypes];
     this.clearContents();
     layout.forEach((lane, col) => {
+      if (lane === null) return;
       const prop = new Container({ label: `edit.cell.${key(col, lane)}` });
       const gate = col === GATE_COL;
       const glow = this.kit.sprite('fog.glow');
@@ -481,7 +483,7 @@ export class EditBoard {
     const owner = !this._sealed && !this._observer && this.tl === null;
     const placed = h ? this.contents.find((c) => c.col === h.col) : undefined;
     // Nothing to preview on the cell that already holds the trap.
-    const want = owner && h && placed && placed.lane !== h.lane ? h : null;
+    const want = owner && h && (!placed || placed.lane !== h.lane) ? h : null;
     for (const c of this.contents) c.prop.alpha = want && c.col === want.col ? 0.55 : 1;
     if (!want) {
       this.clearGhost();
