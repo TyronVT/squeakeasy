@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
 /** Runs on `next dev` (/dev/seal is dev only) via playwright.gallery.config.ts. */
@@ -8,7 +9,7 @@ const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+    if (isConsoleProblem(m)) problems.push(`${m.type()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   return problems;

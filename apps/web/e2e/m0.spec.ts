@@ -1,4 +1,5 @@
 import { expect, test, type ConsoleMessage } from '@playwright/test';
+import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
@@ -6,7 +7,7 @@ const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name
 function collectConsole(page: import('@playwright/test').Page): string[] {
   const problems: string[] = [];
   page.on('console', (m: ConsoleMessage) => {
-    if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+    if (isConsoleProblem(m)) problems.push(`${m.type()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   return problems;

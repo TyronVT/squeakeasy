@@ -1,4 +1,5 @@
 import { expect, test, type ConsoleMessage, type Page } from '@playwright/test';
+import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 import { ONBOARDED } from './onboarded';
 
@@ -14,7 +15,7 @@ const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (m: ConsoleMessage) => {
-    if (m.type() !== 'error' && m.type() !== 'warning') return;
+    if (!isConsoleProblem(m)) return;
     // The gate replaces the first document before it uses its preloads (dev server only).
     if (/was preloaded using link preload but not used/.test(m.text())) return;
     problems.push(`${m.type()}: ${m.text()}`);

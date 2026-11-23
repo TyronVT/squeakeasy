@@ -108,6 +108,19 @@ There is no time skip, simulated raid or reset on Sepolia: time passes on its ow
 players. **To raid another player you need two wallets**, each with Sepolia ETH and a named burrow, for example
 two browser profiles. Bandit camps work with a single wallet.
 
+## Contract v2 ("Crews & Kinds", not deployed yet)
+
+`SqueakeasyGameV2` (PIVOT P2) sits beside v1 and isn't wired to the web app or the deploy scripts yet (P5 and P7). It links the `SqueakeasyV2Logic` library, so deploy the library first and pass its address:
+
+```ts
+const lib = await ethers.deployContract('SqueakeasyV2Logic');
+const game = await ethers.deployContract('SqueakeasyGameV2', [secondsPerMinute], {
+  libraries: { SqueakeasyV2Logic: await lib.getAddress() },
+});
+```
+
+Its ABI is exported as `@squeakeasy/contracts/v2` (`pnpm --filter @squeakeasy/contracts abi` writes both). A raid uses about 11.5M gas on the local stack, under the 16,777,216 per-transaction gas cap (EIP-7825). See `docs/PROGRESS.md` (P2) for the HCU and gas measurements.
+
 ## Secrets
 
 - `.env`, `.env.*` and `.env*.local` are git-ignored (only `.env.example` is tracked). Never commit a real

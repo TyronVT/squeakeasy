@@ -2,7 +2,7 @@
 
 ## Status at a glance (2026-11-23)
 
-**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. The "Crews & Kinds" pivot (`docs/PIVOT.md`) has started: P1 (rules v2 + simulation) is done and stopped at its go / no-go gate, waiting on your decision ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)). Next: that decision, and P0, the baseline on Sepolia (needs your funded wallets).**
+**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. The "Crews & Kinds" pivot (`docs/PIVOT.md`) has started: P1 (rules v2 + simulation) is done and stopped at its go / no-go gate, waiting on your decision ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)). P2 (contract v2) is done on the local FHEVM stack, beside v1 ([below](#p2-contract-v2--done-2026-11-23)). Next: that decision, and P0, the baseline on Sepolia (needs your funded wallets).**
 
 | # | Milestone | Status |
 |---|---|---|
@@ -18,7 +18,8 @@
 | M8 | Chain integration (contract + FhevmGameClient) | ✅ done on a local FHEVM chain, awaiting review; the Sepolia deploy is waiting on wallets |
 | P0 | Pivot: baseline on Sepolia | waiting on wallets |
 | P1 | Pivot: rules v2 + simulation | ✅ done, **stopped at the go / no-go gate**. With the rule changes (round 4): G1–G4 pass; G5 (+28.7%) and G6 (36.1%) fail narrowly |
-| P2–P7 | Pivot: contract v2, assets, screens, sniff + revenge, upgrades, Sepolia v2 | not started (after the gate) |
+| P2 | Pivot: contract v2 | ✅ done on the local FHEVM stack (`SqueakeasyGameV2` beside v1); cost gate passes with at least 38% HCU headroom ([below](#p2-contract-v2--done-2026-11-23)) |
+| P3–P7 | Pivot: assets, screens, sniff + revenge, upgrades, Sepolia v2 | not started |
 | — | Feature freeze, Dec 10 | |
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
@@ -70,6 +71,79 @@ Everything is ready: see `docs/CHAIN.md`.
 ### 4. Dec 11–13: demo + README
 - A README titled "Squeakeasy" with the tagline, the architecture and privacy model, credits (fonts, the CC0 SFX made by our own generator) and a "no AI-generated art" note.
 - A demo video: open on the seal animation (`/dev/seal`, or Encrypt & seal on `/burrow`), then a real raid and replay, then a raided-while-asleep report.
+
+---
+
+## P2 Contract v2 — done (2026-11-23)
+
+PIVOT §6 P2: the v2 rules on chain, with the cost gate measured. `packages/contracts/contracts/SqueakeasyGameV2.sol` sits **beside** v1. `SqueakeasyGame.sol`, its tests and its ABI are unchanged, and its tests still pass. `apps/web` and the deploy scripts are unchanged: the FHEVM client moves to V2 in P5, and the V2 deploy comes in P7.
+
+### Done
+- **One game contract plus a linked library.** A single contract was 30 KB, over EIP-170's 24 KB limit. The FHE work now lives in `SqueakeasyV2Logic.sol` (12.1 KB), and the game is 21.9 KB. Deploying V2 means deploying the library first and passing it in `libraries: { SqueakeasyV2Logic }` (see `docs/CHAIN.md`).
+- **Every v1 feature is kept:** register, bank, raid, raidCamp, settle, energy, shutters, camps, deck rotation, two-transaction upgrades and `secondsPerMinute`.
+- **`rig(slot, externalEuint32 layout, proof, uint32 manifest)`:**
+  - The layout is packed like rules v2 `packLayout`, and the manifest like `packManifest`.
+  - The plaintext checks follow `manifestProblem`, in its order: `BadManifest`, `TooManyPieces`, `KindLocked`, `OverBudget` (including the `budget` level).
+  - The layout's kind counts are checked against the manifest under encryption, with one comparison, once at seal time. A layout that doesn't match defends as all-empty forks with its vault lane kept (`effectiveLayout`). The owner can read an `honest` flag, and the defender's report shows that effective layout.
+  - Manifests are public: `getPlayer().manifests`, `nextManifest(who)`, `Raid.manifest` and the camp manifests.
+- **`raid` / `raidCamp`** take one `externalEuint32` route + crew (`packRoute`) and resolve exactly like `resolveRaid`:
+  - matchups against the lead mouse, and guards on their lane and the next (3 wraps to 0);
+  - saturating HP and `hitDropsSlice`;
+  - `forkEvent`, 2 bits per fork, zeroed after the crew falls;
+  - the vault half through the back door, and public stars for `settle`.
+- **A crew element the raider hasn't unlocked fights as plain.** It never reverts, because the crew is secret. The route + crew reads back exactly as sent, and `Raid.crewLevel` records the level, so a replay can show it.
+- **ACL:**
+  - Raider and defender: hpAfter, forkEvent, the pantry slice, loot, vaulted and the route + crew.
+  - Defender only: the defending layout.
+  - Everyone else: nothing.
+  - Stars are publicly decryptable only. In v1 they were also granted to the raider and defender.
+- **Upgrade keys follow rules v2 `UPGRADES`:** 0 cap, 1 prod, 2 slot, 3 kinds, 4 crew, 5 budget, 6 nose.
+- **Templates.** Auto-fill layouts (on register) and camp layouts are valid v2 layouts with public manifests. Lanes and the vault are random. Auto-fill is 2 spikes and 3 grates (8 points, all unlocked at `kinds` 0). Camps are 6, 8 and 10 points; camp 2 has an iron guard.
+- **New reads:** `nextManifest(who)`, `forkTable(crewLevel)`, a public `checkManifest(...)` to pre-check a rig with `eth_call`, and `campLayout(day, i)` (a handle nobody can decrypt, for test tooling).
+- **`Raid.hpAfter` is now `euint16[6]`** (v1 used `euint8`). The values are real HP, saturating at 0.
+- **ABI:** exported as `@squeakeasy/contracts/v2`. `export-abi.ts` writes both; the v1 ABI is byte-identical.
+
+### How it stays cheap
+- At seal time, `rig` works out a "cover" word for each fork: one slot per lane, holding the kind that covers it. Guards cover two lanes, which takes one encrypted rotation.
+- A raid then does two encrypted lookups per fork: the walked lane's slot, then the lead mouse's row of a public 256-bit table of (damage, event, clean).
+- Damage sits in the table in units of 5 HP. All round-4 values fit.
+- **Gas, not HCU, was the tighter limit.** The local chain enforces EIP-7825's per-transaction cap of 16,777,216 gas. The first draft's raid needed 17.3M. The rewrite cut the raid from about 166 FHE ops to about 122.
+- **Nothing was dropped for cost:** guards keep their second lane, and `forkEvent` stays.
+
+### Cost gate
+Measured on the local cleartext FHEVM stack. The caps are read from the stack's `HCULimit` and match the protocol defaults in `@fhevm/host-contracts-cleartext` 0.13.1: 20,000,000 HCU per transaction and 5,000,000 depth. The gate is 80% of each. The suite also asserts that `raid`, `raidCamp` and `rig` stay at or under 80% of the gas cap.
+
+| Transaction | HCU global | Headroom | HCU depth | Headroom | Gas used |
+|---|---|---|---|---|---|
+| `raid` | 12,020,148 | 39.9% | 2,361,128 | 52.8% | 11.46M |
+| `raidCamp` | 12,232,148 | 38.8% | 2,361,128 | 52.8% | 10.86M |
+| `rig` | 6,586,248 | 67.1% | 1,159,096 | 76.8% | 7.72M |
+| `register` | 9,333,272 | 53.3% | 529,064 | 89.4% | 10.4–10.5M |
+| `refreshCamps` | 7,249,568 | 63.8% | 529,064 | 89.4% | 8.3M |
+
+- Hardhat's gas estimate runs about 20% above gas used: 13.2M for a raid, 78.6% of the cap.
+- For comparison, a v1 raid is 4,875,224 HCU, 2,202,000 depth and 6.68M gas.
+
+### Tests
+- **Contracts:** 25 passing, 0 failing (10 v1 and 15 V2), in about 2 minutes. The 200-raid parity test takes about 113 s.
+- **`pnpm check`** passes: 88 rules tests, 25 contract tests, and 337 web tests (plus 1 skipped).
+- The V2 suite (`test/SqueakeasyGameV2.ts`) covers:
+  - **Rules parity** with `@squeakeasy/rules/v2` `resolveRaid` on 200 random raids. They use every piece kind and element, and 1 in 10 hits an auto-fill. It checks hpAfter, forkEvent, slice, loot, vault, stars, route + crew and **exact balances** for both players. Every 10th raid also decrypts through the ACL as raider and defender. Camp parity is checked too.
+  - The fork table and the upgrade costs and times, against rules v2.
+  - `checkManifest` against `manifestProblem` on 400 random manifests and levels.
+  - Auto-fill validity and owner-only reads.
+  - Rig: manifest storage, the plaintext reverts and the re-rig fee.
+  - A manifest mismatch defends nothing, and a locked crew element fights as plain.
+  - **ACL privacy:** a third party reads nothing. The raider can't read the layout, the deck, the `honest` flag or the balances. Stars are public; hpAfter and forkEvent are not.
+  - **A privacy property:** two layouts that differ only off the walked path, or after the fall, give the raider identical data.
+  - Settle, shutters, rotation, energy, upgrades with the new keys, bank, and the cost gate (HCU and gas).
+- **Review:** an independent review traced the contract by hand against `packages/rules/src/v2` and found no input where they disagree. It found no blocking issues. It found one minor test gap, open question 4 below.
+
+### Open questions
+1. **Template fork order is public.** Auto-fill and camp layouts fix the kind per fork, so only the lanes and the vault are secret there. Shuffling the fork order under encryption would cost about 6–30 more FHE ops per layout. Worth it?
+2. **Sepolia gas is unmeasured.** The local stack also writes every result to its CleartextDB, so Sepolia should be cheaper. But a raid uses 11.46M gas (about 13.2M by Hardhat's estimate) against the 16.78M cap. P7 should measure it on Sepolia.
+3. **Damage must stay a multiple of 5, at most 155,** for the table encoding. If P6 retunes damage outside that, the encoding has to change.
+4. **The contract's privacy property test covers only half the rule.** Its two layouts differ only after the fall and in the vault lane. A pair that differs on unwalked lanes at forks the crew reaches (for example, a guard on lane 1 vs lane 3 while the route walks lane 0) isn't compared on the contract. The rules package's property test and the 200-raid parity test cover it only indirectly. Worth adding in P5.
 
 ---
 
@@ -144,10 +218,24 @@ Round 4 (final) in detail:
 ### Quality gates (2026-11-23)
 - `pnpm check` passes: 88 rules tests (61 new) and 337 web tests.
 - `pnpm build` and the bundle check pass.
-- **Playwright could not be verified in the cloud container.** Nothing under `apps/web` changed, and the web app doesn't import v2, but the run still has no verdict here:
-  - On Chromium's default GL path, every spec trips its no-console-warnings check on a Linux driver message ("GPU stall due to ReadPixels"; `playwright.config.ts` works around it on macOS only).
+- **Playwright could not be verified in the cloud container** at first. Nothing under `apps/web` changed, and the web app doesn't import v2, but the run had no verdict here:
+  - On Chromium's default GL path, every spec tripped its no-console-warnings check on a Linux driver message ("GPU stall due to ReadPixels"; `playwright.config.ts` works around it on macOS only).
   - With SwiftShader the Pixi pages render too slowly, so specs time out and the fps checks fail.
-  - Please run Playwright locally before merging. The axe checks are part of that run.
+- **Update (after P2): Playwright now runs in the cloud container.**
+  - A shared helper, `apps/web/e2e/console.ts` (`isConsoleProblem`), ignores only the exact "GPU stall due to ReadPixels" message. The 14 specs that collect console problems use it. No other check was loosened, and no config or app code changed.
+  - The container has no GPU, so Chromium runs WebGL on SwiftShader at about 3 fps. Use `--workers 1` here: with the default 2 workers, tests time out across the board.
+  - **No failure is a console warning, and none is a confirmed app bug.** Every remaining failure is an fps budget or a timing race on this slow machine. None was patched, because that would loosen real checks.
+  - **Production build** (mock mode, `--workers 1`, 21.7 min): **43 passed, 9 failed.**
+    - `m7-perf` (3 tests): 3.1, 3.2 and 6.5 fps against 55, 45 and 45. They need a GPU.
+    - `m7-a11y.spec.ts:262` and `:274` (4 failures: desktop and phone, dark and light): "the stepper outlived the audit", because the axe audit takes longer than the 2.4 s stepper.
+    - `m5-raid.spec.ts:134` "raid a rival" (fails alone too): the fast mock holds each stage for 600 ms, so the "submitted" stage is already done by the time the test checks it.
+    - `onboarding.spec.ts:61` "Heist school: play the whole loop": fails in the suite, passes alone.
+  - **Gallery suite** (`next dev`, `--workers 1`, 12.6 min): **34 passed, 4 failed.**
+    - `gallery.spec.ts:12` "bakes every part": hits its 90 s timeout; passes with a 600 s timeout.
+    - `gallery.spec.ts:52` "every gallery action runs cleanly": a click timeout, even at 600 s. It looks like many animated canvases on software GL, but that isn't confirmed.
+    - `gallery.spec.ts:78` "squad stress": 13.7 fps against 55.
+    - `replay.spec.ts:66` "down-f2" (fails alone too): the short replay has already finished when the test clicks Skip, so Skip is disabled. The app behaves correctly.
+  - Please still run Playwright locally before merging: the fps budgets and these timing checks need a real GPU.
 - Running Playwright rewrites the tracked PNGs in `docs/shots`. I reverted them.
 
 ### Open questions

@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { isConsoleProblem } from './console';
 
 /**
  * Light / dark / auto theme (docs/ui-revision.md "Theming"):
@@ -19,7 +20,7 @@ const THEME_COLOR: Record<Theme, string> = { dark: '#1d120d', light: '#f6e7c8' }
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+    if (isConsoleProblem(m)) problems.push(`${m.type()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   return problems;
