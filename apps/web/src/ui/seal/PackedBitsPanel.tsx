@@ -1,11 +1,13 @@
 'use client';
-// The packed-bits panel (SPEC §6 /burrow, §9.3, §12): a layout as the contract's euint16 (7 × 2
-// bits, F1 at bits 0–1, the back door at 12–13), its value, and the ciphertext handle chip that
-// flies in from the board at the end of "Encrypt & seal". Shared by /burrow and /dev/seal.
+// The packed-bits panel (SPEC §6 /burrow, §9.3, §12; PIVOT §3.1): a v2 layout as the contract's
+// euint32 (6 forks × [3 kind bits + 2 lane bits], F1 at bits 0–4, the back door's 2 lane bits at
+// 30–31), its value in hex, decimal and binary, and the ciphertext handle chip that flies in from
+// the board at the end of "Encrypt & seal". Shared by /burrow and /dev/seal.
 import { useLayoutEffect, useMemo, useRef, type ReactElement, type ReactNode, type Ref } from 'react';
-import { COLUMNS } from '@squeakeasy/rules';
-import { bitGroups, hex16, shortHandle } from '@/client/handles';
+import { PIECES } from '@squeakeasy/rules/v2';
+import { binary32, hex32, layoutBitGroups, shortHandle, type BitGroupV2 } from '@/client/handles';
 import { PadlockIcon } from '@/ui/icons';
+import { PieceGlyph } from '@/ui/v2';
 import { InfoTip } from '@/ui/kit/InfoTip';
 import styles from './PackedBitsPanel.module.css';
 
@@ -14,7 +16,22 @@ export type ChipState = { phase: 'none' } | { phase: 'flying'; from: { x: number
 
 export const CHIP_MS = 600;
 
+/** "kind bits 001 (Spike), lane bits 10 (lane 3)"; the back door has lane bits only. */
+export function groupBitsLabel(g: BitGroupV2): string {
+  const lane = `lane bits ${g.bits.slice(-2).join('')} (lane ${g.lane + 1})`;
+  if (g.kind === null) return lane;
+  const name = g.kind === 'empty' ? 'bare fork' : PIECES[g.kind].name;
+  return `kind bits ${g.bits.slice(0, 3).join('')} (${name}), ${lane}`;
+}
+
+/** binary32 split at the group edges, most significant first: the door, then F6 down to F1. */
+export function binaryGroups(packed: number): string[] {
+  const b = binary32(packed);
+  return [b.slice(0, 2), ...Array.from({ length: 6 }, (_, i) => b.slice(2 + i * 5, 7 + i * 5))];
+}
+
 export interface PackedBitsPanelProps {
+  /** The layout packed as rules v2 `packLayout` (an euint32). */
   packed: number;
   /** Ciphertext handle, full or short (`0x7f3a…c1`). */
   handle: string;
@@ -105,7 +122,7 @@ export function PackedBitsPanel({
   ref,
 }: PackedBitsPanelProps): ReactElement {
   const chipRef = useRef<HTMLSpanElement>(null);
-  const groups = useMemo(() => bitGroups(packed), [packed]);
+  const groups = useMemo(() => layoutBitGroups(packed), [packed]);
   const short = handle.length > 14 ? shortHandle(handle) : handle;
   const showBits = !observer;
   useChipFlight(chipRef, chip, reducedMotion, speed, onChipLanded);
@@ -151,37 +168,78 @@ export function PackedBitsPanel({
       {description ? <p className={styles.description}>{description}</p> : null}
 
       <ol className={styles.bits} aria-label="Layout code per column, F1 first">
-        {groups.map((g) => (
-          <li key={g.col} className={styles.group} data-gate={g.col === COLUMNS - 1 ? 'true' : undefined}>
-            <span className={styles.groupLabel}>
-              <span className={styles.long}>{g.label}</span>
-              <span className={styles.short}>{g.short}</span>
-            </span>
-            <span className={styles.bitPair} role="img" aria-label={showBits ? `bits ${g.bits.join('')}` : 'bits hidden'}>
-              {g.bits.map((b, i) => (
-                <span key={i} className={styles.bit} data-hidden={showBits ? undefined : 'true'} data-bit={showBits ? String(b) : undefined}>
-                  {showBits ? b : '?'}
-                </span>
-              ))}
-            </span>
-            <span className={styles.groupLane}>{showBits ? `lane ${g.lane + 1}` : '—'}</span>
-            <span className={styles.groupShift}>
-              b{g.shift}–{g.shift + 1}
-            </span>
-          </li>
-        ))}
+        {groups.map((g) => {
+          const gate = g.kind === null;
+          return (
+            <li key={g.col} className={styles.group} data-gate={gate ? 'true' : undefined}>
+              <span className={styles.groupLabel}>
+                <span className={styles.long}>{g.label}</span>
+                <span className={styles.short}>{g.short}</span>
+              </span>
+              <span className={styles.bitRow} role="img" aria-label={showBits ? groupBitsLabel(g) : 'bits hidden'}>
+                {g.bits.map((b, i) => {
+                  const part = !gate && i < 3 ? 'kind' : 'lane';
+                  return (
+                    <span
+                      key={i}
+                      className={styles.bit}
+                      data-part={part}
+                      data-hidden={showBits ? undefined : 'true'}
+                      data-bit={showBits ? String(b) : undefined}
+                    >
+                      {showBits ? b : '?'}
+                    </span>
+                  );
+                })}
+              </span>
+              <span className={styles.bitKeys} aria-hidden>
+                {gate ? null : <span className={styles.keyKind}>kind</span>}
+                <span className={styles.keyLane}>lane</span>
+              </span>
+              <span className={styles.groupMeaning} aria-hidden>
+                {!showBits ? (
+                  '—'
+                ) : gate ? (
+                  <span className={styles.vaultWord}>vault</span>
+                ) : g.kind && g.kind !== 'empty' ? (
+                  <span className={styles.pieceMark} title={PIECES[g.kind].name}>
+                    <PieceGlyph kind={g.kind} size={18} />
+                  </span>
+                ) : (
+                  <span className={styles.bareWord}>bare</span>
+                )}
+                {showBits && (gate || g.kind !== 'empty') ? <span className={styles.groupLane}>L{g.lane + 1}</span> : null}
+              </span>
+              <span className={styles.groupShift}>
+                b{g.shift}–{g.shift + g.bits.length - 1}
+              </span>
+            </li>
+          );
+        })}
       </ol>
 
       <p className={styles.value} data-testid="packed-value">
         {showBits ? (
           <>
-            = <code>{hex16(packed)}</code> · <code>{packed}</code>
+            = <code>{hex32(packed)}</code> · <code>{packed >>> 0}</code>
             {note ? <span className={styles.note}> {note}</span> : null}
           </>
         ) : (
           <span className={styles.note}>{observerNote ?? 'Rivals see only the seal, never your traps.'}</span>
         )}
       </p>
+      {showBits ? (
+        <p className={styles.binary} data-testid="packed-binary">
+          <span className={styles.binaryLabel}>bits 31 → 0</span>{' '}
+          <code aria-label={`binary ${binary32(packed)}`}>
+            {binaryGroups(packed).map((chunk, i) => (
+              <span key={i} className={styles.binaryChunk} data-gate={i === 0 ? 'true' : undefined}>
+                {chunk}
+              </span>
+            ))}
+          </code>
+        </p>
+      ) : null}
     </section>
   );
 }

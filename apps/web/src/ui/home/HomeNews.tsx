@@ -1,7 +1,7 @@
 'use client';
 // Live flavour on the home HUD: the mascot's speech bubble (Arknights "Welcome home, Doctor!") and
 // the burrow news ticker (last raid report, shutters, builder, energy, pantry, flavour lines).
-import { UPGRADES } from '@squeakeasy/rules';
+import { UPGRADES } from '@squeakeasy/rules/v2';
 import type { ReactElement, ReactNode } from 'react';
 import { durationLabel } from '@/client';
 import { HOME_NEWS_FLAVOUR } from '@/copy';

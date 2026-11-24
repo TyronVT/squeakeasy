@@ -2,14 +2,17 @@
 // "Pick a target" as a stage-select screen (docs/ui-revision.md): target cards pinned up in a
 // staggered strip. Rivals are paper WANTED posters, bandit camps are ops-blue case folders. Hover / focus / tap selects a
 // slab: it zooms and opens its dossier. Balances stay sealed (SPEC §7.2: cipher teal handle chip),
-// so you choose on trophies and level.
+// so you choose on trophies and on the public manifest (PIVOT §2.3: piece kinds and counts, never
+// where they sit).
 import { useState, type CSSProperties, type ReactElement } from 'react';
-import { SQUAD_HP } from '@squeakeasy/rules';
+import { budgetOf, CREW_HP, GUARD_DAMAGE, PIECE_DAMAGE, pieceCount } from '@squeakeasy/rules/v2';
 import { css } from '@/art/tokens';
-import type { PlayerState, TargetSummary } from '@/client/GameClient';
+import type { PlayerState, RevengeEntry, TargetSummary } from '@/client/GameClient';
 import { BoltIcon, PadlockIcon, PlayIcon, TrophyIcon } from '@/ui/icons';
 import { HudButton } from '@/ui/kit';
-import { plural, survivableHits, targetAction, trophyBand } from './raidCopy';
+import { ManifestRow } from '@/ui/v2';
+import { manifestLine, plural, targetAction, trophyBand } from './raidCopy';
+import { revengeCardLine, revengeOn } from './revengeFlow';
 import styles from './raid.module.css';
 
 export interface TargetListProps {
@@ -19,6 +22,8 @@ export interface TargetListProps {
   intel: ReadonlySet<string>;
   busy: boolean;
   onRaid(t: TargetSummary): void;
+  /** Hit back at a rival who raided you (their card offers it while your newest grudge on them is ready). */
+  onRevenge(t: TargetSummary, entry: RevengeEntry): void;
 }
 
 const O = css('outline');
@@ -57,15 +62,6 @@ function CampArt(): ReactElement {
   );
 }
 
-/** A spike glyph for the trap-level pips (trap orange: SPEC §7.2 reserves it for traps). */
-function Spike({ on }: { on: boolean }): ReactElement {
-  return (
-    <svg className={styles.pip} data-on={on ? '' : undefined} viewBox="0 0 16 16" aria-hidden focusable={false}>
-      <path d="M2 14 5 4l3 6 3-8 3 12Z" fill={on ? css('trapOrange') : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /** Why a slab can't be raided, stamped across it. */
 function stampFor(label: string): string | null {
   if (label.startsWith('Cleared')) return 'Cleared';
@@ -74,11 +70,10 @@ function stampFor(label: string): string | null {
   return null;
 }
 
-/** "Pick a target" (prototype `targetList`): balances stay sealed, so you choose on trophies and level. */
-export function TargetList({ state, targets, intel, busy, onRaid }: TargetListProps): ReactElement {
+/** "Pick a target" (prototype `targetList`): balances stay sealed, so you choose on trophies and the manifest. */
+export function TargetList({ state, targets, intel, busy, onRaid, onRevenge }: TargetListProps): ReactElement {
   const { lo, hi } = trophyBand(state.trophies);
   const [selected, setSelected] = useState<string | null>(null);
-  const hp = SQUAD_HP[state.levels.hp] ?? SQUAD_HP[0];
 
   return (
     <section className={styles.select} aria-labelledby="raid-targets-title" data-testid="raid-targets">
@@ -112,8 +107,12 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
           const action = targetAction(t, state.energy, state.now);
           const stamp = stampFor(action.label);
           const titleId = `target-${t.id}`;
-          const hits = survivableHits(hp, t.trapDamage);
+          const points = budgetOf(t.manifest);
+          const pieces = pieceCount(t.manifest);
           const pick = () => setSelected(t.id);
+          // Revenge ignores shutters and costs no energy, so it stays open when the raid button doesn't.
+          const grudge = camp ? null : revengeOn(t.id, state.revenge);
+          const grudgeId = `target-${t.id}-grudge`;
           return (
             <li
               key={t.id}
@@ -123,7 +122,8 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
               data-target={t.id}
               data-kind={camp ? 'camp' : 'rival'}
               data-selected={selected === t.id ? '' : undefined}
-              data-locked={action.disabled ? '' : undefined}
+              data-locked={action.disabled && !grudge ? '' : undefined}
+              data-revenge={grudge ? '' : undefined}
               style={{ '--i': i } as CSSProperties}
               onPointerEnter={(e) => {
                 if (e.pointerType === 'mouse') pick();
@@ -158,8 +158,8 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
                   <span className={styles.bigStat}>
                     {camp ? (
                       <>
-                        <span className={styles.bigNum}>Lv {t.trapLevel + 1}</span>
-                        <span className={styles.bigCap}>camp tier</span>
+                        <span className={styles.bigNum}>{pieces}</span>
+                        <span className={styles.bigCap}>{pieces === 1 ? 'piece rigged' : 'pieces rigged'}</span>
                       </>
                     ) : (
                       <>
@@ -170,16 +170,25 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
                       </>
                     )}
                   </span>
-                  <span className={styles.pips} title={`Trap level ${t.trapLevel + 1}`}>
-                    {[0, 1, 2].map((k) => (
-                      <Spike key={k} on={k <= t.trapLevel} />
-                    ))}
-                  </span>
                 </div>
 
                 <p className={styles.meta}>
-                  {camp ? 'Contract-run · 1 random layout' : `${t.trophies} trophies · ${plural(t.deckSize, 'rotating layout')}`} · trap level{' '}
-                  {t.trapLevel + 1}
+                  {camp ? (
+                    'Contract-run · 1 random layout'
+                  ) : (
+                    <>
+                      {/* The trophy stat above is decorative: say it here. */}
+                      <span className="sr-only">{t.trophies} trophies · </span>
+                      {plural(t.deckSize, 'rotating layout')}
+                    </>
+                  )}
+                </p>
+                {/* The public manifest: piece tags with counts. Positions and the vault stay sealed. */}
+                <div className={styles.cardManifest} data-testid="target-manifest">
+                  <ManifestRow manifest={t.manifest} label={`${t.name}'s pieces`} />
+                </div>
+                <p className={styles.manifestLine} data-testid="target-manifest-line">
+                  {manifestLine(pieces, points)}
                 </p>
                 <p className={styles.goldRow}>
                   <span className={styles.goldLabel}>Gold:</span>
@@ -196,10 +205,10 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
                 <div className={styles.dossier}>
                   <div className={styles.dossierIn}>
                     <span>
-                      Traps hit for <b>{t.trapDamage}</b>
+                      Traps hit for <b>{PIECE_DAMAGE}</b>, guards for <b>{GUARD_DAMAGE}</b>
                     </span>
                     <span>
-                      Crew survives <b>{Number.isFinite(hits) ? plural(hits, 'hit') : 'every hit'}</b>
+                      Your crew has <b>{CREW_HP} HP</b>
                     </span>
                     <span>{camp ? 'One raid a day' : 'Shutters drop after a raid'}</span>
                   </div>
@@ -217,13 +226,33 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
                 >
                   {action.label}
                 </HudButton>
+                {grudge ? (
+                  <div className={styles.cardGrudge} data-testid="target-revenge">
+                    <p id={grudgeId} className={styles.cardGrudgeLine}>
+                      {revengeCardLine(grudge)}
+                    </p>
+                    <HudButton
+                      variant="danger"
+                      size="md"
+                      block
+                      sound="confirm"
+                      icon={<PlayIcon />}
+                      disabled={busy}
+                      onClick={() => onRevenge(t, grudge)}
+                      aria-describedby={`${titleId} ${grudgeId}`}
+                      testId="target-revenge-go"
+                    >
+                      Take revenge · free
+                    </HudButton>
+                  </div>
+                ) : null}
               </div>
             </li>
           );
         })}
       </ul>
       <p className={styles.note}>
-        Rival names and burrows are sample data. Balances are hidden, so you choose on trophies and level, not on wealth.
+        Rival names and burrows are sample data. Balances are hidden, so you choose on trophies and what&apos;s rigged, not on wealth.
       </p>
     </section>
   );

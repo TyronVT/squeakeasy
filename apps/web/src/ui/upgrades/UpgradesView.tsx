@@ -3,30 +3,47 @@
 // chunky item card per track, the spendable balance in a footer strip. Paying fires a card flash,
 // a coin burst and the store's toast; a finished build stamps "Level up!" on its card.
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { UPGRADE_KEYS, UPGRADES, type UpgradeKey } from '@squeakeasy/rules';
+import { UPGRADE_KEYS, UPGRADES, type UpgradeKey } from '@squeakeasy/rules/v2';
 import { clockLabel, durationLabel, type PlayerState } from '@/client';
 import { UPGRADES_INFO, UPGRADES_LEDE } from '@/copy';
 import { useGame, useGameReady } from '@/store/useGame';
-import { CoinIcon, HeartIcon, PadlockIcon } from '@/ui/icons';
+import { CoinIcon, PadlockIcon } from '@/ui/icons';
 import { ClockIcon, Handle, PickIcon, TrapIcon, VaultIcon, focusLost, gold, goldNum } from '@/ui/common';
 import { HudButton, InfoTip, LoadingMice, shake } from '@/ui/kit';
+import { ElementIcon, PawGlyph, PieceGlyph, TackGlyph } from '@/ui/v2';
 import { MenuRibbon, MenuShade } from './MenuChrome';
-import { UPGRADE_BLURB, upgradeEffect, upgradeNow } from './effects';
+import { nextElements, nextKinds, UPGRADE_BLURB, upgradeNow, upgradePreview, upgradeStep } from './effects';
+import { UpgradePreview } from './UpgradePreview';
 import { burst, popCard } from './fx';
 import styles from './upgrades.module.css';
 
 const ART: Record<UpgradeKey, ReactElement> = {
-  trap: <TrapIcon size={88} />,
-  hp: <HeartIcon size={88} />,
   cap: <CoinIcon size={88} />,
   prod: <PickIcon size={88} />,
   slot: <PadlockIcon size={88} />,
+  kinds: <TrapIcon size={88} />,
+  crew: <ElementIcon element="ember" size={88} />,
+  budget: <TackGlyph size={88} />,
+  nose: <PawGlyph size={88} />,
 };
+
+/** The card's big picture: the option tracks show what the next level brings (axe, iron medal…). */
+function artFor(k: UpgradeKey, l: number): ReactElement {
+  if (k === 'kinds') {
+    const next = nextKinds(l)[0];
+    return next ? <PieceGlyph kind={next} size={88} /> : ART.kinds;
+  }
+  if (k === 'crew') {
+    const next = nextElements(l)[0];
+    return next ? <ElementIcon element={next} size={88} /> : ART.crew;
+  }
+  return ART[k];
+}
 
 const builderEl = () => document.querySelector<HTMLElement>('[data-testid="builder"]');
 const cardEl = (k: UpgradeKey) => document.querySelector<HTMLElement>(`[data-track="${k}"]`);
 
-/** The builder's job as a striped, glowing progress bar (same progressbar semantics as `Meter`). */
+/** The builder's job as a glowing progress bar with a lamp-shine (same progressbar semantics as `Meter`). */
 function BuildBar({ frac, label, valueText }: { frac: number; label: string; valueText: string }): ReactElement {
   const v = Math.max(0, Math.min(1, frac));
   const pct = Math.round(v * 100);
@@ -41,7 +58,7 @@ function BuildBar({ frac, label, valueText }: { frac: number; label: string; val
       aria-valuetext={valueText}
     >
       <span className={styles.barFill} style={{ width: `${Math.max(v * 100, 4)}%` }}>
-        <span className={styles.barStripes} />
+        <span className={styles.barShine} />
       </span>
       <span className={styles.barTicks} aria-hidden />
       <span className={styles.barPct} aria-hidden>
@@ -116,13 +133,15 @@ function Track({ k, s, busy, pending, levelUp, index, onUpgrade }: TrackProps): 
   const l = s.levels[k];
   const maxed = l >= u.max;
   const cost = maxed ? 0 : u.cost(l);
+  const step = maxed ? null : upgradeStep(k, l);
+  const preview = maxed ? null : upgradePreview(k, l);
   const building = s.builder?.key === k;
   const paying = pending === k;
   const total = s.store + s.vault;
   const poor = total < cost;
   const label = maxed ? 'Maxed' : building ? 'Building…' : s.builder ? 'Builder busy' : poor ? 'Not enough gold' : 'Upgrade';
   const state = maxed ? 'maxed' : building ? 'building' : s.builder ? 'busy' : poor ? 'poor' : 'ready';
-  // The building card shows the kit's striped loading state (aria-busy) instead of a dead button.
+  // The building card shows the kit's loading state (sunk face, ink dots, aria-busy) instead of a dead button.
   const disabled = !building && !paying && (maxed || !!s.builder || poor || busy);
   const titleId = `up-${k}`;
   return (
@@ -142,7 +161,7 @@ function Track({ k, s, busy, pending, levelUp, index, onUpgrade }: TrackProps): 
           Level {l + 1} of {u.max + 1}
         </span>
         <span className={styles.art} aria-hidden>
-          <span className={styles.artInner}>{ART[k]}</span>
+          <span className={styles.artInner}>{artFor(k, l)}</span>
         </span>
         {building ? (
           <span className={styles.digger} aria-hidden>
@@ -167,8 +186,27 @@ function Track({ k, s, busy, pending, levelUp, index, onUpgrade }: TrackProps): 
         ) : null}
       </div>
       <div className={styles.info}>
-        <p className={styles.effect}>{maxed ? `Maxed out: ${upgradeNow(k, l)}` : upgradeEffect(k, l)}</p>
-        <p className={styles.blurb}>{UPGRADE_BLURB[k]}</p>
+        {step ? (
+          <>
+            <p className={styles.effect} data-testid="upgrade-effect">
+              {step.headline}
+            </p>
+            <p className={styles.detail} data-testid="upgrade-detail">
+              {step.detail}
+            </p>
+            {preview ? <UpgradePreview data={preview} /> : null}
+            <p className={styles.now} data-testid="upgrade-now">
+              Now: <b>{upgradeNow(k, l)}</b>
+            </p>
+          </>
+        ) : (
+          <>
+            <p className={styles.effect} data-testid="upgrade-effect">
+              Maxed out: {upgradeNow(k, l)}
+            </p>
+            <p className={styles.blurb}>{UPGRADE_BLURB[k]}</p>
+          </>
+        )}
         {maxed ? (
           <p className={styles.price} data-maxed="">
             Fully upgraded

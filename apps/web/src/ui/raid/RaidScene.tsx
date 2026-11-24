@@ -3,17 +3,18 @@
 // the sealed `RouteBoard` with the CellGrid for picks; replay mode destroys the board and builds
 // the replay stage on the same scene. Mount through `RaidSceneLazy` (Pixi is browser-only).
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
-import type { RaidResult } from '@/client/GameClient';
+import type { Manifest, RaidResult } from '@/client/GameClient';
 import type { IntelDot } from '@/client/GameClient';
-import { trapTypeFor } from '@/art/Trap';
 import { replayAudio } from '@/audio/music';
 import { compileReplay } from '@/replay/compile';
 import type { ReplayController } from '@/replay/ReplayController';
 import type { ReplayStage } from '@/replay/stage';
+import { raiderReplayInput } from '@/replay/inputs';
 import type { ReplayInput } from '@/replay/types';
 import PixiStageLazy from '@/scene/PixiStageLazy';
 import { createReplayStage } from '@/scene/replayStage';
 import { RouteBoard, type RoutePicks } from '@/scene/routeBoard';
+import { NO_HINTS, type SniffHints } from '@/scene/sniffHints';
 import type { TunnelScene } from '@/scene/TunnelScene';
 import { CellGrid } from '@/ui/scene/CellGrid';
 import styles from './raid.module.css';
@@ -24,6 +25,8 @@ export interface RaidReplaySource {
   result: RaidResult;
   targetId: string;
   targetName: string;
+  /** The target's public manifest at raid time (shown beside the replay; optional). */
+  manifest?: Manifest;
 }
 
 export interface RaidSceneProps {
@@ -32,6 +35,8 @@ export interface RaidSceneProps {
   mode: 'route' | 'running' | 'replay';
   picks: RoutePicks;
   intel: readonly IntelDot[];
+  /** The player's own sniff answers as board hints (scout marks, the vault tag). */
+  hints?: SniffHints;
   onPick(col: number, lane: number): void;
   describe(col: number, lane: number): string | null;
   replay: RaidReplaySource | null;
@@ -50,18 +55,11 @@ interface Live {
 
 /** The raider's replay input (SPEC §9.2): their route and decrypted outcome, never a layout. */
 export function raiderInput(src: RaidReplaySource): ReplayInput {
-  return {
-    perspective: 'raider',
-    route: src.result.route,
-    outcome: src.result.outcome,
-    attackerName: 'you',
-    defenderName: src.targetName,
-    trapTypes: Array.from({ length: 6 }, (_, j) => trapTypeFor(src.targetId, j)),
-  };
+  return raiderReplayInput(src.result, { id: src.targetId, name: src.targetName, manifest: src.manifest });
 }
 
 export default function RaidScene(props: RaidSceneProps): ReactElement {
-  const { seed, mode, picks, intel, onPick, describe, replay, reducedMotion, onController, label } = props;
+  const { seed, mode, picks, intel, hints = NO_HINTS, onPick, describe, replay, reducedMotion, onController, label } = props;
   const [scene, setScene] = useState<TunnelScene | null>(null);
   const [board, setBoard] = useState<RouteBoard | null>(null);
   const [layoutGen, setLayoutGen] = useState(0);
@@ -136,6 +134,9 @@ export default function RaidScene(props: RaidSceneProps): ReactElement {
   useEffect(() => {
     if (board) board.reducedMotion = reducedMotion;
   }, [board, reducedMotion]);
+  useEffect(() => {
+    board?.setHints(hints);
+  }, [board, hints]);
 
   // Replays hold absolute coordinates: rebuild after a resize (debounced to the end of a drag).
   useEffect(() => {

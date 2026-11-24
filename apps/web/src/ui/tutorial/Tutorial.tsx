@@ -1,51 +1,82 @@
 'use client';
 // /tutorial, "Heist school": the first-run tutorial. The player plays one pass of the loop with
-// their own hands instead of reading about it (docs/PROGRESS.md "Onboarding"):
-//   Raid  → sneak through a sleeping rival's sealed burrow, watch the replay, collect loot, notice
-//           the lanes you skipped stay sealed;
-//   Rig   → the rival wakes up angry: trap your own burrow, seal it, look at it through their eyes;
+// their own hands instead of reading about it (docs/PROGRESS.md "Onboarding", PIVOT §3.3):
+//   Raid  → read a sleeping rival's manifest, kit out a crew that counters it, send one scout (its
+//           answer is pinned on the board), pick a route, watch the replay (ember melting frost),
+//           collect loot, notice the lanes you skipped stay sealed;
+//   Rig   → the rival wakes up angry: spend your rig budget on pieces, hide the vault, seal, and look
+//           at it through their eyes (fog plus the manifest);
 //   Bank  → tuck pantry gold behind the back door;
-//   Sleep → go to bed, get raided while offline, watch your traps work, shutters drop;
-//   Grow  → spend the loot on an upgrade, then the loop ring recaps what you just did.
+//   Sleep → go to bed, get raided while offline, watch your pieces stop their crew, then the report
+//           with their crew and the revenge token it earned you;
+//   Grow  → buy an unlock (Trap kinds brings the axe), then the loop ring recaps what you just did.
 // Usual game first-run patterns: a coach character with one short line per step, a dimmed screen
 // with a spotlight and a pointing paw on the one thing to do, rewards flying into the resource
 // bar, chapter pips, and Skip always on screen. Everything runs in a local sandbox
 // (src/tutorial/sandbox.ts): no wallet, no transactions, same in mock and chain mode.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { GATE, gateReached, type Lane } from '@squeakeasy/rules';
-import type { DefenseReport, LoopPhase, RaidResult, RaidStage } from '@/client/GameClient';
+import { PRODUCTION_PER_HOUR } from '@squeakeasy/rules';
+import { describeSniffAnswer, GATE, PIECES, type Crew, type Element } from '@squeakeasy/rules/v2';
+import type { DefenseReport, LoopPhase, RaidResult, RaidStage, SniffRecord } from '@/client/GameClient';
 import { useMusic } from '@/audio/music';
 import { sfx } from '@/audio/sfx';
 import type { ReplayController } from '@/replay/ReplayController';
 import { completeRoute, EMPTY_PICKS, pickLane, pickedCount, type RoutePicks } from '@/scene/routePicks';
+import { NO_HINTS, sniffHints } from '@/scene/sniffHints';
 import { selectReducedMotion, useGame } from '@/store/useGame';
 import { markOnboarded, safeNext } from '@/tutorial/onboarded';
 import {
   completeDraft,
   counterRaid,
+  COUNTER_ELEMENT,
+  CREW_ELEMENTS,
+  crewCounters,
+  draftCost,
+  draftManifest,
+  draftProblem,
   EMPTY_DRAFT,
   fillForks,
   hoursLabel,
   nextEmpty,
-  placed,
+  piecesPlaced,
+  placeInDraft,
   raidNyx,
+  RIG_POINTS,
   RIVAL,
+  RIVAL_MANIFEST,
+  RIVAL_PIECES,
+  RIVAL_POINTS,
+  SCOUT,
+  scoutNyx,
   SHUTTER_MINUTES,
   START,
+  START_CREW,
+  suggestedLane,
   TUTORIAL_UPGRADE,
+  UNLOCKED_KINDS,
+  WHISKERS,
   type Draft,
 } from '@/tutorial/sandbox';
 import { CHAPTERS, chapterIndex, nextStep, stageViewFor, stepDef, type StepId } from '@/tutorial/script';
 import { MascotMark } from '@/ui/Wordmark';
 import { ReportCard } from '@/ui/burrow/ReportCard';
+import { ManifestPreview } from '@/ui/burrow/editor/ManifestPreview';
+import { RigKit } from '@/ui/burrow/editor/RigKit';
+import { editSound, pendingCost, type EditorTool } from '@/ui/burrow/editor/logic';
 import { ShuttersIcon, TrapIcon, VaultIcon, goldNum } from '@/ui/common';
 import { LoopRing } from '@/ui/home/LoopMap';
 import { CoinIcon, CrossIcon, MoonIcon, PadlockIcon, PlayIcon, TrophyIcon } from '@/ui/icons';
 import { HudButton, InfoTip, ResourcePill, navigate, shake } from '@/ui/kit';
+import { ElementToken } from '@/ui/raid/CrewPicker';
+import { CREW_INDEXES, elementChoices, withSlot, type CrewIndex } from '@/ui/raid/crewCopy';
+import raidStyles from '@/ui/raid/raid.module.css';
 import { StageStepper } from '@/ui/raid/StageStepper';
 import { ReplayControls } from '@/ui/replay/ReplayControls';
 import { ResultCard } from '@/ui/replay/ResultCard';
 import type { Face } from '@/ui/scenes/SceneMouse';
+import { UpgradePreview } from '@/ui/upgrades/UpgradePreview';
+import { upgradePreview, upgradeStep } from '@/ui/upgrades/effects';
+import { CrewSlotCard, ManifestRow, ScoutPickerChip, WhiskerCounter } from '@/ui/v2';
 import { CoachMark, type CoachMarkProps } from './CoachMark';
 import TutorialStageLazy from './TutorialStageLazy';
 import styles from './tutorial.module.css';
@@ -55,12 +86,20 @@ const SEND_STEP_MS = 520;
 const NIGHT_MS = 2600;
 const BUILD_MS = 1800;
 /** Gold the mine digs overnight (8h at level 1). */
-const OVERNIGHT = 8 * 120;
+const OVERNIGHT = 8 * PRODUCTION_PER_HOUR[0];
 const RING_ORDER: LoopPhase[] = ['rig', 'bank', 'raid', 'replay', 'loot', 'upgrade'];
+/** A short beat after the third mouse gets its element, so the card flip lands before the step moves on. */
+const CREW_DONE_MS = 450;
 
 const T = (id: string) => `[data-tut="${id}"]`;
 const COL = (col: number) => `[data-testid="tutorial-stage"] [data-col="${col}"]`;
+const CELL = (col: number, lane: number) => `[data-testid="tutorial-stage"] [data-col="${col}"][data-lane="${lane}"]`;
 const GRID = '[data-testid="tutorial-stage"] [data-col]';
+const TOKEN = (el: Element) => `[data-tut="crew"] [data-testid="crew-element"][data-element="${el}"]`;
+
+const UPGRADE_STEP = upgradeStep(TUTORIAL_UPGRADE.key, TUTORIAL_UPGRADE.level);
+const UPGRADE_PREVIEW = upgradePreview(TUTORIAL_UPGRADE.key, TUTORIAL_UPGRADE.level);
+const NEW_PIECE = PIECES[TUTORIAL_UPGRADE.unlocks[0] ?? 'axe'].name.toLowerCase();
 
 interface Purse {
   store: number;
@@ -90,6 +129,76 @@ function EyeIcon(): ReactElement {
       <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" fill="var(--fog)" stroke="var(--outline)" strokeWidth="2" strokeLinejoin="round" />
       <circle cx="12" cy="12" r="3.6" fill="var(--cipher)" stroke="var(--outline)" strokeWidth="2" />
     </svg>
+  );
+}
+
+/** Nyx's case file: the public manifest, pinned to a paper slip. Positions stay sealed. */
+function CaseFile(): ReactElement {
+  return (
+    <section className={styles.caseFile} data-tut="manifest" aria-labelledby="tut-case-title" data-testid="tut-manifest">
+      <span className={styles.caseTack} aria-hidden />
+      <h2 id="tut-case-title" className={styles.caseTitle}>
+        {RIVAL.name}&apos;s manifest
+      </h2>
+      <ManifestRow manifest={RIVAL_MANIFEST} label={`${RIVAL.name}'s pieces`} />
+      <p className={styles.caseLine}>
+        {RIVAL_PIECES} pieces · {RIVAL_POINTS} rig points. Which fork each one guards stays sealed.
+      </p>
+    </section>
+  );
+}
+
+/** The crew lesson: three mice in lead order and the element tray (plain and ember unlocked). */
+function CrewMini({ crew, active, onActive, onPick }: { crew: Crew; active: CrewIndex; onActive(i: CrewIndex): void; onPick(e: Element): void }): ReactElement {
+  const choices = useMemo(() => elementChoices(CREW_ELEMENTS), []);
+  return (
+    <section className={`${raidStyles.roster} ${styles.crew}`} data-tut="crew" aria-labelledby="tut-crew-title" data-testid="tut-crew">
+      <h2 id="tut-crew-title" className={raidStyles.rosterTitle}>
+        Pick your crew
+      </h2>
+      <ol className={raidStyles.crewSlots} aria-label="Your crew, in lead order">
+        {CREW_INDEXES.map((i) => (
+          <li key={i} style={{ '--i': i } as CSSProperties} data-testid="crew-slot" data-element={crew[i]}>
+            <CrewSlotCard index={i} element={crew[i]} state={active === i ? 'selected' : 'default'} onSelect={onActive} />
+          </li>
+        ))}
+      </ol>
+      <div className={raidStyles.tray} role="group" aria-labelledby="tut-crew-tray">
+        <p id="tut-crew-tray" className={raidStyles.trayTitle}>
+          Mouse {active + 1} carries
+        </p>
+        <ul className={raidStyles.trayRow}>
+          {choices.map((c) => (
+            <li key={c.element}>
+              <ElementToken choice={c} on={crew[active] === c.element} onPick={onPick} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** The one sniff: a scout down a lane through F1–F3, for a whisker. */
+function ScoutMini({ picked, whiskers, onPick, onSend }: { picked: boolean; whiskers: number; onPick(): void; onSend(): void }): ReactElement {
+  return (
+    <section className={styles.scout} data-tut="scout" aria-labelledby="tut-scout-title" data-testid="tut-scout">
+      <div className={styles.scoutHead}>
+        <h2 id="tut-scout-title" className={styles.caseTitle}>
+          Sniff
+        </h2>
+        <WhiskerCounter have={whiskers} max={WHISKERS} spend={picked ? 1 : 0} />
+      </div>
+      <p className={styles.caseLine}>Only you can read the answer.</p>
+      <div className={styles.scoutRow}>
+        <span data-tut="scout-chip">
+          <ScoutPickerChip lane={SCOUT.lane} from={SCOUT.from} state={picked ? 'selected' : 'default'} onSelect={onPick} />
+        </span>
+        <HudButton variant="play" disabled={!picked} onClick={onSend} testId="tut-scout-go" data-tut="scout-go">
+          Send the scout · 1 whisker
+        </HudButton>
+      </div>
+    </section>
   );
 }
 
@@ -141,19 +250,26 @@ function NightFall({ alarm }: { alarm: boolean }): ReactElement {
 export function Tutorial(): ReactElement {
   const reducedMotion = useGame(selectReducedMotion);
   const [step, setStep] = useState<StepId>('hello');
+  const [crew, setCrew] = useState<Crew>(START_CREW);
+  const [mouse, setMouse] = useState<CrewIndex>(0);
+  const [scoutPicked, setScoutPicked] = useState(false);
+  const [sniff, setSniff] = useState<SniffRecord | null>(null);
+  const [whiskers, setWhiskers] = useState(WHISKERS);
   const [picks, setPicks] = useState<RoutePicks>(EMPTY_PICKS);
   const [sendStage, setSendStage] = useState<RaidStage | null>(null);
   const [raid, setRaid] = useState<RaidResult | null>(null);
   const [ctl, setCtl] = useState<ReplayController | null>(null);
   const [purse, setPurse] = useState<Purse>({ ...START });
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [tool, setTool] = useState<EditorTool>('grate');
+  const [rigNote, setRigNote] = useState<string | null>(null);
   const [sealKey, setSealKey] = useState(0);
   const [observer, setObserver] = useState(false);
   const [eyeSeen, setEyeSeen] = useState(false);
   const [alarm, setAlarm] = useState(false);
   const [defense, setDefense] = useState<DefenseReport | null>(null);
   const [shutters, setShutters] = useState(false);
-  const [trapLevel, setTrapLevel] = useState(1);
+  const [kindsLevel, setKindsLevel] = useState<number>(TUTORIAL_UPGRADE.level);
   const [ringPhase, setRingPhase] = useState<LoopPhase | null>(null);
   const [skipAsk, setSkipAsk] = useState(false);
   const [loot, setLoot] = useState(0);
@@ -192,8 +308,35 @@ export function Tutorial(): ReactElement {
   // Practice replays chase; the rest of Heist school keeps the route's base track.
   useMusic(step === 'replay' || step === 'defense' ? 'chase' : null);
   const route = completeRoute(picks);
+  const hints = useMemo(() => (sniff ? sniffHints([sniff]) : NO_HINTS), [sniff]);
 
-  // ---- Raid ---------------------------------------------------------------------
+  // ---- Raid: crew and scout --------------------------------------------------------
+  const pickElement = (el: Element) => {
+    if (step !== 'crew') return;
+    const n = withSlot(crew, mouse, el);
+    setCrew(n);
+    if (crewCounters(n)) {
+      sfx.play('sizzle');
+      later(() => setStep((s) => (s === 'crew' ? 'sniff' : s)), CREW_DONE_MS);
+      return;
+    }
+    // Hand the tray to the next mouse still waiting for the counter element.
+    if (el === COUNTER_ELEMENT) {
+      const waiting = CREW_INDEXES.find((i) => n[i] !== COUNTER_ELEMENT);
+      if (waiting !== undefined) setMouse(waiting);
+    }
+  };
+
+  const sendScout = () => {
+    if (step !== 'sniff' || !scoutPicked) return;
+    sfx.play('sniff');
+    later(() => sfx.play('scoutPatter'), 260);
+    setWhiskers((w) => w - 1);
+    setSniff(scoutNyx());
+    go('pick');
+  };
+
+  // ---- Raid: route ------------------------------------------------------------------
   const onPick = useCallback(
     (col: number, lane: number) => {
       if (step === 'pick' || step === 'launch') {
@@ -202,14 +345,18 @@ export function Tutorial(): ReactElement {
         setPicks(n);
         setStep(completeRoute(n) ? 'launch' : 'pick');
       } else if (step === 'rig' || step === 'seal') {
-        sfx.play(col === GATE ? 'uiClick' : 'trapClick');
-        const n = [...draft];
-        n[col] = lane as Lane;
-        setDraft(n);
-        setStep(completeDraft(n) ? 'seal' : 'rig');
+        const r = placeInDraft(draft, col, lane, tool);
+        if (!r.ok) {
+          setRigNote(r.message);
+          return;
+        }
+        setRigNote(null);
+        if (r.changed) sfx.play(editSound(col, tool));
+        setDraft(r.draft);
+        setStep(draftProblem(r.draft) === null ? 'seal' : 'rig');
       }
     },
-    [step, picks, draft],
+    [step, picks, draft, tool],
   );
 
   const launch = () => {
@@ -218,7 +365,7 @@ export function Tutorial(): ReactElement {
     go('sending');
     SEND_STAGES.forEach((s, i) => later(() => setSendStage(s), SEND_STEP_MS * i));
     later(() => {
-      setRaid(raidNyx(route));
+      setRaid(raidNyx(route, crew));
       go('replay');
     }, SEND_STEP_MS * SEND_STAGES.length + 200);
   };
@@ -247,10 +394,10 @@ export function Tutorial(): ReactElement {
     sfx.play('uiClick');
     const n = fillForks(draft);
     setDraft(n);
-    setStep(completeDraft(n) ? 'seal' : 'rig');
+    setStep(draftProblem(n) === null ? 'seal' : 'rig');
   };
   const seal = () => {
-    if (!completeDraft(draft) || step !== 'seal') return;
+    if (!completeDraft(draft) || draftProblem(draft) !== null || step !== 'seal') return;
     go('sealing');
     setSealKey((k) => k + 1);
   };
@@ -294,7 +441,12 @@ export function Tutorial(): ReactElement {
     if (!defense) return;
     const lost = defense.outcome.storeLoot + defense.outcome.vaultLoot;
     sfx.play('fanfare');
-    setPurse((p) => ({ ...p, store: Math.max(0, p.store - lost) + OVERNIGHT, vault: p.vault - defense.outcome.vaultLoot, trophies: p.trophies + defense.trophyDelta }));
+    setPurse((p) => ({
+      ...p,
+      store: Math.max(0, p.store - defense.outcome.storeLoot) + OVERNIGHT,
+      vault: Math.max(0, p.vault - (lost - defense.outcome.storeLoot)),
+      trophies: p.trophies + defense.trophyDelta,
+    }));
     setShutters(true);
     go('upgrade');
   };
@@ -309,7 +461,7 @@ export function Tutorial(): ReactElement {
     sfx.play('uiClick');
     go('building');
     later(() => {
-      setTrapLevel(2);
+      setKindsLevel(TUTORIAL_UPGRADE.level + 1);
       sfx.play('fanfare');
       shake(undefined, 5);
       go('done');
@@ -343,34 +495,75 @@ export function Tutorial(): ReactElement {
           onNext: advance,
           nextLabel: "Let's sneak in",
         };
+      case 'manifest':
+        return {
+          mode: 'talk',
+          mood: 'focus',
+          text: 'Every burrow posts a manifest: what is inside, never where.',
+          target: T('manifest'),
+          hand: null,
+          onNext: advance,
+          nextLabel: 'Pick my crew',
+        };
+      case 'crew': {
+        const ready = crew.filter((e) => e === COUNTER_ELEMENT).length;
+        // The picked mouse already carries ember: point at the next one still waiting instead.
+        const waiting = CREW_INDEXES.find((i) => crew[i] !== COUNTER_ELEMENT);
+        const onDone = crew[mouse] === COUNTER_ELEMENT;
+        const text = crewCounters(crew)
+          ? 'Three ember mice. Frost doesn’t stand a chance.'
+          : onDone && waiting !== undefined
+            ? `Mouse ${waiting + 1} still needs ember. Tap its card.`
+            : ready === 0
+              ? 'Frost everywhere. Ember melts frost: hand mouse 1 ember!'
+              : `Ember for mouse ${mouse + 1} too.`;
+        const slot = waiting === undefined ? null : `[data-tut="crew"] [data-testid="crew-slot"]:nth-child(${waiting + 1}) button`;
+        const at = onDone ? slot : TOKEN(COUNTER_ELEMENT);
+        return { mode: 'do', mood: 'focus', text, target: T('crew'), hand: at, focus: at };
+      }
+      case 'sniff':
+        return scoutPicked
+          ? { mode: 'do', mood: 'shout', text: 'Off you go, scout!', target: T('scout'), hand: T('scout-go'), focus: T('scout-go') }
+          : {
+              mode: 'do',
+              mood: 'focus',
+              text: `Spend a whisker: send a scout down lane ${SCOUT.lane + 1}.`,
+              target: T('scout'),
+              hand: `${T('scout-chip')} button`,
+              focus: `${T('scout-chip')} button`,
+            };
       case 'pick': {
-        const n = 7 - pickedCount(picks);
+        const lane = nextPick >= 0 ? suggestedLane(nextPick) : null;
+        const blocked = lane !== null && hints.scouts.some((h) => h.col === nextPick && h.lane === lane && h.mark === 'blocked');
         const text =
-          pickedCount(picks) === 0
-            ? 'Tap a tunnel to sneak in. Traps hide in the fog!'
-            : nextPick === GATE
-              ? 'Last one: the vault hides behind one back door.'
-              : `One lane per fork. ${n} to go.`;
-        return { mode: 'do', mood: 'focus', text, target: GRID, hand: nextPick >= 0 ? COL(nextPick) : null, focus: nextPick >= 0 ? COL(nextPick) : null };
+          nextPick === GATE
+            ? 'Last one: the vault hides behind one back door.'
+            : lane === null
+              ? `One lane per fork. ${7 - pickedCount(picks)} to go.`
+              : blocked
+                ? 'Blocked? Probably frost. Ember melts it: walk right in!'
+                : 'Your scout ran clear here. Easy gold.';
+        const at = nextPick < 0 ? null : lane !== null ? CELL(nextPick, lane) : COL(nextPick);
+        return { mode: 'do', mood: 'focus', text, target: GRID, hand: at, focus: at };
       }
       case 'launch':
         return { mode: 'do', mood: 'shout', text: 'Route set. Send the crew!', target: [GRID, T('go')], hand: T('go'), focus: T('go') };
       case 'sending':
-        return { mode: 'watch', text: '', quiet: true };
       case 'replay':
         return { mode: 'watch', text: '', quiet: true };
       case 'loot': {
         const o = raid?.outcome;
+        const counters = o ? o.forkEvents.filter((e) => e === 'countered').length : 0;
         const text = !o
           ? ''
           : o.vaulted
             ? `Jackpot! You cracked ${RIVAL.name}'s vault.`
-            : gateReached(o)
-              ? 'Wrong back door, but the pantry paid out.'
+            : counters > 0
+              ? 'See the frost melt? Ember counters frost: no damage at all!'
               : o.storeLoot > 0
-                ? 'Ouch, the traps got us. Still nicked some gold!'
-                : 'Ouch, first fork! Every raid teaches you something.';
-        return { mode: 'do', mood: o?.vaulted ? 'shout' : o && gateReached(o) ? 'happy' : 'worried', text, target: T('collect'), focus: T('collect') };
+                ? 'Not a whiff of frost on your path, but the pantry paid out.'
+                : 'Ouch! Every raid teaches you something.';
+        return { mode: 'do', mood: o?.vaulted ? 'shout' : 'happy', text, target: T('collect'), focus: T('collect') };
       }
       case 'fog':
         return {
@@ -382,7 +575,7 @@ export function Tutorial(): ReactElement {
               See the fog where you didn&apos;t walk? Still sealed. Even we can&apos;t peek.
               <InfoTip label="Why it stays sealed">
                 {RIVAL.name}&apos;s layout is encrypted. The raid is worked out on the sealed data, so you only learn what happened on the lanes your crew
-                actually walked.
+                actually walked, plus what your own scout told you.
               </InfoTip>
             </>
           ),
@@ -394,25 +587,35 @@ export function Tutorial(): ReactElement {
         return {
           mode: 'talk',
           mood: 'worried',
-          text: `Uh-oh. ${RIVAL.name} woke up, and ${RIVAL.name} is mad. Trap your burrow, quick!`,
+          text: `Uh-oh. ${RIVAL.name} woke up, and ${RIVAL.name} is mad. Rig your burrow, quick!`,
           target: '[data-testid="tutorial-stage"]',
           hand: null,
           onNext: advance,
           nextLabel: 'Rig my burrow',
         };
       case 'rig': {
-        const forks = placed(draft, true);
+        const forks = piecesPlaced(draft);
+        const left = RIG_POINTS - draftCost(draft);
         const text =
           forks === 0
-            ? 'Tap a lane to hide a trap in fork 1.'
+            ? `Pick a piece, tap a fork. You have ${RIG_POINTS} rig points.`
             : nextRig === GATE
               ? 'Now hide your vault behind one back door.'
-              : `One trap per fork. ${GATE - forks} to go.`;
-        const targets = forks >= 2 && nextRig !== GATE ? [GRID, T('fill')] : [GRID];
+              : forks === 1
+                ? `${RIVAL.name} loves frost. Ember grates hit frost mice twice as hard.`
+                : `${left} ${left === 1 ? 'point' : 'points'} left, ${GATE - forks} ${GATE - forks === 1 ? 'fork' : 'forks'} to go.`;
+        const targets = forks >= 2 && nextRig !== GATE ? [GRID, T('kit'), T('fill')] : [GRID, T('kit')];
         return { mode: 'do', mood: 'focus', text, target: targets, hand: nextRig !== null ? COL(nextRig) : null, focus: nextRig !== null ? COL(nextRig) : null };
       }
       case 'seal':
-        return { mode: 'do', mood: 'shout', text: 'Looks nasty. Now seal it so nobody can see inside.', target: [GRID, T('seal')], hand: T('seal'), focus: T('seal') };
+        return {
+          mode: 'do',
+          mood: 'shout',
+          text: `Looks nasty. Seal it: ${RIVAL.name} reads the manifest, never where.`,
+          target: [GRID, T('manifest-slip'), T('seal')],
+          hand: T('seal'),
+          focus: T('seal'),
+        };
       case 'sealing':
         return { mode: 'watch', text: '', quiet: true };
       case 'eye':
@@ -420,8 +623,8 @@ export function Tutorial(): ReactElement {
           ? {
               mode: 'talk',
               mood: 'happy',
-              text: `Just fog. ${RIVAL.name} can't see a thing, and neither can we.`,
-              target: [GRID, T('eye')],
+              text: `Fog and a manifest. That's all ${RIVAL.name} gets.`,
+              target: [GRID, T('eye'), T('manifest-slip')],
               hand: null,
               onNext: () => {
                 setObserver(false);
@@ -440,37 +643,84 @@ export function Tutorial(): ReactElement {
         const o = defense?.outcome;
         const text = !o
           ? ''
-          : o.storeLoot > 0
-            ? `Your traps got ${RIVAL.name}! Shutters are down: you're safe for ${hoursLabel(SHUTTER_MINUTES)}.`
-            : `${RIVAL.name} left empty-pawed! Shutters are down for ${hoursLabel(SHUTTER_MINUTES)}.`;
-        return { mode: 'do', mood: 'shout', text, target: T('wake'), focus: T('wake') };
+          : o.stars === 0
+            ? `Defended! Study ${RIVAL.name}'s crew: your revenge raid is free for a day.`
+            : `${RIVAL.name} got through. Study that crew: your revenge raid is free for a day.`;
+        return {
+          mode: 'do',
+          mood: o && o.stars === 0 ? 'shout' : 'determined',
+          text,
+          target: ['[data-testid="report-crew"]', '[data-testid="revenge-slip"]', T('wake')],
+          hand: T('wake'),
+          focus: T('wake'),
+        };
       }
       case 'upgrade':
-        return { mode: 'do', mood: 'determined', text: 'Your mine dug gold all night. Spend it: meaner traps!', target: T('upgrade-go'), focus: T('upgrade-go') };
+        return {
+          mode: 'do',
+          mood: 'determined',
+          text: `Shutters down, gold dug. Spend it: the ${NEW_PIECE}!`,
+          target: T('upgrade'),
+          hand: T('upgrade-go'),
+          focus: T('upgrade-go'),
+        };
       case 'building':
         return { mode: 'watch', text: '', quiet: true };
       case 'done':
         // The finale card speaks for itself; the coach just points.
         return { mode: 'do', mood: 'shout', text: "That's the whole loop. Now go raid for real!", target: T('finish'), focus: T('finish'), quiet: true };
     }
-  }, [step, picks, draft, raid, defense, eyeSeen, observer, advance]);
+  }, [step, crew, mouse, scoutPicked, picks, hints, draft, raid, defense, eyeSeen, observer, advance]);
 
   // ---- render -------------------------------------------------------------------
   const interactive = step === 'pick' || step === 'launch' || step === 'rig' || step === 'seal';
   const replaying = step === 'replay' || step === 'defense';
-  const fogCell = step === 'fog' && raid ? { col: 0, lane: ((raid.route[0]! + 2) % 4) as Lane } : null;
+  // A lane the crew never walked, past the forks the scout looked at.
+  const fogCell = step === 'fog' && raid ? { col: 3, lane: ((raid.route[3]! + 2) % 4) as 0 | 1 | 2 | 3 } : null;
   const def = stepDef(step);
+  const manifest = draftManifest(draft);
+  const used = draftCost(draft);
+  const nextRig = nextEmpty(draft);
+  const pending = step === 'rig' && nextRig !== null && nextRig < GATE ? pendingCost({ forks: draft.forks, vault: 0 }, tool, nextRig) : 0;
 
   let deck: ReactNode = null;
-  if (step === 'pick' || step === 'launch') {
+  if (step === 'manifest') {
+    deck = <CaseFile />;
+  } else if (step === 'crew') {
     deck = (
-      <div className={styles.deckRow}>
-        <span className={styles.meter} aria-live="polite">
-          <b>{pickedCount(picks)}</b>/7 picked
-        </span>
-        <HudButton variant="play" size="lg" icon={<PlayIcon />} disabled={!route} onClick={launch} testId="tut-go" data-tut="go">
-          Go!
-        </HudButton>
+      <div className={styles.deckStack}>
+        <CaseFile />
+        <CrewMini crew={crew} active={mouse} onActive={setMouse} onPick={pickElement} />
+      </div>
+    );
+  } else if (step === 'sniff') {
+    deck = (
+      <ScoutMini
+        picked={scoutPicked}
+        whiskers={whiskers}
+        onPick={() => {
+          sfx.play('uiClick');
+          setScoutPicked(true);
+        }}
+        onSend={sendScout}
+      />
+    );
+  } else if (step === 'pick' || step === 'launch') {
+    deck = (
+      <div className={styles.deckStack}>
+        {sniff && (
+          <p className={styles.heard} data-testid="tut-scout-answer">
+            <b>Scout:</b> {describeSniffAnswer(sniff.question, sniff.answer)}
+          </p>
+        )}
+        <div className={styles.deckRow}>
+          <span className={styles.meter} aria-live="polite">
+            <b>{pickedCount(picks)}</b>/7 picked
+          </span>
+          <HudButton variant="play" size="lg" icon={<PlayIcon />} disabled={!route} onClick={launch} testId="tut-go" data-tut="go">
+            Go!
+          </HudButton>
+        </div>
       </div>
     );
   } else if (step === 'sending') {
@@ -478,44 +728,65 @@ export function Tutorial(): ReactElement {
   } else if (replaying && ctl) {
     deck = <ReplayControls controller={ctl} className={styles.transport} />;
   } else if (step === 'rig' || step === 'seal' || step === 'sealing') {
-    const showFill = placed(draft, true) >= 2 && placed(draft, true) < GATE;
-    const vaultHidden = draft[GATE] !== null;
-    // Fixed-size pieces: the row must not re-centre as the counts change or Fill comes and goes.
+    const placedN = piecesPlaced(draft);
+    const showFill = placedN >= 2 && placedN < GATE;
+    const vaultHidden = draft.vault !== null;
     deck = (
-      <div className={styles.deckRow}>
-        <span className={`${styles.meter} ${styles.rigMeter}`} aria-live="polite">
-          <TrapIcon size={20} /> <b>{placed(draft, true)}</b>/6 traps
-          <span className={styles.vaultMark} data-on={vaultHidden ? '' : undefined}>
-            <VaultIcon size={18} />
-            <span className={styles.vaultGlyph} aria-hidden>
-              {vaultHidden ? '✓' : '–'}
+      <div className={styles.deckStack}>
+        <div className={styles.rigDeck}>
+          <div data-tut="kit">
+            <RigKit tool={tool} unlocked={UNLOCKED_KINDS} onSelect={setTool} used={used} total={RIG_POINTS} pending={pending} />
+          </div>
+          <div data-tut="manifest-slip">
+            <ManifestPreview manifest={manifest} used={used} total={RIG_POINTS} problem={null} />
+          </div>
+        </div>
+        {rigNote && (
+          <p className={styles.rigNote} role="status" data-testid="tut-rig-note">
+            {rigNote}
+          </p>
+        )}
+        {/* Fixed-size pieces: the row must not re-centre as the counts change or Fill comes and goes. */}
+        <div className={styles.deckRow}>
+          <span className={`${styles.meter} ${styles.rigMeter}`} aria-live="polite">
+            <TrapIcon size={20} /> <b>{placedN}</b>/6 forks
+            <span className={styles.vaultMark} data-on={vaultHidden ? '' : undefined}>
+              <VaultIcon size={18} />
+              <span className={styles.vaultGlyph} aria-hidden>
+                {vaultHidden ? '✓' : '–'}
+              </span>
+              <span className="sr-only">{vaultHidden ? ', vault hidden' : ', vault not hidden yet'}</span>
             </span>
-            <span className="sr-only">{vaultHidden ? ', vault hidden' : ', vault not hidden yet'}</span>
           </span>
-        </span>
-        <HudButton
-          variant="ops"
-          onClick={fill}
-          testId={showFill ? 'tut-fill' : undefined}
-          data-tut={showFill ? 'fill' : undefined}
-          className={showFill ? undefined : styles.reserved}
-          disabled={!showFill}
-          aria-hidden={showFill ? undefined : true}
-          tabIndex={showFill ? undefined : -1}
-        >
-          Fill the rest
-        </HudButton>
-        <HudButton variant="play" size="lg" icon={<PadlockIcon size={22} />} disabled={step !== 'seal'} onClick={seal} testId="tut-seal" data-tut="seal">
-          Seal it
-        </HudButton>
+          <HudButton
+            variant="ops"
+            onClick={fill}
+            testId={showFill ? 'tut-fill' : undefined}
+            data-tut={showFill ? 'fill' : undefined}
+            className={showFill ? undefined : styles.reserved}
+            disabled={!showFill}
+            aria-hidden={showFill ? undefined : true}
+            tabIndex={showFill ? undefined : -1}
+          >
+            Spikes for the rest
+          </HudButton>
+          <HudButton variant="play" size="lg" icon={<PadlockIcon size={22} />} disabled={step !== 'seal'} onClick={seal} testId="tut-seal" data-tut="seal">
+            Seal it
+          </HudButton>
+        </div>
       </div>
     );
   } else if (step === 'eye') {
     deck = (
-      <div className={styles.deckRow}>
-        <HudButton variant={observer ? 'ops' : 'paper'} icon={<EyeIcon />} aria-pressed={observer} onClick={toggleEye} testId="tut-eye" data-tut="eye">
-          Raider&apos;s eye {observer ? 'on' : 'off'}
-        </HudButton>
+      <div className={styles.deckStack}>
+        <div className={styles.deckRow}>
+          <HudButton variant={observer ? 'ops' : 'paper'} icon={<EyeIcon />} aria-pressed={observer} onClick={toggleEye} testId="tut-eye" data-tut="eye">
+            Raider&apos;s eye {observer ? 'on' : 'off'}
+          </HudButton>
+        </div>
+        <div data-tut="manifest-slip" className={styles.slipSolo}>
+          <ManifestPreview manifest={manifest} used={used} total={RIG_POINTS} problem={null} observer={observer} />
+        </div>
       </div>
     );
   } else if (step === 'bank') {
@@ -529,6 +800,8 @@ export function Tutorial(): ReactElement {
       </div>
     );
   }
+
+  const theirs = view === 'route' || view === 'raidReplay';
 
   return (
     <main id="main" className={styles.page} data-step={step} data-kind={def.kind} data-testid="tutorial">
@@ -561,13 +834,14 @@ export function Tutorial(): ReactElement {
       {/* The shake root (kit `shake()`): the stage only. Shaking <main> would put a transform on the
           ancestor of the coach and overlays, and fixed elements under a transform lay out against it
           (they jump sideways until the shake ends). */}
-      <section className={styles.stageWrap} data-shake-root="" aria-label={view === 'route' || view === 'raidReplay' ? `${RIVAL.name}'s burrow` : 'Your burrow'}>
-        <span className={styles.stageTag} data-own={view === 'route' || view === 'raidReplay' ? undefined : ''}>
-          {view === 'route' || view === 'raidReplay' ? `${RIVAL.name}'s burrow · asleep` : step === 'defense' ? `${RIVAL.name} raids you` : 'Your burrow'}
+      <section className={styles.stageWrap} data-shake-root="" aria-label={theirs ? `${RIVAL.name}'s burrow` : 'Your burrow'}>
+        <span className={styles.stageTag} data-own={theirs ? undefined : ''}>
+          {theirs ? `${RIVAL.name}'s burrow · asleep` : step === 'defense' ? `${RIVAL.name} raids you` : 'Your burrow'}
         </span>
         <TutorialStageLazy
           view={view}
           picks={picks}
+          hints={hints}
           raid={raid}
           draft={draft}
           defense={defense}
@@ -605,6 +879,7 @@ export function Tutorial(): ReactElement {
               report={defense}
               observer={false}
               watching={false}
+              practice
               onWatch={() => {
                 ctl?.restart();
                 go('defense');
@@ -622,17 +897,17 @@ export function Tutorial(): ReactElement {
 
       {(step === 'upgrade' || step === 'building') && (
         <div className={styles.overlay}>
-          <div className={styles.upgrade} data-tut="upgrade" data-building={step === 'building' ? '' : undefined}>
+          <div className={styles.upgrade} data-tut="upgrade" data-building={step === 'building' ? '' : undefined} data-testid="tut-upgrade-card">
             <span className={styles.upKicker}>Workshop</span>
             <h2 className={styles.upTitle}>
               <TrapIcon size={26} /> {TUTORIAL_UPGRADE.name}
             </h2>
             <p className={styles.upLevels}>
-              <span>Lv {trapLevel}</span> → <b>Lv {trapLevel + 1}</b>
+              <span>Lv {kindsLevel + 1}</span> → <b>Lv {kindsLevel + 2}</b>
             </p>
-            <p className={styles.upEffect}>
-              Traps hit for <s>{TUTORIAL_UPGRADE.from}</s> <b>{TUTORIAL_UPGRADE.to}</b>
-            </p>
+            <p className={styles.upEffect}>{UPGRADE_STEP.headline}</p>
+            {UPGRADE_PREVIEW && <UpgradePreview data={UPGRADE_PREVIEW} />}
+            <p className={styles.small}>{UPGRADE_STEP.detail}</p>
             {step === 'building' ? (
               <div className={styles.build} role="status" aria-live="polite">
                 <span className={styles.buildBar} style={{ '--ms': `${BUILD_MS}ms` } as CSSProperties} />
@@ -657,16 +932,16 @@ export function Tutorial(): ReactElement {
             </div>
             <ul className={styles.recap}>
               <li>
-                <CoinIcon size={18} /> Raided {RIVAL.name} for <b>{goldNum(loot)}</b> gold
+                <CoinIcon size={18} /> Raided {RIVAL.name} with an ember crew for <b>{goldNum(loot)}</b> gold
               </li>
               <li>
                 <PadlockIcon size={18} /> Sealed a burrow nobody can see into
               </li>
               <li>
-                <ShuttersIcon size={18} /> Fought off a raid in your sleep
+                <ShuttersIcon size={18} /> Fought off {RIVAL.name} in your sleep, and earned a grudge to settle
               </li>
-              <li>
-                <TrapIcon size={18} /> Trap damage Lv {trapLevel}
+              <li data-testid="tut-recap-upgrade">
+                <TrapIcon size={18} /> {TUTORIAL_UPGRADE.name} Lv {kindsLevel + 1}: the {NEW_PIECE} is yours
               </li>
             </ul>
             <p className={styles.small}>Practice gold stays here. Your real burrow starts fresh.</p>

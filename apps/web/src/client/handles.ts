@@ -1,5 +1,6 @@
 // Pure helpers for the packed-bits panel and the (fake) ciphertext handle chip (SPEC §9.3).
 import { COLUMNS, FORKS, unpackColumns, type Lane } from '@squeakeasy/rules';
+import { kindCode, unpackLayout, type PieceKind } from '@squeakeasy/rules/v2';
 import { hashSeed, rng } from '@/art/rng';
 
 /** Bits used by a packed layout: 7 columns × 2 bits (an euint16 with 2 spare bits on top). */
@@ -41,6 +42,54 @@ export function hex16(packed: number): string {
 /** The packed value as 16 binary digits, most significant first (2 spare bits, then 14 used). */
 export function binary16(packed: number): string {
   return (packed & 0xffff).toString(2).padStart(16, '0');
+}
+
+// ---------------------------------------------------------------------------------------------
+// v2 layout register (PIVOT §3.1): an euint32, 5 bits per fork (2 lane + 3 kind), vault at 30–31.
+// ---------------------------------------------------------------------------------------------
+
+/** Bits used by a packed v2 layout: all 32 of the euint32. */
+export const LAYOUT_BITS_V2 = 32;
+
+export interface BitGroupV2 {
+  /** "F1".."F6", or "Back door" for the gate. */
+  label: string;
+  short: string;
+  col: number;
+  lane: Lane;
+  /** Forks: the piece (its 3-bit kind code is in `bits`). Null for the back door. */
+  kind: PieceKind | null;
+  /** Lowest bit index of this group in the euint32. */
+  shift: number;
+  /** As read in binary, most significant first: [kind×3, lane×2] for a fork, [lane×2] for the door. */
+  bits: (0 | 1)[];
+}
+
+const bitsOf = (v: number, n: number): (0 | 1)[] => Array.from({ length: n }, (_, i) => ((v >> (n - 1 - i)) & 1) as 0 | 1);
+
+/** A packed v2 layout split per column, F1 first (bits 0–4) to the back door (bits 30–31). */
+export function layoutBitGroups(packed: number): BitGroupV2[] {
+  const l = unpackLayout(packed);
+  const forks = l.forks.map((f, col) => ({
+    label: `F${col + 1}`,
+    short: `F${col + 1}`,
+    col,
+    lane: f.lane,
+    kind: f.kind,
+    shift: col * 5,
+    bits: bitsOf((kindCode(f.kind) << 2) | f.lane, 5),
+  }));
+  return [...forks, { label: 'Back door', short: 'Door', col: FORKS, lane: l.vault, kind: null, shift: 30, bits: bitsOf(l.vault, 2) }];
+}
+
+/** `0x` + 8 hex digits (the 32-bit register). */
+export function hex32(packed: number): string {
+  return `0x${(packed >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+/** The packed value as 32 binary digits, most significant first. */
+export function binary32(packed: number): string {
+  return (packed >>> 0).toString(2).padStart(32, '0');
 }
 
 /**

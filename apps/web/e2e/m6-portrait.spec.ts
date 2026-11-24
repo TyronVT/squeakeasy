@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
 /** SPEC §13 M6: "dig down" portrait layout, touch input, no horizontal scroll at 360 px. */
@@ -7,7 +8,7 @@ const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+    if (isConsoleProblem(m)) problems.push(`${m.type()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   return problems;
@@ -68,6 +69,10 @@ test.describe('phone portrait 360 × 740', () => {
     await page.goto('/raid');
     const camp = page.getByTestId('target-card').filter({ hasText: 'Bandit camp' }).first();
     await camp.getByRole('button', { name: 'Raid · 1 energy' }).tap();
+    // The crew step (P4) comes first: take the default crew and go on to the route.
+    await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'Pick a route' }).tap();
     await expectFullSizeCells(page, 'raid-stage');
     for (let col = 0; col < 7; col++) {
       const c = page.getByTestId('raid-stage').locator(`button[data-col="${col}"][data-lane="${col % 4}"]`);

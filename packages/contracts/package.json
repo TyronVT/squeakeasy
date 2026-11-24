@@ -37,6 +37,7 @@
   },
   "exports": {
     ".": "./abi/SqueakeasyGame.ts",
+    "./v2": "./abi/SqueakeasyGameV2.ts",
     "./deployments/*": "./deployments/*"
   }
 }

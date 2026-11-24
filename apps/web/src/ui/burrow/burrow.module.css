@@ -243,13 +243,13 @@
 .slot[aria-pressed='true']::after { transform: scaleX(1); }
 .slot[aria-pressed='true'] .slotIndex { color: var(--ui-ink); transform: scale(1.08); }
 .slot[aria-pressed='true'] small { color: var(--ink-soft); }
-/* Locked: hazard is the locked material (rule 2). */
+/* Locked: a plain, dimmer tab with a pencilled dashed edge and the padlock in its label (no hatch). */
 .slot[data-locked='true'] {
-  --plate: var(--tex-hazard), rgba(var(--bg-rgb), 0.8);
+  --plate: rgba(var(--bg-rgb), 0.8);
 }
 /* Light: a denser sand tab so the soft text stays >= 4.5:1 over the dark soil behind it. */
 :root[data-theme='light'] .slot[data-locked='true'] {
-  --plate: var(--tex-hazard), rgba(var(--bg-rgb), 0.9);
+  --plate: rgba(var(--bg-rgb), 0.9);
 }
 .slot[data-locked='true']::before { border-style: dashed; border-bottom: 0; }
 .slot:disabled { cursor: not-allowed; opacity: 0.5; }
@@ -405,64 +405,150 @@
 @keyframes scan-glow { from { opacity: 0.55; } to { opacity: 1; } }
 @keyframes scan-x { to { transform: translateX(560%); } }
 
-/* A landed seal: one soft cipher bloom (a single slow pulse, SPEC §11 flash rules) + a stamp. */
-.sealFx {
+/* A landed seal: a cipher shell slowly closes over the board, edges first, then a padlock clicks on
+   (SealShell.tsx). The resting styles are the closed shell, so reduced motion shows it still. */
+@property --shell-hole {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: -12%;
+}
+@property --shell-sweep {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 360deg;
+}
+.shell {
+  /* The open middle's radius, as a share of the centre-to-corner ellipse: 105% = open, below 0 = closed. */
+  --shell-hole: -12%;
   position: absolute;
   inset: 0;
   z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  animation:
+    shell-close 2400ms cubic-bezier(0.35, 0, 0.5, 1) both,
+    shell-out 600ms var(--ease-in) 3500ms forwards;
+}
+@keyframes shell-close { from { --shell-hole: 105%; } }
+@keyframes shell-out { to { opacity: 0; } }
+
+/* The veil: teal glass, thicker toward the edges, carrying rows of ciphertext. */
+.shellVeil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  padding: 10px 0;
+  background: radial-gradient(farthest-corner, rgba(67, 214, 197, 0.2), rgba(31, 157, 143, 0.46) 70%, rgba(13, 74, 67, 0.6));
+  -webkit-mask: radial-gradient(farthest-corner, transparent calc(var(--shell-hole) - 10%), #000 var(--shell-hole));
+  mask: radial-gradient(farthest-corner, transparent calc(var(--shell-hole) - 10%), #000 var(--shell-hole));
+}
+.shellRow {
+  flex: none;
+  width: 112%;
+  margin-left: -6%;
+  overflow: hidden;
+  color: var(--cipher-wash);
+  font: 700 clamp(0.72rem, 1.5vw, 1.05rem) / 1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(13, 74, 67, 0.7);
+  opacity: 0.8;
+  animation: shell-drift 4100ms linear both;
+}
+.shellRow:nth-child(even) { opacity: 0.55; animation-direction: reverse; }
+@keyframes shell-drift { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
+
+/* The bright front riding the veil's inner edge as it closes. */
+.shellFront {
+  position: absolute;
+  inset: 0;
+  background: var(--fog);
+  opacity: 0.85;
+  -webkit-mask: radial-gradient(farthest-corner, transparent calc(var(--shell-hole) - 5%), #000 calc(var(--shell-hole) - 1%), transparent calc(var(--shell-hole) + 7%));
+  mask: radial-gradient(farthest-corner, transparent calc(var(--shell-hole) - 5%), #000 calc(var(--shell-hole) - 1%), transparent calc(var(--shell-hole) + 7%));
+}
+
+/* The rim: a glowing rule traced once round the frame while the veil closes. */
+.shellRim {
+  position: absolute;
+  inset: 8px;
+  border: 3px solid var(--cipher);
+  border-radius: 16px;
+  box-shadow:
+    0 0 16px rgba(67, 214, 197, 0.75),
+    inset 0 0 22px rgba(67, 214, 197, 0.5);
+  -webkit-mask: conic-gradient(from -90deg, #000 var(--shell-sweep), transparent 0);
+  mask: conic-gradient(from -90deg, #000 var(--shell-sweep), transparent 0);
+  animation: shell-sweep 2300ms cubic-bezier(0.45, 0, 0.35, 1) both;
+}
+@keyframes shell-sweep { from { --shell-sweep: 0deg; } }
+
+/* The padlock clicks on where the shell closed: a round seal, one slow pulse, a small label. */
+.shellLock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  transform: translate(-50%, -50%);
+  animation: shell-lock 420ms var(--ease-spring) 2400ms backwards;
+}
+@keyframes shell-lock { from { opacity: 0; transform: translate(-50%, -50%) scale(0.35); } }
+.shellDisc {
+  position: relative;
   display: grid;
   place-items: center;
-  pointer-events: none;
-}
-.sealBloom {
-  position: absolute;
-  inset: -20%;
-  background: radial-gradient(closest-side, rgba(67, 214, 197, 0.5), rgba(67, 214, 197, 0.16) 55%, transparent);
-  opacity: 0;
-  animation: bloom 1100ms var(--ease-out) both;
-}
-@keyframes bloom {
-  0% { opacity: 0; transform: scale(0.4); }
-  25% { opacity: 1; }
-  100% { opacity: 0; transform: scale(1.25); }
-}
-/* The stamp's motion + shadow live on the outer span (a mask would clip them); the worn ink on the inner. */
-.sealStamp {
-  position: relative;
-  display: inline-flex;
-  filter: drop-shadow(0 8px 0 var(--shadow-ink)) drop-shadow(0 0 26px rgba(67, 214, 197, 0.75));
-  transform: rotate(-3deg);
-  animation:
-    stamp-slam 560ms var(--ease-spring) both,
-    stamp-out 380ms var(--ease-in) 1300ms forwards;
-}
-/* Rubber stamp: double border (the outer rim + an inner rule), grain-worn ink. */
-.sealInk {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 30px 16px 24px;
-  border: 5px solid var(--cipher-deep);
-  border-radius: 10px;
+  width: 92px;
+  height: 92px;
+  border: 4px solid var(--cipher-deep);
+  border-radius: 50%;
   outline: 2px solid var(--cipher-deep);
-  outline-offset: -12px;
+  outline-offset: -11px;
   background: var(--cipher-wash);
   color: var(--cipher-ink);
-  font: 400 clamp(2.2rem, 5vw, 3.8rem) / 1 var(--font-display), var(--font-heading), system-ui, sans-serif;
-  letter-spacing: 0.04em;
+  box-shadow:
+    0 6px 0 var(--shadow-ink),
+    0 0 28px rgba(67, 214, 197, 0.8);
+}
+.shellPulse {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  width: 92px;
+  height: 92px;
+  margin: -46px 0 0 -46px;
+  border: 3px solid var(--cipher);
+  border-radius: 50%;
+  opacity: 0;
+  animation: shell-pulse 900ms var(--ease-out) 2450ms backwards;
+}
+@keyframes shell-pulse {
+  from { opacity: 0.9; transform: scale(0.8); }
+  to { opacity: 0; transform: scale(3.2); }
+}
+.shellTag {
+  padding: 5px 12px 6px;
+  border: 2px solid var(--cipher-deep);
+  border-radius: 7px;
+  background: var(--cipher-wash);
+  color: var(--cipher-ink);
+  font: 400 1.05rem / 1 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  box-shadow: inset 0 0 0 1px rgba(13, 74, 67, 0.25);
-  -webkit-mask: var(--b-stamp-mask);
-  mask: var(--b-stamp-mask);
+  box-shadow: 0 3px 0 var(--shadow-ink);
 }
-.sealInk svg { flex: none; }
-@keyframes stamp-slam {
-  0% { opacity: 0; transform: rotate(-9deg) scale(2.6); }
-  45% { opacity: 1; transform: rotate(-2deg) scale(0.9); }
-  70% { transform: rotate(-3deg) scale(1.05); }
-  100% { opacity: 1; transform: rotate(-3deg) scale(1); }
+/* /dev/gallery card: a stand-in board for the shell to close over. */
+.shellDemo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--soil2);
 }
-@keyframes stamp-out { to { opacity: 0; transform: rotate(-3deg) scale(0.85) translateY(-14px); } }
 
 /* ====================================================================== rerig note */
 .note {
@@ -535,6 +621,11 @@
   pointer-events: none;
 }
 .packed { order: 0; }
+/* The rig kit (PIVOT §2.2) and the manifest slip: first in the rail, before the seal panel. */
+.kitRail { order: -3; flex: none; }
+.manifestSlip { order: -2; flex: none; margin-top: 8px; }
+.kitSlot { position: relative; min-width: 0; container-type: inline-size; }
+.kitSlot:empty { display: none; }
 .handle {
   position: relative;
   display: flex;
@@ -1056,6 +1147,8 @@
   .slot { scroll-snap-align: start; }
 
   .tools { margin-bottom: 12px; }
+  .kitSlot { margin-bottom: 14px; transition: opacity var(--dur-3) var(--ease-out); }
+  .screen[data-view='replay'] .kitSlot { opacity: 0; visibility: hidden; }
 
   /* Full-bleed stage: the four lanes get the whole width (~85–95 px at 375, SPEC §8.2). */
   .stageWrap { margin-inline: calc(var(--side-l) * -1) calc(var(--side-r) * -1); }
@@ -1100,6 +1193,7 @@
   .screen[data-view='replay'] .rail { transform: translateY(calc(100% + var(--dock-h))); }
   .railScroll { padding: 2px 12px 18px; gap: 18px; }
   .packed { order: -1; }
+  .manifestSlip { order: -2; margin-top: 10px; }
   .scrim {
     display: block;
     position: fixed;
@@ -1226,3 +1320,20 @@
   .transport { grid-template-columns: minmax(0, 1fr) auto; }
   .transport .subs { grid-column: 1 / -1; max-width: none; }
 }
+
+/* ---- "you were sniffed" (P7): rivals' recent questions about your burrow ---- */
+.sniffed { margin-top: 12px; }
+.sniffedList { display: grid; gap: 6px; margin: 4px 0 8px; padding: 0; list-style: none; }
+.sniffedItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 4px 0 6px;
+  border-bottom: 1.5px dashed color-mix(in srgb, currentColor 28%, transparent);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.sniffedItem:last-child { border-bottom: 0; }
+.sniffedGlyph { flex: none; margin-top: 1px; }
+.sniffedWhen { white-space: nowrap; font-size: 0.82rem; color: var(--fg-soft, var(--text-soft)); }

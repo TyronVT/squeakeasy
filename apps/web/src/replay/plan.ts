@@ -1,14 +1,28 @@
 // Pure beat planner (SPEC §9.2): RaidOutcome → ordered beats with 1x times.
 // No Pixi, no GSAP: everything here is unit-testable, and `compile.ts` only maps beats to visuals.
-import { FORKS, GATE, gateReached, reached, revealedCells, trapped, type Lane } from '@squeakeasy/rules';
+import {
+  DEFAULT_RULES,
+  FORKS,
+  GATE,
+  gateReached,
+  lootAt,
+  reached,
+  revealedCells,
+  type ForkEvent,
+  type Lane,
+} from '@squeakeasy/rules/v2';
+import { forkLooks, hurts, type ForkLook } from './looks';
 import type { Beat, BeatKind, PlannedReveal, ReplayInput, ReplayPlan } from './types';
 
 /** Beat lengths at 1x, seconds (SPEC §9.2 table; gate beats split from its "~3 s"). */
 export const BEAT = {
   enter: 1.2,
   forkPause: 0.8,
-  /** Extra pause when the next trap could finish the crew (real state, so allowed by §9.4). */
-  lowHpPause: 0.4,
+  /**
+   * Extra pause when the next hit could finish the crew (real state, so allowed by §9.4). SPEC §9.2
+   * says 0.4 s; v2's 50-damage hits put up to 5 forks in that range, so 0.3 s keeps a full run in 25–31 s.
+   */
+  lowHpPause: 0.3,
   commit: 0.5,
   step: 0.6,
   resolveSafe: 0.6,
@@ -38,27 +52,44 @@ export function planReplay(input: ReplayInput): ReplayPlan {
   let downAt: number | null = null;
   let totalLoot = 0;
   const landedAt = new Map<number, number>();
+  // What each reached fork plays (from the outcome's events, HP and the crew's lead order).
+  const looks = forkLooks(input);
 
-  const push = (kind: BeatKind, col: number, duration: number, hpBefore: number, hpAfter: number, loot = 0) => {
+  const push = (
+    kind: BeatKind,
+    col: number,
+    duration: number,
+    hpBefore: number,
+    hpAfter: number,
+    loot = 0,
+    event: ForkEvent | null = null,
+    look?: ForkLook,
+  ) => {
     const lane = (col >= 0 ? route[col] : 0) as Lane;
-    beats.push({ kind, col, lane, start: round(t), duration: round(duration), hpBefore, hpAfter, loot });
+    const beat: Beat = { kind, col, lane, start: round(t), duration: round(duration), hpBefore, hpAfter, loot, event };
+    if (look) beat.look = look;
+    beats.push(beat);
     t += duration;
   };
 
   for (let j = 0; j < FORKS; j++) {
-    if (!reached(o, j)) break;
+    if (!reached(o, j) || !looks[j]) break;
     const before = j === 0 ? o.hpStart : o.hpAfter[j - 1]!;
     const after = o.hpAfter[j]!;
-    const hit = trapped(o, j);
-    const loot = after > 0 ? o.storeSlice : 0;
+    const look = looks[j]!;
+    const event = look.event;
+    // Hits, weak hits and guard fights take the longer resolve; clear and countered forks the short one.
+    const hit = hurts(look.style);
+    // From the rules: a hit drops the fork's slice (round 4), a clean or countered fork pays it.
+    const loot = lootAt(o, j);
 
     labels[`col${j}`] = round(t);
     push('enter', j, BEAT.enter, before, before);
-    push('forkPause', j, BEAT.forkPause + (before <= o.trapDamage ? BEAT.lowHpPause : 0), before, before);
+    push('forkPause', j, BEAT.forkPause + (lowHp(before) ? BEAT.lowHpPause : 0), before, before);
     push('commit', j, BEAT.commit, before, before);
     push('step', j, BEAT.step, before, before);
     landedAt.set(j, round(t));
-    push('resolve', j, hit ? BEAT.resolveHit : BEAT.resolveSafe, before, after, loot);
+    push('resolve', j, hit ? BEAT.resolveHit : BEAT.resolveSafe, before, after, loot, event, look);
     totalLoot += loot;
 
     if (after === 0) {
@@ -99,6 +130,11 @@ export function planReplay(input: ReplayInput): ReplayPlan {
   }));
 
   return { input, beats, reveals, labels, duration: round(t), downAt, gateReached: atGate, totalLoot };
+}
+
+/** One normal piece hit would finish the crew (real HP, so the pause gives nothing away). */
+export function lowHp(hp: number): boolean {
+  return hp <= DEFAULT_RULES.pieceDamage;
 }
 
 /** Kill float drift from summing 0.1-ish durations. */

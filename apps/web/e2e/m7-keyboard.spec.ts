@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -13,7 +14,7 @@ const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+    if (isConsoleProblem(m)) problems.push(`${m.type()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   return problems;
@@ -98,8 +99,7 @@ test.describe('keyboard only, desktop 1280 x 800', () => {
       if (sessionStorage.getItem('kbd-e2e')) return;
       sessionStorage.setItem('kbd-e2e', '1');
       localStorage.clear();
-    localStorage.setItem('squeakeasy.onboarded', '1'); // e2e/onboarded.ts
-      localStorage.setItem('squeakeasy.onboarded', '1'); // e2e/onboarded.ts
+      localStorage.setItem('squeakeasy.onboarded', '2'); // e2e/onboarded.ts
     });
 
     // ---- Home: the first Tab lands on "Skip to content", ink on paper, on screen.
@@ -183,7 +183,26 @@ test.describe('keyboard only, desktop 1280 x 800', () => {
     await page.keyboard.press('Enter');
     // The card's button left with the list: focus lands on "Raiding …".
     await expect(page.getByRole('heading', { name: /^Raiding / })).toBeFocused();
+
+    // ---- Crew (P4): Tab to mouse 2, Enter picks it; Tab to Ember, Space hands it over; on to the route.
+    await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
+    await tabTo(page, 'mouse 2', byName(/^Mouse 2(?!\d)/));
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: /^Mouse 2\b/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Mouse 2 carries')).toBeVisible();
+    await tabTo(page, 'Ember', (x) => x.testid === 'crew-element' && /^Ember/.test(x.name));
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('crew-summary')).toHaveText('Your crew: Plain, Ember and Plain');
+    // Locked elements stay on the Tab path (and say why); Enter on one changes nothing.
+    const iron = await tabTo(page, 'Iron', (x) => x.testid === 'crew-element' && /^Iron/.test(x.name));
+    expect(iron.name).toMatch(/Not yet/);
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('crew-summary')).toHaveText('Your crew: Plain, Ember and Plain');
+    await tabTo(page, 'Pick a route', byName(/^Pick a route$/));
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: /^Raiding / })).toBeFocused();
     await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
+    await expect(page.getByTestId('route-crew')).toContainText('Plain, Ember and Plain');
 
     // ---- Pick 7 lanes with arrows + Enter (a zig-zag: down on even forks).
     const first = await tabTo(page, 'the route grid', (x) => x.col !== null);

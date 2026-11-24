@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deploy SqueakeasyGame to Sepolia:  pnpm --filter @squeakeasy/contracts deploy:sepolia
+# Deploy SqueakeasyGameV2 (SQUEAKEASY_CONTRACT=v1 for the old SqueakeasyGame) to Sepolia:  pnpm --filter @squeakeasy/contracts deploy:sepolia
 #   RPC:  SEPOLIA_RPC_URL if set, else Alchemy built from ALCHEMY_API_KEY (env, or apps/web/.env.local).
 #   Key:  SEPOLIA_PRIVATE_KEY if set, else asked for here with input hidden (never stored, never in shell history).
 #   SECONDS_PER_MINUTE sets the game clock (default 60; 6 = 10x speed for demos).

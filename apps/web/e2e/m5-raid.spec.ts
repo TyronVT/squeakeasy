@@ -1,13 +1,32 @@
 import { expect, test, type Page } from '@playwright/test';
+import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
 /**
  * /raid end to end on the mock client (SPEC §6, §13 M5). Each test gets a fresh browser context,
  * so it starts from a fresh mock world (localStorage is empty).
+ * The mock runs at 'sepolia' latency (12 s a stage, as in Settings), so a slow browser can't race past a
+ * stage before the stepper shows it (owner's call, P7 open question 19). A raid takes about 48 s.
  * Run: `PW_DEV=1 npx playwright test e2e/m5-raid.spec.ts` (or against a production build).
  */
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
-const STORAGE_KEY = 'squeakeasy.mock.v1';
+const STORAGE_KEY = 'squeakeasy.mock.v2';
+/** Mock stage delay at 'sepolia' latency is 12 s (STAGE_DELAY_MS): four stages, plus room for a slow machine. */
+const RAID_MS = 90_000;
+
+// Settings → latency 'sepolia' on every page load (the settings JSON is merged, not replaced).
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const k = 'squeakeasy.settings';
+    let v: Record<string, unknown> = {};
+    try {
+      v = (JSON.parse(localStorage.getItem(k) ?? '{}') as Record<string, unknown> | null) ?? {};
+    } catch {
+      v = {};
+    }
+    localStorage.setItem(k, JSON.stringify({ ...v, latency: 'sepolia' }));
+  });
+});
 /** MockGameClient's fault switch: `raid` makes the next raid() revert after `submitted`. */
 const FAULT_KEY = 'squeakeasy.mock.fault';
 
@@ -26,7 +45,7 @@ interface MockWorldLite {
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+    if (isConsoleProblem(m)) problems.push(`${m.type()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   return problems;
@@ -54,11 +73,19 @@ async function patchWorld(page: Page, patch: (w: MockWorldLite) => void): Promis
 const card = (page: Page, id: string) => page.locator(`[data-testid="target-card"][data-target="${id}"]`);
 const cell = (page: Page, col: number, lane: number) => page.locator(`[data-testid="raid-stage"] button[data-col="${col}"][data-lane="${lane}"]`);
 
+/** The crew step (P4): take the crew as offered (plain by default) and go on to the route. */
+async function acceptCrew(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
+  await page.getByRole('button', { name: 'Pick a route' }).click();
+  // The board is up once the CellGrid overlay exists (28 cells).
+  await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
+}
+
+/** Open a target: list → crew step (default crew accepted) → route board. */
 async function startRaid(page: Page, id: string): Promise<void> {
   await card(page, id).getByRole('button', { name: 'Raid · 1 energy' }).click();
   await expect(page.getByRole('heading', { name: /^Raiding / })).toBeVisible();
-  // The board is up once the CellGrid overlay exists (28 cells).
-  await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
+  await acceptCrew(page);
 }
 
 /** Record every stepper stage the page shows (polled each frame, from before launch). */
@@ -75,23 +102,29 @@ async function recordStages(page: Page): Promise<void> {
   });
 }
 
-/** Skip through the replay until the result card shows. */
+/**
+ * Skip through the replay until the result card shows. Enter on the focused Skip button: a keyboard
+ * press needs no stable frame, so a slow software-rendered replay never swallows it.
+ */
 async function skipToResult(page: Page): Promise<void> {
   const result = page.getByTestId('result-card');
-  for (let i = 0; i < 6 && !(await result.isVisible()); i++) {
-    await page
-      .getByRole('button', { name: 'Skip', exact: true })
-      .click({ timeout: 2_000 })
-      .catch(() => undefined);
-    await result.waitFor({ timeout: 2_500 }).catch(() => undefined);
-  }
-  await expect(result).toBeVisible({ timeout: 20_000 });
+  const skip = page.getByRole('button', { name: 'Skip', exact: true });
+  await expect
+    .poll(
+      async () => {
+        if (await result.isVisible()) return true;
+        if (await skip.isEnabled().catch(() => false)) await skip.press('Enter', { timeout: 3_000 }).catch(() => undefined);
+        return result.isVisible();
+      },
+      { timeout: 90_000, intervals: [2_000] },
+    )
+    .toBe(true);
 }
 
 async function pickRandomAndLaunch(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Random route' }).click();
   await page.getByRole('button', { name: 'Launch raid · 1 energy' }).click();
-  await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible({ timeout: RAID_MS });
 }
 
 async function noOverflow(page: Page): Promise<void> {
@@ -110,10 +143,11 @@ test.describe('/raid', () => {
     const cards = page.getByTestId('target-card');
     expect(await cards.count()).toBe(6);
     await expect(card(page, 'p1')).toContainText('Rival');
-    await expect(card(page, 'p1')).toContainText(/\d+ trophies · 3 rotating layouts · trap level 2/);
+    await expect(card(page, 'p1')).toContainText(/\d+ trophies · 3 rotating layouts/);
+    await expect(card(page, 'p1').getByTestId('target-manifest-line')).toHaveText(/^\d+ pieces?, \d+ rig points?$/);
     await expect(card(page, 'c1A')).toContainText('Bandit camp');
     await expect(card(page, 'c1A')).toContainText('Contract-run · 1 random layout');
-    await expect(page.getByText(/choose on trophies and level, not on wealth/)).toBeVisible();
+    await expect(page.getByText(/choose on trophies and what.s rigged, not on wealth/)).toBeVisible();
 
     // Gold only ever appears as a sealed handle; no target balance is printed anywhere.
     const w = await world(page);
@@ -131,11 +165,12 @@ test.describe('/raid', () => {
   });
 
   test('raid a rival: keyboard + click route, stepper, replay, skip, result', async ({ page }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(300_000);
     const problems = watchConsole(page);
     await openList(page);
     await startRaid(page, 'p1');
-    await expect(page.getByText(/traps hit for \d+ · your crew has \d+ HP, so it survives \d+ hits?/)).toBeVisible();
+    await expect(page.getByText(/traps hit for \d+, guards for \d+, double when they beat the lead mouse · your crew has \d+ HP/)).toBeVisible();
+    await expect(page.getByTestId('route-crew')).toContainText('Plain, Plain and Plain');
     await expect(page.getByText('No intel yet.')).toHaveCount(0);
     await expect(page.getByText(/None on this target/)).toBeVisible();
 
@@ -186,16 +221,17 @@ test.describe('/raid', () => {
     const stepper = page.getByTestId('raid-stepper');
     await expect(stepper).toBeVisible();
     await expect(page.getByTestId('raid-status')).toHaveAttribute('aria-live', 'polite');
-    // The FHE cost note sits behind the stepper's [i].
-    await stepper.getByRole('button', { name: 'Info: What the chain is doing' }).click();
+    // The FHE cost note sits behind the stepper's [i] (opened from the keyboard: the stepper draws
+    // itself on, so a pointer click would wait for it to hold still).
+    await stepper.getByRole('button', { name: 'Info: What the chain is doing' }).press('Enter');
     await expect(stepper.getByRole('note')).toContainText('4.5M of the 20M HCU cap');
     await page.keyboard.press('Escape');
-    await expect(stepper.locator('[data-stage="submitted"]')).toHaveAttribute('aria-current', 'step', { timeout: 10_000 });
-    await page.screenshot({ path: shot('M5-raid-stages') });
+    // `recordStages` checks every stage in order below; a slow browser may already be past the stepper here.
+    if (await stepper.isVisible()) await page.screenshot({ path: shot('M5-raid-stages') });
 
     // Replay plays.
     const progress = page.getByRole('progressbar', { name: 'Replay progress' });
-    await expect(progress).toBeVisible({ timeout: 30_000 });
+    await expect(progress).toBeVisible({ timeout: RAID_MS });
     expect(await page.evaluate(() => (window as unknown as { __stagesSeen: string[] }).__stagesSeen)).toEqual([
       'encrypting',
       'submitted',
@@ -237,7 +273,7 @@ test.describe('/raid', () => {
     const intel = labels.filter((l) => l.includes('intel:'));
     expect(intel.length).toBeGreaterThan(0);
     // F1 was always reached: it was lane 1 on our route.
-    expect(intel).toContainEqual(expect.stringMatching(/^Fork 1, lane 1: intel: (trapped|clear) last time$/));
+    expect(intel).toContainEqual(expect.stringMatching(/^Fork 1, lane 1: intel: (trapped|countered|clear) last time$/));
     // Only lanes we walked: F2 lane 3, never F2 lane 2 (the pick we moved away from).
     expect(labels.find((l) => l.startsWith('Fork 2, lane 2'))).toBe('Fork 2, lane 2');
     for (const l of intel) expect(l).toMatch(/^(Fork 1, lane 1|Fork 2, lane 3|Fork 3, lane 4|Fork 4, lane 1|Fork 5, lane 2|Fork 6, lane 3|Back door, lane 4): /);
@@ -247,13 +283,15 @@ test.describe('/raid', () => {
   });
 
   test('raid a bandit camp (reduced motion): cleared today, energy drops', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     const problems = watchConsole(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openList(page);
     await startRaid(page, 'c1A');
     await expect(page.getByText(/Contract-run bandit camp/)).toBeVisible();
-    // Back returns to the list without spending energy.
+    // Back goes to the crew step, Back again to the list, without spending energy.
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page.getByText(/· 5 energy left ·/)).toBeVisible();
     await startRaid(page, 'c1A');
@@ -283,7 +321,7 @@ test.describe('/raid', () => {
   });
 
   test('a raid that fails mid-transaction: toast, back to the list, nothing spent', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     const problems = watchConsole(page);
     await openList(page);
     const hud = page.getByTestId('hud');
@@ -297,7 +335,8 @@ test.describe('/raid', () => {
     await expect(page.getByTestId('raid-stepper')).toBeVisible();
 
     const toast = page.getByTestId('toast');
-    await expect(toast).toHaveText(/The raid transaction reverted\. Nothing was spent\./, { timeout: 15_000 });
+    // Two stages (about 24 s at 'sepolia' latency), then the revert.
+    await expect(toast).toHaveText(/The raid transaction reverted\. Nothing was spent\./, { timeout: 45_000 });
     await expect(toast).toHaveAttribute('data-tone', 'bad');
     await expect(page.getByRole('heading', { name: 'Pick a target' })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __stagesSeen: string[] }).__stagesSeen)).toEqual(['encrypting', 'submitted']);
@@ -321,7 +360,7 @@ test.describe('/raid on a phone', () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
   test('stacks with no horizontal scroll, controls ≥ 44 px', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     const problems = watchConsole(page);
     await openList(page);
     await noOverflow(page);

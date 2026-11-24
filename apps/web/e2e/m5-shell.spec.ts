@@ -1,4 +1,5 @@
 import { expect, test, type ConsoleMessage, type Page } from '@playwright/test';
+import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
 // M5 shell: HUD, home, upgrades and chain log on the mock client (each test = fresh localStorage).
@@ -8,7 +9,7 @@ const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name
 function collectConsole(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (m: ConsoleMessage) => {
-    if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+    if (isConsoleProblem(m)) problems.push(`${m.type()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   return problems;
@@ -80,13 +81,14 @@ test('upgrade: builder bar runs, +1h finishes it, the home checklist ticks', asy
   await expect(page.getByTestId('builder')).toContainText('Your builder is free');
 
   const cap = page.locator('[data-track="cap"]');
+  await expect(cap.getByTestId('upgrade-effect')).toHaveText('+1,000 gold of pantry room');
   await expect(cap).toContainText('2,000 → 3,000 gold in the pantry');
   await expect(cap).toContainText('200 gold');
   await expect(cap).toContainText('1h 30m');
   await cap.getByRole('button', { name: 'Upgrade' }).click();
   await expect(page.getByTestId('builder')).toContainText('Building: Pantry size → level 2');
   await expect(pantry(page)).toHaveText('400');
-  await expect(page.locator('[data-track="trap"]').getByRole('button')).toHaveText('Builder busy');
+  await expect(page.locator('[data-track="kinds"]').getByRole('button')).toHaveText('Builder busy');
 
   await page.getByRole('button', { name: '+1h' }).click();
   await expect(clock(page)).toHaveText('Day 1 · 09:00');
@@ -98,7 +100,7 @@ test('upgrade: builder bar runs, +1h finishes it, the home checklist ticks', asy
 
   await page.getByRole('button', { name: '+1h' }).click();
   await expect(page.getByTestId('builder')).toContainText('Your builder is free');
-  await expect(page.getByTestId('toast')).toContainText('Upgrade finished');
+  await expect(page.getByTestId('toast')).toContainText('Upgrade finished: your pantry holds 3,000 gold.');
   await expect(cap).toContainText('Level 2 of 5');
   await expect(page.getByTestId('hud')).toContainText('holds 3,000');
 
@@ -121,10 +123,10 @@ test('home: hero, loop ring with the phase highlighted, keyboard links', async (
   // The FHE detail sits behind [i] buttons: hover shows it, Escape closes it before the sheet.
   const raidInfo = how.getByRole('button', { name: 'Info: What happens in a raid' });
   await raidInfo.hover();
-  await expect(how.getByRole('note').filter({ hasText: 'euint16' })).toBeVisible();
+  await expect(how.getByRole('note').filter({ hasText: 'euint32' })).toBeVisible();
   await raidInfo.click();
   await page.keyboard.press('Escape');
-  await expect(how.getByRole('note').filter({ hasText: 'euint16' })).toBeHidden();
+  await expect(how.getByRole('note').filter({ hasText: 'euint32' })).toBeHidden();
   await expect(how).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(how).toBeHidden();
@@ -144,10 +146,54 @@ test('home: hero, loop ring with the phase highlighted, keyboard links', async (
   expect(problems).toEqual([]);
 });
 
+test('upgrades (P4): the seven v2 tracks, and Trap kinds unlocks the axe in the rig kit', async ({ page }) => {
+  const problems = collectConsole(page);
+  await open(page, '/upgrades');
+  // PIVOT §2.7: `trap` and `hp` are gone; kinds, crew, budget and nose are new.
+  await expect(page.locator('[data-track]')).toHaveCount(7);
+  await expect(page.locator('[data-track="trap"], [data-track="hp"]')).toHaveCount(0);
+  const effects: Record<string, string> = {
+    cap: '2,000 → 3,000 gold in the pantry',
+    prod: '120 → 160 gold per hour',
+    slot: '3 → 4 rotating layouts',
+    kinds: 'unlocks swinging axe',
+    crew: 'unlocks iron mice',
+    budget: '12 → 13 rig points',
+    nose: '3 → 4 whiskers',
+  };
+  for (const [track, effect] of Object.entries(effects)) await expect(page.locator(`[data-track="${track}"]`)).toContainText(effect);
+
+  // Before the upgrade the rig kit keeps the axe locked.
+  await page.goto('/burrow');
+  await page.waitForFunction(() => window.__squeakeasyBurrow?.ready === true, null, { timeout: 60_000 });
+  const axe = page.getByTestId('piece-palette').getByRole('button', { name: /^Swinging axe/ });
+  await expect(axe).toHaveAttribute('aria-disabled', 'true');
+
+  await open(page, '/upgrades');
+  const kinds = page.locator('[data-track="kinds"]');
+  await expect(kinds).toContainText('300 gold');
+  await expect(kinds).toContainText('1h 30m');
+  await kinds.getByRole('button', { name: 'Upgrade' }).click();
+  await expect(page.getByTestId('builder')).toContainText('Building: Trap kinds → level 2');
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: '+1h' }).click();
+  await expect(page.getByTestId('builder')).toContainText('Your builder is free');
+  await expect(kinds).toContainText('Level 2 of 4');
+  await expect(kinds).toContainText('unlocks frost vent');
+
+  // The burrow editor reads the new unlocks: the axe can be picked, the frost vent is still locked.
+  await page.goto('/burrow');
+  await page.waitForFunction(() => window.__squeakeasyBurrow?.ready === true, null, { timeout: 60_000 });
+  await expect(axe).not.toHaveAttribute('aria-disabled');
+  await axe.click();
+  await expect(axe).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('piece-palette').getByRole('button', { name: /^Frost vent/ })).toHaveAttribute('aria-disabled', 'true');
+  expect(problems).toEqual([]);
+});
+
 test('chain log lists calls with teal handle chips', async ({ page }) => {
   const problems = collectConsole(page);
   await open(page, '/upgrades');
-  await page.locator('[data-track="trap"]').getByRole('button', { name: 'Upgrade' }).click();
+  await page.locator('[data-track="kinds"]').getByRole('button', { name: 'Upgrade' }).click();
   await expect(page.getByTestId('builder')).toContainText('Building');
   await page.getByRole('button', { name: 'Sleep 8h' }).click();
   await expect(page.getByTestId('raid-notice')).toBeVisible();
@@ -158,8 +204,8 @@ test('chain log lists calls with teal handle chips', async ({ page }) => {
   const table = page.getByTestId('chain-log');
   await expect(table.locator('tbody tr')).toHaveCount(4);
   await expect(table).toContainText('createBurrow()');
-  await expect(table).toContainText('startUpgrade(trap)');
-  await expect(table).toContainText('finishUpgrade(trap)');
+  await expect(table).toContainText('startUpgrade(kinds)');
+  await expect(table).toContainText('finishUpgrade(kinds)');
   await expect(table).toContainText(/raid\(you, encRoute\) by /);
   await expect(table.locator('[data-handle]').first()).toContainText(/0x[0-9a-f]{4}…[0-9a-f]{2}/);
   await toastGone(page);

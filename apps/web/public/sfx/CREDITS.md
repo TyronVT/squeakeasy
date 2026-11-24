@@ -23,6 +23,13 @@ Each sound ships as `<name>.ogg` (Vorbis, dual-mono) and `<name>.mp3` (mono, LAM
 | `fanfare.ogg` / `fanfare.mp3` | Rising G4-C5-E5-G5 pickup into a held C6 major chord | 1.40 s |
 | `sadSting.ogg` / `sadSting.mp3` | Descending "wah-wah-waaah" (G4, F#4, F4) with wah filter and vibrato | 1.10 s |
 | `uiClick.ogg` / `uiClick.mp3` | Very soft short UI tick | 0.05 s |
+| `sizzle.ogg` / `sizzle.mp3` | Bright hiss with a scatter of tiny crackles: ember melting frost | 0.45 s |
+| `freeze.ogg` / `freeze.mp3` | Quickening ice ticks into a glassy A6 ping: frost locking iron | 0.50 s |
+| `clang.ogg` / `clang.mp3` | Bright metal strike with inharmonic ring-out: iron shrugging off a blow | 0.35 s |
+| `guardSqueak.ogg` / `guardSqueak.mp3` | Lower, gruffer squeak with a rough flutter: a guard's alert | 0.25 s |
+| `sniff.ogg` / `sniff.mp3` | Two quick breathy nose sniffs, the second a touch higher | 0.30 s |
+| `scoutPatter.ogg` / `scoutPatter.mp3` | Fast patter of tiny paw ticks that swells and trails off: a scout dashing ahead | 0.60 s |
+| `revengeSting.ogg` / `revengeSting.mp3` | Cheeky brass "da-da-DAAH" (G4, B-flat 4, scoop up to C5): got you back | 0.90 s |
 
 ## Regenerating
 

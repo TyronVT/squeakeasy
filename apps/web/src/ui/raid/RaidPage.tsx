@@ -1,36 +1,47 @@
 'use client';
-// /raid (SPEC §6) as a game flow (docs/ui-revision.md): stage select (target slabs) → route mode
+// /raid (SPEC §6) as a game flow (docs/ui-revision.md): stage select (target slabs) → the crew step
+// (three mice and their elements beside the target's public manifest, PIVOT §2.4) → route mode
 // (the sealed board fills the screen, HUD floats around it) → a cinematic sealing band while
 // raid() runs → a letterboxed replay with only the transport bar → a victory / defeat splash.
 // Wide screens pin everything to the viewport; phones and narrow windows keep a scrolling column
 // (portrait "dig down", SPEC §8.2) with a sticky command deck.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { packColumns, SQUAD_HP } from '@squeakeasy/rules';
+import { budgetOf, CREW_HP, GUARD_DAMAGE, packRoute, PIECE_DAMAGE, pieceCount, type Crew, type SniffQuestion } from '@squeakeasy/rules/v2';
+import { ELEMENT_LABEL } from '@/art/v2/contracts';
 import { hashSeed } from '@/art/rng';
 import { resultTrack, useMusic } from '@/audio/music';
+import { sfx } from '@/audio/sfx';
 import { css } from '@/art/tokens';
 import { getClient } from '@/client';
-import type { IntelDot, RaidStage, TargetSummary } from '@/client/GameClient';
+import { PLAIN_CREW, type IntelDot, type RaidStage, type RevengeEntry, type SniffRecord, type TargetSummary } from '@/client/GameClient';
 import { fakeHandle, shortHandle } from '@/client/handles';
 import type { ReplayController } from '@/replay/ReplayController';
 import { completeRoute, EMPTY_PICKS, intelPlacements, intelWords, pickedCount, pickLane, randomRoute, type RoutePicks } from '@/scene/routePicks';
+import { hintWords, sniffHints } from '@/scene/sniffHints';
 import { selectReducedMotion, useGame, useGameReady } from '@/store/useGame';
-import { focusLost, useRescueFocus } from '@/ui/common/useRescueFocus';
+import { focusLost } from '@/ui/common/useRescueFocus';
 import { ArrowBackIcon, PadlockIcon, PlayIcon } from '@/ui/icons';
 import { HudButton, HudPanel, HudTile, InfoTip, LoadingMice, ScreenFrame, shake } from '@/ui/kit';
 import { ReplayControls } from '@/ui/replay/ReplayControls';
 import { ReplayLog } from '@/ui/replay/ReplayLog';
 import { ResultCard } from '@/ui/replay/ResultCard';
+import { ElementIcon, ManifestRow } from '@/ui/v2';
+import { CrewPicker } from './CrewPicker';
+import { crewSpoken, fitCrew } from './crewCopy';
 import { RaidBackdrop, SealingVeil } from './RaidBackdrop';
+import { findRevenge, launchCost, revengeParam } from './revengeFlow';
+import { SniffPanel } from './SniffPanel';
+import { sniffClosedReason } from './sniffCopy';
 import type { RaidReplaySource } from './RaidScene';
 import RaidSceneLazy from './RaidSceneLazy';
 import { StageStepper } from './StageStepper';
 import { TargetList } from './TargetList';
-import { plural, survivableHits, targetAction } from './raidCopy';
+import { manifestLine, plural, targetAction } from './raidCopy';
 import styles from './raid.module.css';
 
 type View =
   | { kind: 'list' }
+  | { kind: 'crew'; target: TargetSummary }
   | { kind: 'route'; target: TargetSummary }
   | { kind: 'running'; target: TargetSummary; stage: RaidStage | null }
   | { kind: 'replay'; target: TargetSummary; source: RaidReplaySource };
@@ -41,12 +52,15 @@ const STEPS_DONE_HOLD = 450;
 const WIDE_MQ = '(min-width: 1100px) and (min-height: 600px)';
 const COLS = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'Door'] as const;
 
-function IntelDotIcon({ kind }: { kind: 'bang' | 'cross' | 'check' }): ReactElement {
+/** The board's intel dots as legend icons (same fills and glyphs as `intelLook` in routeBoard). */
+function IntelDotIcon({ kind }: { kind: 'bang' | 'cross' | 'check' | 'shield' }): ReactElement {
   const ink = css('outline');
   const paper = css('uiPaper');
+  const fill = kind === 'check' ? css('cipher') : kind === 'shield' ? css('good') : css('trapRed');
   return (
     <svg className={styles.legendDot} viewBox="0 0 24 24" aria-hidden focusable={false}>
-      <circle cx="12" cy="12" r="10" fill={kind === 'check' ? css('cipher') : css('trapRed')} stroke={ink} strokeWidth="2.5" />
+      <circle cx="12" cy="12" r="10" fill={fill} stroke={ink} strokeWidth="2.5" />
+      {kind === 'shield' && <path d="M12 5.6l5 2v4.6c0 3-2.2 5-5 6.2-2.8-1.2-5-3.2-5-6.2V7.6Z" fill={paper} stroke={ink} strokeWidth="1.8" strokeLinejoin="round" />}
       {kind === 'bang' && (
         <>
           <rect x="10.4" y="5.5" width="3.2" height="8" rx="1.6" fill={paper} />
@@ -122,6 +136,26 @@ function PickMeter({ picks }: { picks: RoutePicks }): ReactElement {
   );
 }
 
+/** The route's rules line (briefing on narrow screens, the deck on wide ones). */
+const ROUTE_LEDE =
+  "Pick one lane per fork, then a back door. A fork may hold a trap, a guard or nothing at all, and one back door hides the vault. You can't see any of it.";
+
+/** The chosen crew as three little medals (route briefing). */
+function CrewLine({ crew }: { crew: Crew }): ReactElement {
+  return (
+    <p className={styles.crewLine} data-testid="route-crew">
+      <span className={styles.crewLineCap}>Crew</span>
+      <span className="sr-only">{crewSpoken(crew)}</span>
+      {crew.map((e, i) => (
+        <span key={i} className={styles.crewMedal} aria-hidden title={`Mouse ${i + 1}: ${ELEMENT_LABEL[e]}`}>
+          <ElementIcon element={e} size={20} />
+          {ELEMENT_LABEL[e]}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 function RouteSent({ handle }: { handle: string | null }): ReactElement {
   return (
     <HudPanel title="Sealed orders" titleAs="h2" accent="cipher" enter={2} className={styles.sentPanel}>
@@ -153,7 +187,13 @@ export default function RaidPage(): ReactElement {
 
   const [view, setView] = useState<View>({ kind: 'list' });
   const [picks, setPicks] = useState<RoutePicks>(EMPTY_PICKS);
+  /** The crew in lead order. Starts plain; kept between raids on this page (refit to the unlocks). */
+  const [crew, setCrew] = useState<Crew>(PLAIN_CREW);
   const [intel, setIntel] = useState<IntelDot[]>([]);
+  /** The player's own sniff answers on this target's current seal (hints on the board). */
+  const [sniffs, setSniffs] = useState<SniffRecord[]>([]);
+  /** The revenge token this raid uses (PIVOT §2.6), or null for a normal raid. */
+  const [revenge, setRevenge] = useState<RevengeEntry | null>(null);
   const [intelIds, setIntelIds] = useState<ReadonlySet<string>>(new Set());
   const [ctl, setCtl] = useState<ReplayController | null>(null);
   const [finished, setFinished] = useState(false);
@@ -162,8 +202,15 @@ export default function RaidPage(): ReactElement {
   const mounted = useRef(true);
   const resultRef = useRef<HTMLDivElement>(null);
   const titleRef = useFrameHeading(view.kind === 'list' ? 'raid-targets-title' : 'raid-title');
-  // The target card's button leaves with the list: land on "Raiding …" (the board is the next tab stop).
-  useRescueFocus(titleRef, view.kind === 'route');
+  // The target card's button leaves with the list, "Pick a route" with the crew step, Back with the
+  // route: land on "Raiding …" (keyed on the view, so crew → route rescues too).
+  useEffect(() => {
+    if (view.kind !== 'crew' && view.kind !== 'route') return;
+    const raf = requestAnimationFrame(() => {
+      if (focusLost()) titleRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [view.kind, titleRef]);
 
   useEffect(() => {
     mounted.current = true;
@@ -194,6 +241,8 @@ export default function RaidPage(): ReactElement {
     setFinished(false);
     setPicks(EMPTY_PICKS);
     setIntel([]);
+    setSniffs([]);
+    setRevenge(null);
     window.scrollTo(0, 0);
     // "Find another target" / "Back" leave with this view: land on "Pick a target".
     requestAnimationFrame(() => {
@@ -201,19 +250,58 @@ export default function RaidPage(): ReactElement {
     });
   }, []);
 
-  const startRaid = useCallback(async (t: TargetSummary) => {
+  /** Open the crew step on a target; with a revenge token, energy and shutters don't apply. */
+  const startRaid = useCallback(async (t: TargetSummary, token: RevengeEntry | null = null) => {
     const s = useGame.getState().state;
-    if (!s || targetAction(t, s.energy, s.now).disabled) return;
+    if (!s || (!token && targetAction(t, s.energy, s.now).disabled)) return;
     setPicks(EMPTY_PICKS);
     setIntel([]);
+    setSniffs([]);
+    setRevenge(token);
     setCtl(null);
     setFinished(false);
+    setCrew((c) => fitCrew(c, s.crewElements));
     setNonce(Math.floor(Math.random() * 2 ** 32));
-    setView({ kind: 'route', target: t });
+    setView({ kind: 'crew', target: t });
     window.scrollTo(0, 0);
-    const dots = await getClient().getIntel(t.id);
-    if (mounted.current) setIntel(dots);
+    const c = getClient();
+    const [dots, asked] = await Promise.all([c.getIntel(t.id), c.getSniffs(t.id)]);
+    if (mounted.current) {
+      setIntel(dots);
+      setSniffs(asked);
+    }
     await useGame.getState().setPhase('raid');
+  }, []);
+
+  // `/raid?revenge=<raidId>` (from the defense report): straight into the crew step on that rival.
+  const revengeHandled = useRef(false);
+  useEffect(() => {
+    if (!ready || !state || revengeHandled.current) return;
+    revengeHandled.current = true;
+    const id = revengeParam(window.location.search);
+    if (!id) return;
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+    const r = findRevenge(id, state.revenge, targets);
+    if (!r.ok) {
+      useGame.getState().say(r.problem, 'bad');
+      return;
+    }
+    void startRaid(r.target, r.entry);
+  }, [ready, state, targets, startRaid]);
+
+  /** Ask the target's sealed layout one question; the answer joins the board hints. */
+  const ask = useCallback(async (targetId: string, q: SniffQuestion): Promise<SniffRecord> => {
+    const r = await useGame.getState().sniff(targetId, q);
+    sfx.play('sniff');
+    const record: SniffRecord = { question: r.question, answer: r.answer, at: r.at };
+    if (mounted.current) setSniffs((list) => [...list, record]);
+    return record;
+  }, []);
+
+  /** Crew step → route (and Back from the route to the crew; the picks stay). */
+  const toStep = useCallback((kind: 'crew' | 'route') => {
+    setView((v) => (v.kind === 'crew' || v.kind === 'route' ? { kind, target: v.target } : v));
+    window.scrollTo(0, 0);
   }, []);
 
   const target = view.kind === 'list' ? null : view.target;
@@ -225,22 +313,24 @@ export default function RaidPage(): ReactElement {
     shake(undefined, 5);
     setView({ kind: 'running', target: t, stage: null });
     try {
-      const result = await useGame.getState().raid(t.id, route, (stage) => {
+      const onStage = (stage: RaidStage) => {
         if (!mounted.current) return;
         setView((v) => (v.kind === 'running' && v.target.id === t.id ? { ...v, stage } : v));
-      });
+      };
+      const g = useGame.getState();
+      const result = revenge ? await g.revenge(revenge.raidId, route, crew, onStage) : await g.raid(t.id, route, crew, onStage);
       if (!mounted.current) return;
       setView((v) => (v.kind === 'running' ? { ...v, stage: 'done' } : v));
       await new Promise((r) => setTimeout(r, STEPS_DONE_HOLD));
       if (!mounted.current) return;
-      setView({ kind: 'replay', target: t, source: { result, targetId: t.id, targetName: t.name } });
+      setView({ kind: 'replay', target: t, source: { result, targetId: t.id, targetName: t.name, manifest: t.manifest } });
       await useGame.getState().setPhase('replay');
     } catch (err) {
       if (!mounted.current) return;
       useGame.getState().say(err instanceof Error ? err.message : 'The raid did not go through', 'bad');
       toList();
     }
-  }, [view, route, toList]);
+  }, [view, route, crew, revenge, toList]);
 
   // The replay finished: show the result (once per raid) and move the loop on.
   useEffect(() => {
@@ -287,6 +377,7 @@ export default function RaidPage(): ReactElement {
     for (const p of intelPlacements(intel)) m.set(`${p.col}:${p.lane}`, intelWords(p.kind));
     return m;
   }, [intel]);
+  const hints = useMemo(() => sniffHints(sniffs), [sniffs]);
 
   const describe = useCallback(
     (col: number, lane: number) => {
@@ -294,9 +385,11 @@ export default function RaidPage(): ReactElement {
       if (picks[col] === lane) words.push('your pick');
       const i = intelAt.get(`${col}:${lane}`);
       if (i) words.push(i);
+      const h = hintWords(hints, col, lane);
+      if (h) words.push(h);
       return words.length ? words.join(', ') : null;
     },
-    [picks, intelAt],
+    [picks, intelAt, hints],
   );
 
   const onPick = useCallback((col: number, lane: number) => setPicks((p) => pickLane(p, col, lane)), []);
@@ -335,21 +428,64 @@ export default function RaidPage(): ReactElement {
     return frame(
       'Pick a target',
       'Raid · stage select',
-      <TargetList state={state} targets={targets} intel={intelIds} busy={busy} onRaid={(t) => void startRaid(t)} />,
+      <TargetList
+        state={state}
+        targets={targets}
+        intel={intelIds}
+        busy={busy}
+        onRaid={(t) => void startRaid(t)}
+        onRevenge={(t, entry) => void startRaid(t, entry)}
+      />,
     );
   }
 
-  const hp = SQUAD_HP[state.levels.hp] ?? SQUAD_HP[0];
-  const dmg = target.trapDamage;
-  const hits = survivableHits(hp, dmg);
   const camp = target.kind === 'camp';
+  const kicker = revenge ? 'Revenge raid · free, shutters or not' : camp ? 'Bandit camp · new every day' : 'Rival burrow';
+  // The target as the store has it now (sniffs left change after each sniff).
+  const live = targets.find((t) => t.id === target.id) ?? target;
+  // Camps keep no seal to sniff, and shutters keep every nose out (a revenge raid still walks in).
+  const sniffClosed = sniffClosedReason(live, state.now);
+
+  if (view.kind === 'crew') {
+    return frame(
+      `Raiding ${target.name}`,
+      kicker,
+      <section
+        className={styles.flow}
+        aria-labelledby="raid-title"
+        data-testid="raid-flow"
+        data-view="crew"
+        data-kind={camp ? 'camp' : 'rival'}
+        data-revenge={revenge ? '' : undefined}
+      >
+        {revenge ? (
+          <p className={styles.revengeNote} data-testid="revenge-note">
+            {revenge.rivalName} raided you. This one&apos;s on the house: no energy, and their shutters can&apos;t keep you out.
+          </p>
+        ) : null}
+        <CrewPicker target={target} crew={crew} allowed={state.crewElements} onCrew={setCrew} />
+        <div className={styles.crewDeck}>
+          <HudButton variant="paper" icon={<ArrowBackIcon />} sound="back" onClick={toList}>
+            Back
+          </HudButton>
+          <p className={styles.crewSummary} aria-live="polite" data-testid="crew-summary">
+            Your crew: {crewSpoken(crew)}
+          </p>
+          <HudButton variant="play" size="lg" icon={<PlayIcon />} onClick={() => toStep('route')}>
+            Pick a route
+          </HudButton>
+        </div>
+      </section>,
+    );
+  }
+
   const sceneMode = view.kind === 'replay' ? 'replay' : view.kind === 'running' ? 'running' : 'route';
-  const routeHandle = route ? shortHandle(fakeHandle(`${packColumns(route)}#${nonce}`, 'route')) : null;
+  const routeHandle = route ? shortHandle(fakeHandle(`${packRoute(route, crew)}#${nonce}`, 'route')) : null;
   const isRoute = view.kind === 'route';
 
   return frame(
     `Raiding ${target.name}`,
-    camp ? 'Bandit camp · new every day' : 'Rival burrow',
+    kicker,
     <section
       className={styles.flow}
       aria-labelledby="raid-title"
@@ -357,6 +493,7 @@ export default function RaidPage(): ReactElement {
       data-view={view.kind}
       data-finished={finished ? '' : undefined}
       data-kind={camp ? 'camp' : 'rival'}
+      data-revenge={revenge ? '' : undefined}
     >
       {/* Briefing + intel + the sealed route (route mode). A plain column: an <aside> here would be
           a complementary landmark nested in this section. */}
@@ -364,19 +501,41 @@ export default function RaidPage(): ReactElement {
         <div className={styles.side}>
           <div className={styles.brief2}>
             <p className={styles.briefSub}>
-              {camp ? 'Contract-run bandit camp' : 'Rival burrow, owner offline'} · traps hit for {dmg} · your crew has {hp} HP, so it survives{' '}
-              {plural(hits, 'hit')}
+              {camp ? 'Contract-run bandit camp' : 'Rival burrow, owner offline'} · traps hit for {PIECE_DAMAGE}, guards for {GUARD_DAMAGE}, double when
+              they beat the lead mouse · your crew has {CREW_HP} HP
             </p>
-            <p className={styles.lede}>
-              Pick one lane per fork, then a back door. Every fork hides one trap, and one back door hides the vault. You can&apos;t see any of it.
-            </p>
+            <CrewLine crew={crew} />
+            <div className={styles.briefManifest}>
+              <ManifestRow manifest={target.manifest} label={`${target.name}'s pieces`} />
+              <span className={styles.small}>{manifestLine(pieceCount(target.manifest), budgetOf(target.manifest))}</span>
+            </div>
+            <p className={styles.lede}>{ROUTE_LEDE}</p>
           </div>
+          {sniffClosed ? (
+            <p className={styles.sniffClosed} data-testid="sniff-closed">
+              {sniffClosed}
+            </p>
+          ) : (
+            <SniffPanel
+              target={live}
+              whiskers={state.whiskers}
+              whiskersMax={state.whiskersMax}
+              whiskersNextIn={state.whiskersNextIn}
+              answers={sniffs}
+              busy={busy}
+              onAsk={(q) => ask(target.id, q)}
+              className={styles.sniffPanel}
+            />
+          )}
           <HudPanel title="Your intel" titleAs="h2" accent={camp ? 'ops' : 'glow'} enter={1} className={styles.intelPanel}>
             {intel.length > 0 ? (
               <>
                 <ul className={styles.legend}>
                   <li>
                     <IntelDotIcon kind="bang" /> trapped last time
+                  </li>
+                  <li>
+                    <IntelDotIcon kind="shield" /> countered last time: something&apos;s there, your lead beat it
                   </li>
                   <li>
                     <IntelDotIcon kind="check" /> clear last time (at the back door: the vault)
@@ -403,6 +562,7 @@ export default function RaidPage(): ReactElement {
         mode={sceneMode}
         picks={picks}
         intel={intel}
+        hints={hints}
         onPick={onPick}
         describe={describe}
         replay={view.kind === 'replay' ? view.source : null}
@@ -414,15 +574,13 @@ export default function RaidPage(): ReactElement {
       {isRoute && (
         <div className={styles.deck}>
           <div className={styles.deckRow}>
-            <HudButton variant="paper" icon={<ArrowBackIcon />} sound="back" onClick={toList}>
+            <HudButton variant="paper" icon={<ArrowBackIcon />} sound="back" onClick={() => toStep('crew')}>
               Back
             </HudButton>
             <HudButton variant="ops" icon={<DiceIcon />} onClick={() => setPicks(randomRoute())}>
               Random route
             </HudButton>
-            <p className={styles.deckLede}>
-              Pick one lane per fork, then a back door. Every fork hides one trap, and one back door hides the vault. You can&apos;t see any of it.
-            </p>
+            <p className={styles.deckLede}>{ROUTE_LEDE}</p>
             <PickMeter picks={picks} />
           </div>
           <div className={styles.launchWrap} data-ready={route && !busy ? '' : undefined}>
@@ -434,7 +592,8 @@ export default function RaidPage(): ReactElement {
                 <>
                   Launch raid{' '}
                   <span className={styles.launchSub}>
-                    <span className="sr-only">· </span>1 energy
+                    <span className="sr-only">· </span>
+                    {launchCost(!!revenge)}
                   </span>
                 </>
               }
@@ -482,6 +641,11 @@ export default function RaidPage(): ReactElement {
           {finished && ctl && (
             <div ref={resultRef} className={styles.resultLayer}>
               <ResultCard plan={ctl.plan} breakdown spill={view.source.result.toVault} variant="splash">
+                {view.source.result.revenge ? (
+                  <p className={styles.revengeDone} data-testid="revenge-done">
+                    Revenge served. That grudge is settled.
+                  </p>
+                ) : null}
                 <p className={styles.small}>
                   Everyone can see that you raided and how many stars you got. The rest stays between you and the defender.
                   <InfoTip label="What’s public">

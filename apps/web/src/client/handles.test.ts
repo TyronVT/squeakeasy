@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { packColumns, type Lane } from '@squeakeasy/rules';
-import { binary16, bitGroups, fakeHandle, hex16, PACKED_BITS, shortHandle } from './handles';
+import { packLayout } from '@squeakeasy/rules/v2';
+import { binary16, binary32, bitGroups, fakeHandle, hex16, hex32, layoutBitGroups, LAYOUT_BITS_V2, PACKED_BITS, shortHandle } from './handles';
 
 const LAYOUT: Lane[] = [1, 3, 0, 2, 2, 0, 1];
 
@@ -40,5 +41,31 @@ describe('handle chip', () => {
     expect(shortHandle('0x7f3a00112233c1')).toBe('0x7f3a…c1');
     expect(shortHandle(fakeHandle(9))).toMatch(/^0x[0-9a-f]{4}…[0-9a-f]{2}$/);
     expect(shortHandle('0xabc')).toBe('0xabc');
+  });
+});
+
+describe('packed bits, v2 layout register', () => {
+  it('groups 5 bits per fork and 2 for the back door, matching packLayout', () => {
+    const layout = {
+      forks: [
+        { kind: 'spike', lane: 1 },
+        { kind: 'empty', lane: 0 },
+        { kind: 'guardFrost', lane: 3 },
+        { kind: 'axe', lane: 2 },
+        { kind: 'vent', lane: 0 },
+        { kind: 'grate', lane: 1 },
+      ],
+      vault: 3,
+    } as const;
+    const packed = packLayout({ forks: layout.forks.map((f) => ({ ...f })), vault: layout.vault });
+    const groups = layoutBitGroups(packed);
+    expect(LAYOUT_BITS_V2).toBe(32);
+    expect(groups.map((g) => g.kind)).toEqual([...layout.forks.map((f) => f.kind), null]);
+    expect(groups.map((g) => g.lane)).toEqual([...layout.forks.map((f) => f.lane), 3]);
+    const rebuilt = groups.reduce((n, g) => n + parseInt(g.bits.join(''), 2) * 2 ** g.shift, 0);
+    expect(rebuilt).toBe(packed);
+    expect(binary32(packed)).toHaveLength(32);
+    expect(parseInt(binary32(packed), 2)).toBe(packed);
+    expect(hex32(packed)).toMatch(/^0x[0-9a-f]{8}$/);
   });
 });

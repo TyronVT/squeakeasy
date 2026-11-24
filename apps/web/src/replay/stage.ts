@@ -1,7 +1,7 @@
 // Contract between the replay compiler and the scene (SPEC §9.2, §9.3).
 // The compiler only talks to the scene through this interface, so it can be unit-tested
 // with a recording fake, and the scene can change without touching beat logic.
-import type { Lane } from '@squeakeasy/rules';
+import type { HazardElement, Lane } from '@squeakeasy/rules/v2';
 import type { Squad } from '@/art/Squad';
 import type { ReplayInput, ReplayTrapType } from './types';
 
@@ -16,9 +16,11 @@ export interface ReplayStage {
 
   /**
    * Build the board for this replay, before the timeline is compiled:
-   * - raider: every cell sealed (fog + glyphs + padlock), nothing behind the fog yet;
-   * - defender: no fog; their own traps (`layout[j]`) armed, and a closed door on every gate
-   *   chamber (the real vault is behind `layout[6]`);
+   * - raider: every cell sealed (fog + glyphs + padlock), nothing behind the fog yet; only walked
+   *   cells get (hidden) art, and only what (route, crew, outcome) imply (see `replay/looks.ts`);
+   * - defender: no fog; their own pieces (`layout.forks[j]`) armed, guards between their two lanes,
+   *   and a closed door on every gate chamber (the real vault is behind `layout.vault`);
+   * - the crew equipped by element (members 0..2), the attacker's crew for the defender;
    * - squad placed at `start()`, restored, facing into the burrow.
    * Every object a beat will need is created here (hidden), so the timeline only tweens
    * existing objects and stays seekable.
@@ -39,15 +41,35 @@ export interface ReplayStage {
   commitCell(col: number, lane: Lane): gsap.core.Timeline;
   /**
    * Open a walked cell on landing (≤ 0.35 s): padlock pops, fog clears, and the content appears:
-   * - forks: a trap of `trapType` (armed) or a safe check;
+   * - forks: `'trap'` shows the cell's piece (a generic trap of `trapType`, an element hazard or a
+   *   guard, whatever setup() built there), `'safe'` a safe check;
    * - gate (col 6): always `'door'`, a closed vault door. Every gate chamber has the same door,
    *   so showing it reveals nothing; `vaultOpen` / `emptyChamber` then show the real outcome
    *   after the drum roll (honest suspense, SPEC §9.4).
    * Only ever called for cells the plan revealed.
    */
   revealCell(col: number, lane: Lane, kind: 'trap' | 'safe' | 'door', trapType: ReplayTrapType): gsap.core.Timeline;
-  /** Trap at (col, lane) fires (it is visible by now: revealed or the defender's own). */
+  /** The trap or hazard at this fork fires (it is visible by now: revealed or the defender's own). */
   triggerTrap(col: number, lane: Lane): gsap.core.Timeline;
+  // ---- v2 beats (P4): counter, weak hit, guard fight. The crew is squad members 0..2, lead order
+  // (mouse i leads forks i and i + 3); member 3 is the hauler with the sack.
+
+  /** The lead's counter move: crew mouse `index`'s gear `use()` (~0.62 s). */
+  crewUse(index: 0 | 1 | 2): gsap.core.Timeline;
+  /**
+   * Crew mouse `index` takes a hit from direction `dir` (hurt, gear knocked askew, the rest
+   * flinch): exactly one hurt flash. `weak`: double damage, the lead also sees stars.
+   */
+  crewHurt(index: 0 | 1 | 2, dir: 1 | -1, weak: boolean): gsap.core.Timeline;
+  /** The piece at this fork is countered: a hazard's `counter()` or a guard's `beaten()`. */
+  counterPiece(col: number, lane: Lane): gsap.core.Timeline;
+  /** The guard at this fork spots the crew (alert) and strikes toward `dir`. */
+  guardFight(col: number, lane: Lane, dir: 1 | -1): gsap.core.Timeline;
+  /** Seconds into the last `guardFight` timeline when the strike lands. Read right after building it. */
+  guardImpactAt(): number;
+  /** An element burst on the floor of the walked cell (built in `setup()`, hidden until now). */
+  elementBurst(col: number, lane: Lane, element: HazardElement): gsap.core.Timeline;
+
   /** Coin sparkles and a `+amount` pop over the cell. */
   safeLoot(col: number, lane: Lane, amount: number): gsap.core.Timeline;
   /** Gate lock rattles 3× with growing amplitude (vault door at `lane` must be visible). */

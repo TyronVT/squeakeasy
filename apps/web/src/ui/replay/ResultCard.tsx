@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactElement, typ
 import { defenderTrophyDelta } from '@squeakeasy/rules';
 import { css } from '@/art/tokens';
 import { sfx } from '@/audio/sfx';
+import { matchupLine } from '@/replay/a11yLog';
 import type { ReplayPlan } from '@/replay/types';
 import { useRescueFocus } from '@/ui/common/useRescueFocus';
 import { CoinIcon, TrophyIcon } from '@/ui/icons';
@@ -123,10 +124,12 @@ function useRollIn(value: number, delay: number): number {
 export function ResultCard({ plan, className, breakdown = false, spill = 0, variant = 'card', children }: ResultCardProps): ReactElement {
   const { outcome, perspective } = plan.input;
   const { title, line } = story(plan);
+  const matchups = matchupLine(plan);
   const splash = variant === 'splash';
   const banner = bannerFor(plan);
-  // `outcome.trophyDelta` is the raider's; the defender sees their own side of it.
-  const trophies = perspective === 'defender' ? defenderTrophyDelta(outcome.stars) : outcome.trophyDelta;
+  // `outcome.trophyDelta` is the raider's; the defender sees their own side of it, as the client
+  // reported it (dev scenarios without a report fall back to the rules' table).
+  const trophies = perspective === 'defender' ? (plan.input.defenderTrophyDelta ?? defenderTrophyDelta(outcome.stars)) : outcome.trophyDelta;
   const sign = trophies > 0 ? '+' : trophies < 0 ? '−' : '';
   const statsAt = STAR0_MS + STAR_GAP_MS * 3;
   const store = useRollIn(outcome.storeLoot, statsAt);
@@ -160,6 +163,7 @@ export function ResultCard({ plan, className, breakdown = false, spill = 0, vari
       tabIndex={-1}
       className={[styles.card, splash ? styles.splash : '', className].filter(Boolean).join(' ')}
       aria-labelledby="result-card-title"
+      aria-describedby="result-card-line"
       data-testid="result-card"
       data-mood={banner.mood}
       data-variant={variant}
@@ -183,7 +187,10 @@ export function ResultCard({ plan, className, breakdown = false, spill = 0, vari
           {outcome.stars}/3
         </span>
       </div>
-      <p className={styles.cardLine}>{line}</p>
+      {/* Read with the title when the card takes focus at the end of the replay. */}
+      <p id="result-card-line" className={styles.cardLine}>
+        {line}
+      </p>
       <ul className={styles.stats}>
         {breakdown && perspective !== 'defender' ? (
           <>
@@ -208,6 +215,11 @@ export function ResultCard({ plan, className, breakdown = false, spill = 0, vari
           {Math.abs(trophies) === 1 ? 'trophy' : 'trophies'}
         </li>
       </ul>
+      {matchups ? (
+        <p className={styles.cardNote} data-testid="result-matchups">
+          {matchups}
+        </p>
+      ) : null}
       {spill > 0 && <p className={styles.cardNote}>Pantry full: {gold(spill)} spilled into your vault.</p>}
       {children ? <div className={styles.cardExtra}>{children}</div> : null}
     </section>

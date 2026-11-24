@@ -1,0 +1,9 @@
+{
+  "chainId": 11155111,
+  "contract": "SqueakeasyGame",
+  "version": 1,
+  "address": "0xE83f4C73EAB2A9Dc53d10250dCaDfb7B693273c4",
+  "secondsPerMinute": 60,
+  "deployBlock": 12193539,
+  "deployedAt": "2026-11-23T05:05:02.340Z"
+}

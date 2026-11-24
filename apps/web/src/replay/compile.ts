@@ -2,10 +2,11 @@
 // Replay compiler (SPEC §9.2): one paused master timeline with labels col0..col5, gate, outro.
 // `plan.ts` decides what happens and when; this file only maps beats onto the stage and squad.
 import gsap from 'gsap';
-import type { Lane } from '@squeakeasy/rules';
+import type { Lane } from '@squeakeasy/rules/v2';
 import type { SfxName } from '@/audio/names';
 import { COIN_PITCH_STEP, JUICE } from '@/scene/juice';
-import { planReplay } from './plan';
+import { BURST_SOUND, leadIndexAt } from './looks';
+import { lowHp, planReplay } from './plan';
 import { ReplayController, type ControllerOptions, type SoundCue } from './ReplayController';
 import type { ReplayStage, StagePoint } from './stage';
 import type { ReplayInput, ReplayPlan } from './types';
@@ -28,7 +29,16 @@ const AT = {
   stepEvery: 0.3,
   /** Celebrate / sad droop after the door swings. */
   afterSwing: 0.25,
+  /** Counter: the piece reacts as the lead winds up; the burst lands on the gear's impact (USE_T.impact). */
+  counterPiece: 0.12,
+  counterImpact: 0.2,
+  lootAfterCounter: 0.35,
+  /** Guard fight: the alert squeak, just after the guard spots the crew. */
+  guardSqueak: 0.05,
 } as const;
+
+/** Weak hit (PIVOT §2.1, double damage): a bigger shake than a plain hit. */
+export const WEAK_TRAUMA = Math.min(1, JUICE.hit.trauma * 1.6);
 
 /** Sack scale range (matches Mouse.setSackFill: 0.6 + 0.6 * fill). */
 const SACK_MIN_FILL = 0.2;
@@ -110,11 +120,14 @@ export function compilePlan(plan: ReplayPlan, stage: ReplayStage, opts: CompileO
         break;
       }
 
-      case 'forkPause':
-        tl.add(squad.lookAround(), at);
+      case 'forkPause': {
+        // The lead rotates (PIVOT §2.4): crew mouse j % 3 sizes up fork j.
+        const lead = squad.members[leadIndexAt(col)] ?? squad.leader;
+        tl.add(lead.lookAround(), at);
         cue(at + 0.15, 'hmm', { volume: 0.7 });
-        if (beat.hpBefore <= input.outcome.trapDamage) tl.add(squad.leader.sweat(), at + AT.sweat);
+        if (lowHp(beat.hpBefore)) tl.add(lead.sweat(), at + AT.sweat);
         break;
+      }
 
       case 'commit':
         tl.add(stage.commitCell(col, lane), at);
@@ -138,8 +151,11 @@ export function compilePlan(plan: ReplayPlan, stage: ReplayStage, opts: CompileO
           revealed = true;
         } else {
           const r = revealAt.get(col);
-          if (r && r.lane === lane && (r.kind === 'trap' || r.kind === 'safe')) {
-            tl.add(stage.revealCell(col, lane, r.kind, input.trapTypes[col] ?? 'spike'), landing - 0.05);
+          const look = plan.beats.find((b) => b.kind === 'resolve' && b.col === col)?.look;
+          if (r && r.lane === lane && r.kind !== 'vault' && r.kind !== 'empty') {
+            // A clear fork opens on a safe check; anything else on the cell's piece (whatever setup() built).
+            const shown = look && look.style !== 'clear' ? 'trap' : 'safe';
+            tl.add(stage.revealCell(col, lane, shown, input.trapTypes?.[col] ?? 'spike'), landing - 0.05);
             revealed = true;
           }
         }
@@ -152,23 +168,52 @@ export function compilePlan(plan: ReplayPlan, stage: ReplayStage, opts: CompileO
       }
 
       case 'resolve': {
-        const hit = beat.hpAfter < beat.hpBefore;
-        if (hit) {
-          const impact = at + AT.hurt;
-          const trapType = input.trapTypes[col] ?? 'spike';
-          tl.add(stage.triggerTrap(col, lane), at);
-          tl.add(squad.hurtFront(squad.planned.facing), impact);
-          tl.add(stage.shake(JUICE.hit.trauma, squad.planned.facing), impact);
-          cue(at, 'trapClick', { volume: 0.8 });
-          cue(impact - 0.04, trapType === 'boulder' ? 'bonk' : 'snap');
+        const look = beat.look;
+        const style = look?.style ?? (beat.event === 'hit' || beat.event === 'weak' ? 'hit' : 'clear');
+        const hit = style === 'hit' || style === 'weak' || style === 'guard';
+        const lead = look?.leadIndex ?? leadIndexAt(col);
+        const facing = squad.planned.facing;
+        const weak = !!look?.weak;
+        let lootAfter = 0;
+
+        if (style === 'counter') {
+          // The lead's gear meets the piece: no damage, an element burst and its sound.
+          tl.add(stage.crewUse(lead), at);
+          tl.add(stage.counterPiece(col, lane), at + AT.counterPiece);
+          if (look?.burst) {
+            tl.add(stage.elementBurst(col, lane, look.burst), at + AT.counterImpact);
+            cue(at + AT.counterImpact, BURST_SOUND[look.burst], { volume: 0.85 });
+          }
+          lootAfter = AT.lootAfterCounter;
+        } else if (hit) {
+          let impact = at + AT.hurt;
+          if (style === 'guard') {
+            // Guard fight: alert ("!" + squeak), then the strike lands on the lead.
+            tl.add(stage.guardFight(col, lane, facing === 1 ? -1 : 1), at);
+            impact = at + stage.guardImpactAt();
+            cue(at + AT.guardSqueak, 'guardSqueak', { volume: 0.85 });
+            cue(impact - 0.04, 'bonk', { volume: 0.7 });
+          } else {
+            const trapType = input.trapTypes?.[col] ?? 'spike';
+            tl.add(stage.triggerTrap(col, lane), at);
+            cue(at, 'trapClick', { volume: 0.8 });
+            cue(impact - 0.04, style === 'hit' && trapType === 'boulder' ? 'bonk' : 'snap');
+          }
+          tl.add(stage.crewHurt(lead, facing, weak), impact);
+          tl.add(stage.shake(weak ? WEAK_TRAUMA : JUICE.hit.trauma, facing), impact);
+          if (weak && look?.burst) {
+            tl.add(stage.elementBurst(col, lane, look.burst), impact);
+            cue(impact, BURST_SOUND[look.burst], { volume: 0.85 });
+          }
           cue(impact, 'eep', { volume: 0.8 });
           // Hold on the impact frame, just before the hurt flash.
           hitStop(impact - 0.01, JUICE.hit.freeze);
           coinStreak = 0;
+          lootAfter = AT.lootAfterHit;
         }
         if (beat.loot > 0) {
           looted += beat.loot;
-          const lootAt = at + (hit ? AT.lootAfterHit : 0);
+          const lootAt = at + lootAfter;
           tl.add(stage.safeLoot(col, lane, beat.loot), lootAt);
           cue(lootAt, 'coin', { rate: COIN_PITCH_STEP ** Math.min(coinStreak, 8), volume: 0.8 });
           coinStreak++;

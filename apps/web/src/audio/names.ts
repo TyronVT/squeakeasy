@@ -17,6 +17,14 @@ export const SFX_NAMES = [
   'fanfare',
   'sadSting',
   'uiClick',
+  // P3 pack F (Crews & Kinds): see SFX_V2_NAMES / SFX_CUE in art/v2/contracts.ts.
+  'sizzle',
+  'freeze',
+  'clang',
+  'guardSqueak',
+  'sniff',
+  'scoutPatter',
+  'revengeSting',
 ] as const;
 
 export type SfxName = (typeof SFX_NAMES)[number];
@@ -38,6 +46,13 @@ export const SFX_BRIEF: Record<SfxName, { use: string; seconds: number }> = {
   fanfare: { use: 'short happy fanfare for the vault opening', seconds: 1.4 },
   sadSting: { use: 'short sad descending "wah-wah" sting for an empty chamber', seconds: 1.1 },
   uiClick: { use: 'soft UI button tick', seconds: 0.05 },
+  sizzle: { use: 'ember melts frost: a hiss with a little crackle', seconds: 0.45 },
+  freeze: { use: 'frost locks iron: a crackle and a glassy ping', seconds: 0.5 },
+  clang: { use: 'iron shrugs off ember: a bright metal hit that rings out', seconds: 0.35 },
+  guardSqueak: { use: 'guard spots the crew: a gruff, low alert squeak', seconds: 0.25 },
+  sniff: { use: 'two quick nose sniffs (sniff puff)', seconds: 0.3 },
+  scoutPatter: { use: 'scout runs ahead: a fast patter of tiny footfalls', seconds: 0.6 },
+  revengeSting: { use: 'revenge stamp: a short, cheeky "got you back" brass sting', seconds: 0.9 },
 };
 
 export const SFX_DIR = '/sfx';

@@ -1,7 +1,8 @@
 // The first-run tutorial ("Heist school") as a pure step list: which chapter each step belongs to
 // and how the player moves it on. The player plays one pass of the loop with their own hands:
-// raid a sleeping rival, rig and seal their own burrow, bank gold, sleep through a counter-raid,
-// spend the loot. Pure: no React, no Pixi.
+// read a sleeping rival's manifest, kit out a crew that counters it, send one scout, raid; spend a rig
+// budget on their own burrow and seal it; bank gold; sleep through a counter-raid and earn a revenge
+// token; buy an unlock. Pure: no React, no Pixi.
 
 export type Chapter = 'raid' | 'rig' | 'bank' | 'sleep' | 'grow';
 
@@ -23,6 +24,9 @@ export type StepKind = 'talk' | 'do' | 'watch';
 
 export type StepId =
   | 'hello'
+  | 'manifest'
+  | 'crew'
+  | 'sniff'
   | 'pick'
   | 'launch'
   | 'sending'
@@ -50,15 +54,18 @@ export interface StepDef {
 }
 
 export const STEPS: readonly StepDef[] = [
-  // Raid: the hook. Sneak into a sleeping rival's sealed burrow.
+  // Raid: the hook. Read the rival's manifest, pick a crew that counters it, scout once, sneak in.
   { id: 'hello', chapter: 'raid', kind: 'talk' },
+  { id: 'manifest', chapter: 'raid', kind: 'talk' },
+  { id: 'crew', chapter: 'raid', kind: 'do' },
+  { id: 'sniff', chapter: 'raid', kind: 'do' },
   { id: 'pick', chapter: 'raid', kind: 'do' },
   { id: 'launch', chapter: 'raid', kind: 'do' },
   { id: 'sending', chapter: 'raid', kind: 'watch' },
   { id: 'replay', chapter: 'raid', kind: 'watch' },
   { id: 'loot', chapter: 'raid', kind: 'do' },
   { id: 'fog', chapter: 'raid', kind: 'talk' },
-  // Rig: the rival wakes up angry. Trap your own burrow, seal it, look at it through their eyes.
+  // Rig: the rival wakes up angry. Spend your rig budget, hide the vault, seal, look through their eyes.
   { id: 'angry', chapter: 'rig', kind: 'talk' },
   { id: 'rig', chapter: 'rig', kind: 'do' },
   { id: 'seal', chapter: 'rig', kind: 'do' },
@@ -66,12 +73,12 @@ export const STEPS: readonly StepDef[] = [
   { id: 'eye', chapter: 'rig', kind: 'do' },
   // Bank: tuck the loot behind the back door.
   { id: 'bank', chapter: 'bank', kind: 'do' },
-  // Sleep: get raided while offline, watch your traps work.
+  // Sleep: get raided while offline, watch your pieces work, earn a revenge token.
   { id: 'sleep', chapter: 'sleep', kind: 'do' },
   { id: 'night', chapter: 'sleep', kind: 'watch' },
   { id: 'defense', chapter: 'sleep', kind: 'watch' },
   { id: 'report', chapter: 'sleep', kind: 'do' },
-  // Grow: spend loot on an upgrade, then the loop recap.
+  // Grow: spend loot on an unlock (Trap kinds brings the axe), then the loop recap.
   { id: 'upgrade', chapter: 'grow', kind: 'do' },
   { id: 'building', chapter: 'grow', kind: 'watch' },
   { id: 'done', chapter: 'grow', kind: 'do' },
@@ -101,6 +108,9 @@ export type StageView = 'route' | 'raidReplay' | 'edit' | 'defenseReplay';
 export function stageViewFor(id: StepId): StageView {
   switch (id) {
     case 'hello':
+    case 'manifest':
+    case 'crew':
+    case 'sniff':
     case 'pick':
     case 'launch':
     case 'sending':

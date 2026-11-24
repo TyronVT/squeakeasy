@@ -1,14 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
+import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
-/** /burrow (SPEC §6): rig, seal, re-rig fee, bank, incoming raid → defender replay, observer, phone. */
+/**
+ * /burrow (SPEC §6): rig, seal, re-rig fee, bank, incoming raid → defender replay, observer, phone.
+ * Since P4 the hook's `draft` is the v2 layout's 7 lanes (`lanesOf`: 0 for a bare fork) and `layout`
+ * is the whole v2 draft; the piece editor itself is covered by p4-burrow.spec.ts.
+ */
 const MILESTONE = 'M5';
+// The scene now draws v2 hazards and guard mice (P4): give slow machines room.
+test.describe.configure({ timeout: 240_000 });
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
 
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+    if (isConsoleProblem(m)) problems.push(`${m.type()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   return problems;
@@ -20,7 +27,7 @@ async function open(page: Page): Promise<void> {
     if (sessionStorage.getItem('burrow-e2e')) return;
     sessionStorage.setItem('burrow-e2e', '1');
     localStorage.clear();
-    localStorage.setItem('squeakeasy.onboarded', '1'); // e2e/onboarded.ts
+    localStorage.setItem('squeakeasy.onboarded', '2'); // e2e/onboarded.ts
   });
   await page.goto('/burrow');
   await page.waitForFunction(() => window.__squeakeasyBurrow?.ready === true, null, { timeout: 60_000 });
@@ -57,7 +64,7 @@ async function sealAndLand(page: Page): Promise<void> {
       return !!h && h.sealed && h.chipLanded && !h.sealing && !h.dirty;
     },
     null,
-    { timeout: 15_000 },
+    { timeout: 45_000 }, // the seal runs on rAF: slow on a loaded software-GL box
   );
 }
 
@@ -85,7 +92,7 @@ test.describe('/burrow on desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test('rig by keyboard and click, seal, re-rig fee, bank, incoming raid and its replay', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     const problems = watchConsole(page);
     await open(page);
     await expect(page).toHaveTitle('Squeakeasy · My burrow');
@@ -110,7 +117,8 @@ test.describe('/burrow on desktop', () => {
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await hook(page)).draft?.[1]).toBe(target);
     await expect(cell(page, 1, target)).toHaveAttribute('aria-pressed', 'true');
-    await expect(cell(page, 1, target)).toHaveAttribute('aria-label', /^Fork 2, lane \d: trap here$/);
+    // The rig kit starts on the spike (P4): Enter sets a spike on that lane.
+    await expect(cell(page, 1, target)).toHaveAttribute('aria-label', /^Fork 2, lane \d: Spike here$/);
 
     // Click: move the vault behind another back door.
     const door = ((start.draft![6]! + 1) % 4) as number;

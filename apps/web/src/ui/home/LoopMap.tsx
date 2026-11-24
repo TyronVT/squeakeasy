@@ -133,7 +133,6 @@ export function LoopRing({ phase }: { phase: LoopPhase | null }): ReactElement {
  * carries a "you are here" pin; the track up to it reads as travelled.
  */
 export function LoopStepper({ phase, className }: { phase: LoopPhase | null; className?: string }): ReactElement {
-  const id = useId();
   const at = LOOP_NODES.findIndex((n) => n.phase === phase);
   return (
     <ol className={className ? `${styles.stepper} ${className}` : styles.stepper} aria-label="Where you are in the loop">
@@ -145,18 +144,16 @@ export function LoopStepper({ phase, className }: { phase: LoopPhase | null; cla
               prefetch={false}
               href={n.href}
               className={styles.stepLink}
-              aria-labelledby={`${id}-${n.phase}-t ${id}-${n.phase}-s`}
               aria-current={on ? 'step' : undefined}
             >
+              {/* Named from its content (axe label-content-name-mismatch): title, sub, then the step note for screen readers. */}
               <span className={styles.stepNum} aria-hidden>
                 {i + 1}
               </span>
-              <span id={`${id}-${n.phase}-t`} className={styles.stepText}>
+              <span className={styles.stepText}>
                 <span className={styles.stepTitle}>{n.title}</span> <span className={styles.stepSub}>{n.sub}</span>
-              </span>
-              <span id={`${id}-${n.phase}-s`} hidden>
-                {stepText(i, on)}
-              </span>
+              </span>{' '}
+              <span className="sr-only">{stepText(i, on)}</span>
             </Link>
           </li>
         );

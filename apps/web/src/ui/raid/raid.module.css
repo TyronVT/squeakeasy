@@ -393,7 +393,8 @@
   border: 3px solid var(--shadow-ink);
   border-bottom: 0;
   border-radius: 10px 10px 0 0;
-  background: #4a72d4;
+  /* Deep enough for the 10.5 px label: 4.76:1 against #eef2ff (WCAG AA needs 4.5). */
+  background: #3f66c8;
   filter: none;
   font: 600 0.66rem/1.2 var(--font-heading), system-ui, sans-serif;
   letter-spacing: 0.12em;
@@ -413,10 +414,10 @@
 }
 .cardArt {
   position: absolute;
-  top: 14px;
+  top: 12px;
   left: 50%;
-  width: 150px;
-  height: 125px;
+  width: 136px;
+  height: 110px;
   transform: translateX(-46%);
   filter: drop-shadow(0 6px 0 rgba(11, 6, 4, 0.35));
   transition: transform var(--dur-3) var(--ease-spring), opacity var(--dur-2);
@@ -471,7 +472,8 @@
   flex-direction: column;
   gap: 6px;
   flex: 1;
-  padding: 126px 18px 18px 16px;
+  /* Room for the art (a little shorter since the manifest tags joined the slab). */
+  padding: 110px 18px 18px 16px;
   min-width: 0;
 }
 /* Kind label: a capsule tag with a punched string hole. */
@@ -526,6 +528,10 @@
 .intelLine { margin: 0; font-size: 0.9rem; font-weight: 700; color: var(--c-soft); }
 .intelLine[data-has] { color: var(--c-fg); }
 .intelLine[data-has]::before { content: '◆ '; color: currentColor; }
+/* The public manifest on a slab: the kit's paper tags, shrunk to fit the poster (read-only, not controls). */
+.cardManifest { margin: 0 -6px 0 -4px; zoom: 0.72; }
+.cardManifest ul { gap: 10px 12px; }
+.manifestLine { margin: 0; font: 600 0.88rem/1.3 var(--font-heading), system-ui, sans-serif; color: var(--c-fg); }
 
 /* Dossier: on pointer screens it flips in over the art when the slab is selected (an overlay, so the
    Raid button never moves under the cursor); on touch screens it sits open in the flow. */
@@ -579,6 +585,20 @@
   .card:focus-within .cardArt { opacity: 0.2; }
 }
 .cardCta { margin-top: auto; padding-top: 8px; }
+/* A grudge on this rival (P7): a torn red-edged slip pinned under the raid button. */
+.cardGrudge {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 6px 8px 8px;
+  border: 2px solid var(--ui-ink);
+  border-left: 6px solid var(--bad);
+  border-radius: 3px;
+  background: var(--tex-grain), var(--ui-paper);
+  color: var(--ui-ink);
+  box-shadow: 0 3px 0 var(--shadow-ink);
+}
+.cardGrudgeLine { margin: 0; font: 600 0.84rem/1.3 var(--font-heading), system-ui, sans-serif; }
 
 /* Selected / hovered slab: zooms forward, lantern edge, sheen, the art hops. */
 .card[data-selected] { transform: translateY(-12px) scale(1.06); rotate: 0deg; z-index: 2; }
@@ -627,7 +647,21 @@
 .side { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 720px) {
   .side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .brief2 { grid-column: 1 / -1; }
+  .brief2,
+  .sniffPanel,
+  .sniffClosed { grid-column: 1 / -1; }
+}
+/* No sniffing here (a camp, or shutters down): a small paper slip where the sniff panel would be. */
+.sniffClosed {
+  margin: 0;
+  padding: 8px 12px 8px 14px;
+  border: 2px solid var(--ui-ink);
+  border-left: 6px solid var(--ops-mid);
+  border-radius: 3px;
+  background: var(--tex-grain), var(--ui-paper);
+  color: var(--ui-ink);
+  box-shadow: 0 3px 0 var(--shadow-ink);
+  font: 600 0.9rem/1.35 var(--font-heading), system-ui, sans-serif;
 }
 /* Route briefing: a torn-off note pushpinned up a little crooked (lantern pin on rivals, ops-blue
    on camps). The torn bottom edge is a real mask, so the hard shadow is a drop-shadow filter that
@@ -675,6 +709,23 @@
 @keyframes note-in { from { opacity: 0; transform: translateY(-18px) rotate(-3deg); } }
 .briefSub { margin: 0; font: 600 1rem/1.35 var(--font-heading), system-ui, sans-serif; color: var(--text); }
 .lede { margin: 0; font-size: 0.92rem; color: var(--text-soft); }
+/* The crew in the route briefing: three enamel medals on a strip. */
+.crewLine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 0; }
+.crewLineCap { font: 600 0.78rem/1.2 var(--font-heading), system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-soft); }
+.crewMedal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px 2px 3px;
+  border: 2px solid var(--ui-ink);
+  border-radius: 999px;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  box-shadow: 0 2px 0 var(--shadow-ink);
+  font: 600 0.82rem/1.2 var(--font-heading), system-ui, sans-serif;
+}
+.briefManifest { display: grid; gap: 2px; }
+.briefManifest > ul { zoom: 0.8; }
 /* The rules line lives in the briefing on narrow screens and in the deck's middle on wide ones
    (only one copy is ever displayed, the other is display: none). */
 .deckLede { display: none; }
@@ -842,6 +893,8 @@
 @media (max-width: 719.98px) {
   .side { display: contents; }
   .brief2 { order: -3; }
+  .sniffPanel,
+  .sniffClosed,
   .intelPanel { order: -2; }
   .sentPanel { order: 1; }
   .deck { order: 2; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); gap: 8px; }
@@ -1309,3 +1362,274 @@ svg.stepMark path { stroke: var(--ui-ink); stroke-width: 3; stroke-linecap: squa
     background: var(--raid-result-dim);
   }
 }
+
+/* ======================================================================================
+   Crew step (PIVOT §2.4): a pine board with three mice pinned up in lead order, an element
+   tray under it, and the target's case file (public manifest + matchups) beside it.
+   Pine, paper and enamel look the same in both themes (paper is paper).
+   ====================================================================================== */
+.crewStep {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  padding-bottom: 8px;
+}
+@media (min-width: 900px) {
+  .crewStep { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); max-width: 1180px; margin-inline: auto; width: 100%; }
+}
+
+.roster {
+  --focus-ring: var(--ui-paper);
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 18px 18px 20px;
+  border: 3px solid var(--shadow-ink);
+  border-radius: 10px;
+  background: var(--tex-wood), linear-gradient(180deg, #8f5b3c, #6e4632);
+  box-shadow: inset 0 2px 0 rgba(255, 236, 190, 0.25), 0 6px 0 var(--shadow-ink), 0 20px 40px rgba(var(--shadow-rgb), 0.45);
+  color: var(--ui-paper);
+  animation: note-in var(--dur-4) var(--ease-spring) backwards;
+}
+/* Brass screws in the board's corners. */
+.roster::before,
+.roster::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--shadow-ink);
+  background: radial-gradient(circle at 35% 30%, #fff1b0, #c99a3a 70%);
+}
+.roster::before { left: 8px; }
+.roster::after { right: 8px; }
+.rosterTitle {
+  justify-self: start;
+  margin: 0;
+  padding: 4px 14px 5px;
+  rotate: -1deg;
+  border: 2.5px solid var(--ui-ink);
+  border-radius: 3px;
+  background: var(--tex-grain), var(--ui-paper);
+  color: var(--ui-ink);
+  box-shadow: 0 3px 0 var(--shadow-ink);
+  font: 400 clamp(1.3rem, 2.2vw, 1.7rem) / 1.1 var(--font-display), var(--font-heading), system-ui, sans-serif;
+}
+.rosterLede { margin: 0; max-width: 60ch; font: 600 0.95rem/1.4 var(--font-heading), system-ui, sans-serif; color: var(--ui-paper); }
+
+.crewSlots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.crewSlots > li { display: flex; justify-content: center; min-width: 0; animation: card-in var(--dur-4) var(--ease-spring) backwards; animation-delay: calc(80ms + var(--i, 0) * 70ms); }
+.crewSlots > li > span { width: 100%; max-width: 168px; }
+.crewSlots > li > span > button { width: 100%; min-height: 168px; }
+
+/* The tray: a felt-lined drawer pulled out of the board. */
+.tray {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: 2.5px solid var(--shadow-ink);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(20, 12, 8, 0.55), rgba(20, 12, 8, 0.35));
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+.trayTitle { margin: 0; font: 600 0.82rem/1.2 var(--font-heading), system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ui-paper); }
+.trayRow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; }
+.trayRow > li { display: flex; min-width: 0; }
+
+/* An element ticket: paper with an enamel medal. Picked = raised with a lantern ring. */
+.tokenWrap { position: relative; display: flex; flex: 1; min-width: 0; }
+.token {
+  --focus-ring: var(--ui-paper);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 12px 6px 6px;
+  border: 2.5px solid var(--ui-ink);
+  border-radius: 8px;
+  background: var(--tex-grain), var(--ui-paper);
+  color: var(--ui-ink);
+  box-shadow: 0 3px 0 var(--shadow-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out);
+}
+.token:hover:not([aria-disabled='true']) { transform: translateY(-2px); box-shadow: 0 5px 0 var(--shadow-ink); }
+.token:active:not([aria-disabled='true']) { transform: translateY(1px); box-shadow: 0 1px 0 var(--shadow-ink); }
+.token:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.token[aria-pressed='true'] {
+  background: var(--tex-grain), var(--card);
+  transform: translateY(-3px);
+  box-shadow: 0 0 0 3px var(--lantern), 0 6px 0 3px var(--shadow-ink);
+}
+.token[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1.4px dashed rgba(43, 26, 20, 0.55);
+  border-radius: 5px;
+  pointer-events: none;
+}
+.token[data-locked] { background: #e6dac4; border-style: dashed; cursor: not-allowed; box-shadow: 0 2px 0 rgba(var(--shadow-rgb), 0.55); }
+.token[data-locked] .tokenMedal > svg { opacity: 0.5; filter: grayscale(0.8); }
+.tokenMedal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fffef9, #efe2c8 75%);
+  border: 2.5px solid var(--ui-ink);
+  box-shadow: inset 0 -3px 0 rgba(43, 26, 20, 0.14);
+}
+.tokenMedal > svg { display: block; }
+.tokenText { display: grid; gap: 1px; min-width: 0; }
+.tokenText b { font: 400 1.1rem/1.1 var(--font-display), var(--font-heading), system-ui, sans-serif; letter-spacing: 0.02em; }
+.tokenText small { font: 600 0.78rem/1.2 var(--font-heading), system-ui, sans-serif; color: var(--ink-soft); }
+.tokenLock { position: absolute; top: 4px; right: 6px; display: flex; color: var(--ui-ink); }
+/* The "not yet" slip: read by screen readers always, shown on hover and keyboard focus. */
+.tokenNote {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tokenWrap:hover .tokenNote,
+.tokenWrap:focus-within .tokenNote {
+  width: max-content;
+  max-width: 240px;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  padding: 4px 9px 5px;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  border: 2px solid var(--ui-ink);
+  border-radius: 6px;
+  box-shadow: 0 3px 0 var(--shadow-ink);
+  font: 600 0.78rem/1.25 var(--font-heading), system-ui, sans-serif;
+  pointer-events: none;
+}
+
+/* The case file beside the board. */
+.casePanel { align-self: start; }
+.notes { list-style: none; margin: 10px 0 8px; padding: 0; display: grid; gap: 6px; }
+.notes > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 4px;
+  border-radius: 6px;
+  font: 600 0.9rem/1.3 var(--font-heading), system-ui, sans-serif;
+  color: var(--text);
+}
+.notes > li[data-yours] { background: var(--panel-glass-soft); box-shadow: inset 3px 0 0 var(--lantern); }
+.noteIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fffef9, #efe2c8 75%);
+  border: 2px solid var(--ui-ink);
+}
+.noteIcon > svg { display: block; }
+.noteTag {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 0 7px 1px;
+  border-radius: 999px;
+  background: var(--ui-ink);
+  color: var(--ui-paper);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  vertical-align: 1px;
+}
+.noteSoft { color: var(--text-soft); font-weight: 600; }
+
+/* Back · the crew summary · Pick a route, on the plank desk (sticky at the bottom). */
+.crewDeck {
+  --focus-ring: var(--text);
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 6px -16px 0;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  color: var(--text);
+  background: var(--raid-deck);
+  border-top: 3px solid var(--shadow-ink);
+  box-shadow: 0 -2px 0 var(--raid-glint), 0 -18px 30px rgba(var(--shadow-rgb), 0.4);
+}
+.crewSummary { flex: 1 1 200px; min-width: 0; margin: 0; font: 600 0.95rem/1.3 var(--font-heading), system-ui, sans-serif; color: var(--text); }
+/* Wide: the desk is pinned to the bottom like the route's command deck, so Back sits in the same spot
+   on both steps. */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .crewStep { padding-bottom: calc(var(--deck-h) + 16px); }
+  .crewDeck {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--deck-h);
+    margin: 0;
+    padding: 0 22px;
+    flex-wrap: nowrap;
+    border-top: 0;
+    box-shadow: 0 -3px 0 var(--shadow-ink), 0 -5px 0 var(--raid-glint);
+  }
+}
+@media (max-width: 559.98px) {
+  .roster { padding: 14px 10px 14px; }
+  .crewSlots { gap: 8px; }
+  .crewSlots > li > span > button { min-height: 156px; padding-inline: 4px; }
+  .trayRow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .token { min-height: 52px; padding-right: 8px; gap: 6px; }
+  .tokenMedal { width: 36px; height: 36px; }
+  .crewDeck > :last-child { flex: 1 1 100%; }
+}
+
+/* ======================================================================================
+   P5: revenge raids (PIVOT §2.6). A pinned paper note on the crew step; a line on the result.
+   ====================================================================================== */
+.revengeNote {
+  justify-self: center;
+  align-self: center;
+  max-width: 62ch;
+  margin: 0 auto;
+  padding: 8px 16px;
+  border: 2.5px solid var(--ui-ink);
+  border-left: 8px solid var(--bad);
+  border-radius: 4px;
+  background: var(--tex-grain), var(--ui-paper);
+  color: var(--ui-ink);
+  box-shadow: 0 4px 0 var(--shadow-ink);
+  font: 600 0.98rem/1.35 var(--font-heading), system-ui, sans-serif;
+}
+.revengeDone { margin: 0; font: 600 1.05rem/1.3 var(--font-heading), system-ui, sans-serif; color: var(--bad-text); }

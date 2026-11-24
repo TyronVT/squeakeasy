@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { isConsoleProblem } from './console';
 
 /**
  * Light / dark / auto theme (docs/ui-revision.md "Theming"):
@@ -19,7 +20,7 @@ const THEME_COLOR: Record<Theme, string> = { dark: '#1d120d', light: '#f6e7c8' }
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+    if (isConsoleProblem(m)) problems.push(`${m.type()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   return problems;
@@ -31,7 +32,7 @@ async function fresh(page: Page): Promise<void> {
     if (sessionStorage.getItem('theme-e2e')) return;
     sessionStorage.setItem('theme-e2e', '1');
     localStorage.clear();
-    localStorage.setItem('squeakeasy.onboarded', '1'); // e2e/onboarded.ts
+    localStorage.setItem('squeakeasy.onboarded', '2'); // e2e/onboarded.ts
   });
 }
 
@@ -250,6 +251,9 @@ test.describe('clean console on every page in both themes', () => {
       await page.goto('/raid');
       await expect(page.getByRole('heading', { name: 'Pick a target' })).toBeVisible({ timeout: 60_000 });
       await page.getByTestId('target-card').filter({ hasText: 'Bandit camp' }).first().getByRole('button', { name: 'Raid · 1 energy' }).click();
+      await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
+      await expectPainted(page, theme);
+      await page.getByRole('button', { name: 'Pick a route' }).click();
       await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
       await expectPainted(page, theme);
 

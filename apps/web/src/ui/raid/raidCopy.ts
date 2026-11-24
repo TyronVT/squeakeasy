@@ -21,6 +21,11 @@ export function trophyBand(trophies: number): { lo: number; hi: number } {
   return { lo: Math.max(0, trophies - TROPHY_BAND), hi: trophies + TROPHY_BAND };
 }
 
+/** "N pieces, N rig points": a manifest's size, as the target card and the crew step say it. */
+export function manifestLine(pieces: number, points: number): string {
+  return `${plural(pieces, 'piece')}, ${plural(points, 'rig point')}`;
+}
+
 /** Trap hits the crew survives: it goes down on hit `ceil(hp / dmg)`. */
 export function survivableHits(hp: number, dmg: number): number {
   if (!(dmg > 0)) return Infinity;
@@ -34,9 +39,9 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
  * game terms; `tech` is what the chain is doing, shown in the stepper's [i].
  */
 export const RAID_STEPS: readonly { stage: Exclude<RaidStage, 'done'>; title: string; detail: string; tech: string }[] = [
-  { stage: 'encrypting', title: 'Seal your orders', detail: 'only your crew knows the route', tech: 'Your route is encrypted on your device as a euint16 with an input proof.' },
+  { stage: 'encrypting', title: 'Seal your orders', detail: 'only your crew knows the way', tech: 'Your route and crew are packed into one euint32 and encrypted on your device, with an input proof.' },
   { stage: 'submitted', title: 'Crew sets off', detail: 'checking energy and shutters', tech: 'raid() is sent to the chain and checks energy, shutters and trophy band in plaintext.' },
-  { stage: 'computing', title: 'Into the dark', detail: 'six forks and the back door', tech: 'The FHE coprocessor fights your encrypted route against the hidden layout, at the same cost whatever happens.' },
+  { stage: 'computing', title: 'Into the dark', detail: 'six forks and the back door', tech: 'The FHE coprocessor walks your encrypted route and crew through the hidden layout, at the same cost whatever happens.' },
   { stage: 'decrypting', title: 'Crew reports back', detail: 'only you and the defender see it', tech: 'The outcome is decrypted for you; the ACL grants it to you and the defender only.' },
 ];
 

@@ -120,10 +120,7 @@
   --surface-medal: radial-gradient(circle at 35% 30%, #4b3227, #1d120d 70%);
   --surface-edge: linear-gradient(180deg, #7a5c49, #3a261d 55%, #0b0604);
   --surface-inset: inset 0 0 0 1px rgba(251, 244, 230, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.35);
-  /* Stripe colours for hazard-only uses (loading / locked / disabled), docs "Shapes and materials" rule 2. */
-  --surface-hatch: rgba(251, 244, 230, 0.16);
   --surface-sheen: rgba(255, 236, 190, 0.32);
-  --surface-stripes: rgba(255, 236, 190, 0.16);
   /* Bottom inner shade of a surface fill. */
   --surface-shade: rgba(0, 0, 0, 0.3);
   /* The accent bar on surface tiles (lantern in dark, ink in light) and its tip. */
@@ -224,9 +221,7 @@
   --surface-medal: radial-gradient(circle at 35% 30%, #fffdf6, #efd9ae 72%);
   --surface-edge: #2b1a14;
   --surface-inset: inset 0 2px 0 rgba(255, 255, 255, 0.85), inset 0 -3px 0 rgba(125, 80, 56, 0.22);
-  --surface-hatch: rgba(43, 26, 20, 0.14);
   --surface-sheen: rgba(255, 255, 255, 0.75);
-  --surface-stripes: rgba(43, 26, 20, 0.14);
   --surface-shade: rgba(125, 80, 56, 0.2);
   --surface-accent: #2b1a14;
   --surface-accent-tip: #ffd27a;
@@ -306,8 +301,6 @@
     repeating-linear-gradient(90deg, rgba(var(--text-rgb), 0.05) 0 1px, transparent 1px 4px);
   /* Halftone dots on chrome (theme-following). For glass panels, HUD plates. */
   --tex-dots: radial-gradient(rgba(var(--text-rgb), 0.09) 1px, transparent 1.6px) 0 0 / 9px 9px;
-  /* Hazard stripes: RESERVED for danger, traps, locked/disabled and loading. Nothing else. */
-  --tex-hazard: repeating-linear-gradient(-45deg, rgba(var(--text-rgb), 0.08) 0 3px, transparent 3px 10px);
 }
 
 * { box-sizing: border-box; }
@@ -460,9 +453,10 @@ main { padding: 16px; max-width: 1280px; margin: 0 auto; }
   pointer-events: none;
 }
 .btn:active:not(:disabled) { transform: translateY(3px) scale(0.98, 0.96); box-shadow: 0 1px 0 var(--shadow-ink); transition-duration: 70ms; }
+/* Disabled: "not yet": flat in its socket, dimmed, with a pencilled dashed edge (no hatch fills). */
 .btn:disabled {
-  cursor: not-allowed; box-shadow: none; transform: none; filter: grayscale(0.85); opacity: 0.6;
-  background-image: repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.12) 0 6px, transparent 6px 12px);
+  cursor: not-allowed; box-shadow: none; transform: translateY(2px); filter: grayscale(0.85); opacity: 0.6;
+  border-style: dashed;
 }
 /* Primary is ink: gold is reserved for the vault, coins and loot (SPEC §7.2). Secondary: paper. */
 .btn.quiet { background: linear-gradient(180deg, #fff 0%, var(--card) 60%); color: var(--ui-ink); }

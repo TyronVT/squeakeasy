@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
 /** Runs on `next dev` (/dev/replay is dev only) via playwright.gallery.config.ts. */
@@ -6,12 +7,25 @@ const MILESTONE = 'M4';
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
 
 /** Mirrors `SCENARIOS` in src/replay/scenarios.ts (checked against the page below). */
-const IDS = ['full-run', 'down-f2', 'vault-found', 'empty-chamber', 'defender'] as const;
+const IDS = [
+  'full-run',
+  'down-f2',
+  'vault-found',
+  'empty-chamber',
+  'defender',
+  // P4 replay v2 (PIVOT §3.3): the new beats, from both sides.
+  'counter',
+  'defender-counter',
+  'weak-hit',
+  'defender-weak-hit',
+  'guard-fight',
+  'defender-guard-fight',
+] as const;
 
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+    if (isConsoleProblem(m)) problems.push(`${m.type()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   return problems;
@@ -110,15 +124,17 @@ test.describe('replay engine (/dev/replay)', () => {
       await expect(progressbar).not.toHaveAttribute('aria-valuenow', '0');
       await page.screenshot({ path: shot(`${MILESTONE}-replay-${id}`) });
 
-      // 2x.
+      // 2x. Paused first, so a slow runner cannot reach the end of a short replay before Skip.
+      await playPause('Pause').click();
       await twoX.click();
       expect((await ctl(page)).speed).toBe(2);
       await expect(twoX).toHaveAttribute('aria-pressed', 'true');
 
-      // Skip jumps ahead (gate if reached, else outro), then the replay completes.
+      // Skip jumps ahead (gate if reached, else outro) and plays on, then the replay completes.
       const before = (await ctl(page)).time;
       await skip.click();
       expect((await ctl(page)).time).toBeGreaterThan(before + 1);
+      expect((await ctl(page)).playing || (await ctl(page)).done).toBe(true);
       await expect.poll(async () => (await ctl(page)).done, { timeout: 30_000 }).toBe(true);
       await expect(page.getByTestId('result-card')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Restart', exact: true })).toBeVisible();

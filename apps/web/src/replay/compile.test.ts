@@ -1,6 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
 import gsap from 'gsap';
-import { reached, resolveRaid, trapped, type Lane } from '@squeakeasy/rules';
+import {
+  BEATS,
+  ELEMENTS,
+  eventAt,
+  leadAt,
+  manifestOf,
+  PIECE_KINDS,
+  reached,
+  resolveRaid,
+  type Crew,
+  type Lane,
+  type Layout,
+  type RaidOutcome,
+} from '@squeakeasy/rules/v2';
+import { stageBuild } from '@/scene/replayStage';
+import { BURST_SOUND } from './looks';
 import type { Squad } from '@/art/Squad';
 import { FLASH_MIN_GAP } from '@/scene/juice';
 import { compileReplay } from './compile';
@@ -8,6 +23,24 @@ import { planReplay } from './plan';
 import { SCENARIOS, scenarioById } from './scenarios';
 import type { ReplayStage } from './stage';
 import type { ReplayInput } from './types';
+
+/** A random v2 raid (any pieces, guards, crew). */
+function randomRaid(rand: () => number): { route: Lane[]; crew: Crew; layout: Layout; outcome: RaidOutcome } {
+  const lane = () => Math.floor(rand() * 4) as Lane;
+  const route = Array.from({ length: 7 }, lane);
+  const layout: Layout = {
+    forks: Array.from({ length: 6 }, () => ({ kind: PIECE_KINDS[Math.floor(rand() * PIECE_KINDS.length)]!, lane: lane() })),
+    vault: lane(),
+  };
+  const crew = [0, 1, 2].map(() => ELEMENTS[Math.floor(rand() * 4)]!) as unknown as Crew;
+  return { route, crew, layout, outcome: resolveRaid(route, crew, layout, 1600, 900) };
+}
+
+/** A hit or weak hit at fork j. */
+const trapped = (o: RaidOutcome, j: number) => {
+  const e = eventAt(o, j);
+  return e === 'hit' || e === 'weak';
+};
 
 interface Call {
   method: string;
@@ -26,13 +59,22 @@ function fakeMouse(role: string) {
     sack: role === 'hauler' ? { scale: { x: 1, y: 1 } } : null,
     dizzy: blank,
     sweat: blank,
+    lookAround: blank,
   };
 }
 
-function fakeStage(): ReplayStage & { calls: Call[] } {
+interface CrewCall {
+  method: 'crewUse' | 'crewHurt';
+  index: number;
+  dir?: number;
+  weak?: boolean;
+}
+
+function fakeStage(): ReplayStage & { calls: Call[]; crew: CrewCall[] } {
   const calls: Call[] = [];
+  const crew: CrewCall[] = [];
   let planned = { x: 0, y: 0, facing: 1 as 1 | -1 };
-  const members = ['leader', 'scout', 'tank', 'hauler'].map(fakeMouse);
+  const members = ['tank', 'scout', 'tank', 'hauler'].map(fakeMouse);
   const squad = {
     reducedMotion: false,
     members,
@@ -66,6 +108,7 @@ function fakeStage(): ReplayStage & { calls: Call[] } {
 
   return {
     calls,
+    crew,
     squad,
     setup: () => {},
     start: () => ({ x: -50, y: 0 }),
@@ -75,6 +118,19 @@ function fakeStage(): ReplayStage & { calls: Call[] } {
     revealCell: rec('revealCell'),
     triggerTrap: rec('triggerTrap'),
     safeLoot: rec('safeLoot'),
+    crewUse: (index) => {
+      crew.push({ method: 'crewUse', index });
+      return blank();
+    },
+    // Tagged: the hurt flash, for the WCAG 2.3.1 check.
+    crewHurt: (index, dir, weak) => {
+      crew.push({ method: 'crewHurt', index, dir, weak });
+      return gsap.timeline({ data: { method: 'flash', col: -1, lane: -1 } });
+    },
+    counterPiece: rec('counterPiece'),
+    guardFight: (col, lane, dir) => rec('guardFight')(col, lane, String(dir)),
+    guardImpactAt: () => 0.61,
+    elementBurst: (col, lane, element) => rec('elementBurst')(col, lane, element),
     vaultRattle: (lane: Lane) => rec('vaultRattle')(6, lane),
     vaultOpen: (lane: Lane) => rec('vaultOpen')(6, lane),
     emptyChamber: (lane: Lane) => rec('emptyChamber')(6, lane),
@@ -150,14 +206,12 @@ describe('compileReplay', () => {
   it('NO-REVEAL RULE: never touches a cell off the route or past where the crew fell (SPEC §9.4)', () => {
     const rand = rng(2026);
     for (let i = 0; i < 1500; i++) {
-      const lanes = () => Array.from({ length: 7 }, () => Math.floor(rand() * 4) as Lane);
-      const route = lanes();
-      const layout = lanes();
-      const outcome = resolveRaid(route, layout, 100 + Math.floor(rand() * 5) * 20, 40 + Math.floor(rand() * 5) * 10, 1600, 900);
+      const { route, crew, layout, outcome } = randomRaid(rand);
       const perspective = rand() < 0.5 ? 'raider' : 'defender';
       const input: ReplayInput = {
         perspective,
         route,
+        crew,
         outcome,
         layout: perspective === 'defender' ? layout : undefined,
         attackerName: 'a',
@@ -169,8 +223,11 @@ describe('compileReplay', () => {
       for (const c of stage.calls) {
         expect(c.lane, `${c.method} col ${c.col}`).toBe(route[c.col]);
         expect(reached(outcome, c.col), `${c.method} col ${c.col}`).toBe(true);
-        if (c.method === 'triggerTrap') expect(trapped(outcome, c.col)).toBe(true);
-        if (c.method === 'revealCell' && c.col < 6) expect(c.kind).toBe(trapped(outcome, c.col) ? 'trap' : 'safe');
+        const ev = c.col < 6 ? eventAt(outcome, c.col) : null;
+        if (c.method === 'triggerTrap' || c.method === 'guardFight') expect(trapped(outcome, c.col)).toBe(true);
+        if (c.method === 'counterPiece') expect(ev).toBe('countered');
+        if (c.method === 'elementBurst') expect(ev === 'countered' || ev === 'weak').toBe(true);
+        if (c.method === 'revealCell' && c.col < 6) expect(c.kind).toBe(ev === 'clear' ? 'safe' : 'trap');
         if (c.method === 'vaultOpen') expect(outcome.vaulted).toBe(true);
         if (c.method === 'emptyChamber') expect(outcome.vaulted).toBe(false);
       }
@@ -333,13 +390,11 @@ describe('flashes (WCAG 2.3.1, SPEC §11)', () => {
     const rand = rng(334);
     let checked = 0;
     for (let i = 0; i < 2000; i++) {
-      const lanes = () => Array.from({ length: 7 }, () => Math.floor(rand() * 4) as Lane);
-      const route = lanes();
-      const layout = lanes();
-      const outcome = resolveRaid(route, layout, 100 + Math.floor(rand() * 5) * 20, 40 + Math.floor(rand() * 5) * 10, 1600, 900);
+      const { route, crew, outcome } = randomRaid(rand);
       const input: ReplayInput = {
         perspective: 'raider',
         route,
+        crew,
         outcome,
         attackerName: 'a',
         defenderName: 'd',
@@ -391,5 +446,151 @@ describe('ReplayController after destroy', () => {
       ctl.destroy();
     }).not.toThrow();
     expect(ctl.time).toBe(0);
+  });
+});
+
+describe('v2 beats (P4): counter, weak hit, guard fight', () => {
+  it('counter: the lead uses its gear, the piece is countered, an element burst and its sound', () => {
+    const heard: { name: string; at: number }[] = [];
+    let ctl: ReturnType<typeof compileReplay> | null = null;
+    const stage = fakeStage();
+    gsap.ticker.sleep();
+    try {
+      ctl = compileReplay(scenarioById('counter')!.input, stage, { audio: (name) => heard.push({ name, at: ctl!.timeline.time() }) });
+      const calls = placed(ctl.timeline);
+      const counters = calls.filter((c) => c.method === 'counterPiece');
+      expect(counters.map((c) => c.col)).toEqual([1, 2, 4]);
+      expect(calls.filter((c) => c.method === 'elementBurst').map((c) => [c.col, c.kind])).toEqual([
+        [1, 'iron'],
+        [2, 'frost'],
+        [4, 'iron'],
+      ]);
+      // The lead rotates: forks 2, 3 and 5 are led by mice 2, 3 and 2.
+      expect(stage.crew.filter((c) => c.method === 'crewUse').map((c) => c.index)).toEqual([1, 2, 1]);
+      expect(stage.crew.some((c) => c.method === 'crewHurt')).toBe(false);
+      expect(calls.some((c) => c.method === 'triggerTrap' || c.method === 'guardFight')).toBe(false);
+      ctl.timeline.paused(false);
+      ctl.hitStop = () => {};
+      for (let t = 0; t <= ctl.duration; t += 1 / 60) ctl.timeline.time(t, false);
+      const names = heard.map((h) => h.name);
+      expect(names.filter((n) => n === 'clang').length).toBe(2);
+      expect(names.filter((n) => n === 'freeze').length).toBe(1);
+      ctl.destroy();
+    } finally {
+      gsap.ticker.wake();
+    }
+  });
+
+  it('weak hit: the hazard fires, double-damage hurt on the lead, a bigger shake and a burst', () => {
+    const stage = fakeStage();
+    const ctl = compileReplay(scenarioById('weak-hit')!.input, stage);
+    const calls = placed(ctl.timeline);
+    expect(calls.filter((c) => c.method === 'triggerTrap').map((c) => c.col)).toEqual([2]);
+    expect(calls.filter((c) => c.method === 'elementBurst').map((c) => [c.col, c.kind])).toEqual([[2, 'iron']]);
+    expect(stage.crew).toEqual([{ method: 'crewHurt', index: 2, dir: 1, weak: true }]);
+    ctl.destroy();
+  });
+
+  it('guard fight: alert and strike, the hurt lands on the strike, no trap fires', () => {
+    const stage = fakeStage();
+    const ctl = compileReplay(scenarioById('guard-fight')!.input, stage);
+    const calls = placed(ctl.timeline);
+    const fight = calls.filter((c) => c.method === 'guardFight');
+    expect(fight.map((c) => c.col)).toEqual([4]);
+    expect(calls.some((c) => c.method === 'triggerTrap')).toBe(false);
+    const flash = calls.find((c) => c.method === 'flash')!;
+    expect(flash.at).toBeCloseTo(fight[0]!.at + 0.61, 6);
+    expect(stage.crew).toEqual([{ method: 'crewHurt', index: 1, dir: 1, weak: false }]);
+    ctl.destroy();
+  });
+
+  it('burst sounds follow PIVOT §2.1: ember sizzles, frost freezes, iron clangs', () => {
+    expect(BURST_SOUND).toEqual({ ember: 'sizzle', frost: 'freeze', iron: 'clang' });
+  });
+});
+
+describe('RAIDER PRIVACY: stage and compile depend only on (route, crew, outcome)', () => {
+  /** Everything the raider's replay asks the scene for, in order. */
+  function trace(input: ReplayInput): string {
+    const stage = fakeStage();
+    const ctl = compileReplay(input, stage);
+    const out = JSON.stringify({ build: stageBuild(input), calls: stage.calls, crew: stage.crew });
+    ctl.destroy();
+    return out;
+  }
+
+  const base = (route: Lane[], crew: Crew, outcome: RaidOutcome): ReplayInput => ({
+    perspective: 'raider',
+    route,
+    crew,
+    outcome,
+    attackerName: 'a',
+    defenderName: 'd',
+    trapTypes: ['spike', 'trapdoor', 'boulder', 'spike', 'trapdoor', 'boulder'],
+  });
+
+  it('different layouts with the same outcome build and play the same raider replay', () => {
+    const rand = rng(4242);
+    let groupsCompared = 0;
+    for (let trial = 0; trial < 60; trial++) {
+      const lane = () => Math.floor(rand() * 4) as Lane;
+      const route = Array.from({ length: 7 }, lane);
+      const crew = [0, 1, 2].map(() => ELEMENTS[Math.floor(rand() * 4)]!) as unknown as Crew;
+      const byOutcome = new Map<string, string>();
+      for (let k = 0; k < 60; k++) {
+        const layout: Layout = {
+          forks: Array.from({ length: 6 }, () => ({ kind: PIECE_KINDS[Math.floor(rand() * PIECE_KINDS.length)]!, lane: lane() })),
+          vault: lane(),
+        };
+        const outcome = resolveRaid(route, crew, layout, 1600, 900);
+        const plain = trace(base(route, crew, outcome));
+        // A layout (and its manifest) leaked into a raider input by mistake changes nothing.
+        expect(trace({ ...base(route, crew, outcome), layout, manifest: manifestOf(layout) })).toBe(plain);
+        const id = JSON.stringify(outcome);
+        const seen = byOutcome.get(id);
+        if (seen === undefined) byOutcome.set(id, plain);
+        else {
+          expect(plain).toBe(seen);
+          groupsCompared++;
+        }
+      }
+    }
+    expect(groupsCompared).toBeGreaterThan(200);
+  });
+
+  it('draws only what the outcome implies, on walked cells of reached forks', () => {
+    const rand = rng(99);
+    const kinds = new Set<string>();
+    for (let i = 0; i < 2000; i++) {
+      const { route, crew, outcome } = randomRaid(rand);
+      const build = stageBuild(base(route, crew, outcome));
+      const all = [...build.traps, ...build.pieces, ...build.safes, ...build.bursts];
+      for (const c of all) {
+        expect(c.lane).toBe(route[c.col]);
+        expect(reached(outcome, c.col)).toBe(true);
+      }
+      for (const t of build.traps) expect(['hit', 'weak']).toContain(eventAt(outcome, t.col));
+      for (const p of build.pieces) {
+        kinds.add(p.art);
+        const ev = eventAt(outcome, p.col);
+        const lead = leadAt(crew, p.col);
+        if (ev === 'countered') {
+          // The element the lead beats.
+          expect(p.art).toBe({ ember: 'vent', frost: 'axe', iron: 'grate' }[lead as 'ember' | 'frost' | 'iron']);
+          expect(BEATS[lead as 'ember' | 'frost' | 'iron']).toBe({ vent: 'frost', axe: 'iron', grate: 'ember' }[p.art as 'vent']);
+        } else if (ev === 'weak') {
+          // The element that beats the lead.
+          const by = (Object.keys(BEATS) as ('ember' | 'frost' | 'iron')[]).find((e) => BEATS[e] === lead)!;
+          expect([{ ember: 'grate', frost: 'vent', iron: 'axe' }[by], { ember: 'guardEmber', frost: 'guardFrost', iron: 'guardIron' }[by]]).toContain(p.art);
+        } else {
+          // A plain hit by a guard: a guard on the walked lane, never a hazard.
+          expect(ev).toBe('hit');
+          expect(p.art.startsWith('guard') || p.art === 'shadowGuard').toBe(true);
+        }
+      }
+      expect(build.doors.length).toBeLessThanOrEqual(1);
+    }
+    // The property was exercised over every kind of look.
+    for (const k of ['grate', 'axe', 'vent', 'guardEmber', 'shadowGuard']) expect(kinds.has(k), k).toBe(true);
   });
 });

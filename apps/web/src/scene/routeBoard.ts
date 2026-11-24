@@ -3,12 +3,15 @@
 // ever drawn underneath: the raider can't see the defender's layout), ghost paw prints on the
 // lanes the player picked, and intel dots from their last raid on this target.
 //
-// Privacy (SPEC §9.3/§9.4): the board takes only the player's own picks and their intel (lanes
-// they walked in columns they reached). It has no input that could describe the hidden layout.
+// Privacy (SPEC §9.3/§9.4): the board takes only the player's own picks, their intel (lanes
+// they walked in columns they reached) and their own sniff answers (PIVOT §2.9: a paid reveal to the
+// asker). It has no input that could describe the hidden layout beyond what those answers say.
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { Lane } from '@squeakeasy/rules';
 import { EMPTY_PICKS, intelPlacements, normalisePicks, type IntelKind, type IntelPlacement, type RoutePicks } from './routePicks';
+import { GATE_COL, hintKey, type HintMark, type SniffHints } from './sniffHints';
 import type { ArtKit } from '@/art/ArtKit';
+import { ScoutMarker, SniffPuff } from '@/art/v2/fx';
 import { TRAP_GEO } from '@/art/parts/traps';
 import { hashSeed, rng } from '@/art/rng';
 import { C } from '@/art/tokens';
@@ -31,16 +34,24 @@ export {
   pickedCount,
   pickLane,
   randomRoute,
+  type IntelInput,
   type IntelKind,
   type IntelPlacement,
   type RoutePicks,
 } from './routePicks';
 
-/** Dot look: red with a "!" or ✕ = bad, teal with a check = good (SPEC §8.3; icons, not just colour). */
-export function intelLook(kind: IntelKind): { fill: number; glyph: 'bang' | 'cross' | 'check' } {
+export type IntelGlyph = 'bang' | 'cross' | 'check' | 'shield';
+
+/**
+ * Dot look: red with a "!" or ✕ = bad, green with a shield = countered (a piece is there, your lead
+ * beat it), teal with a check = clear (SPEC §8.3; icons, not just colour).
+ */
+export function intelLook(kind: IntelKind): { fill: number; glyph: IntelGlyph } {
   switch (kind) {
     case 'trapped':
       return { fill: C.trapRed, glyph: 'bang' };
+    case 'countered':
+      return { fill: C.good, glyph: 'shield' };
     case 'noVault':
       return { fill: C.trapRed, glyph: 'cross' };
     case 'clear':
@@ -92,18 +103,37 @@ interface Cell {
 
 const key = (col: number, lane: number) => `${col}:${lane}`;
 
+/** A scout's mark pinned in a cell's bottom-left corner. */
+interface MarkerHint {
+  col: number;
+  lane: Lane;
+  mark: HintMark;
+  view: ScoutMarker;
+}
+
+/** The vault answer's tag, hung over the top two doors. */
+interface VaultTag {
+  upper: boolean;
+  view: SniffPuff;
+}
+
+/** A little heater shield (dot units, origin = dot centre). */
+const SHIELD = [0, -9, 7.5, -6, 7, 1.5, 0, 9, -7, 1.5, -7.5, -6];
+
 function drawDot(kind: IntelKind): Graphics {
   const { fill, glyph } = intelLook(kind);
   const g = new Graphics({ label: `intel.${kind}` });
   // Soft drop shadow, body, outline.
   g.circle(0, 2.5, DOT_R + 1).fill({ color: C.outline, alpha: 0.35 });
   g.circle(0, 0, DOT_R).fill(fill).stroke({ width: 3, color: C.outline });
-  const ink = glyph === 'check' ? C.outline : C.uiPaper;
+  const ink = glyph === 'check' || glyph === 'shield' ? C.outline : C.uiPaper;
   if (glyph === 'bang') {
     g.roundRect(-2.6, -9.5, 5.2, 12, 2.6).fill(ink);
     g.circle(0, 7, 2.9).fill(ink);
   } else if (glyph === 'cross') {
     g.moveTo(-6, -6).lineTo(6, 6).moveTo(6, -6).lineTo(-6, 6).stroke({ width: 4.2, color: ink, cap: 'round' });
+  } else if (glyph === 'shield') {
+    g.poly(SHIELD, true).fill(C.uiPaper).stroke({ width: 2.6, color: ink, join: 'round' });
   } else {
     g.moveTo(-6.5, 0.5).lineTo(-2, 5.5).lineTo(7, -5.5).stroke({ width: 4.2, color: ink, cap: 'round', join: 'round' });
   }
@@ -112,7 +142,7 @@ function drawDot(kind: IntelKind): Graphics {
 
 export class RouteBoard {
   private readonly kit: ArtKit;
-  private readonly layers: { fog: Container; fx: Container };
+  private readonly layers: { fog: Container; fx: Container; hints: Container };
   private readonly cells = new Map<string, Cell>();
   private readonly ambience = new FogAmbience();
   private readonly offLayout: () => void;
@@ -120,6 +150,11 @@ export class RouteBoard {
   private readonly prevFit: boolean;
   private picks: (Lane | null)[] = [...EMPTY_PICKS];
   private intel: IntelPlacement[] = [];
+  private readonly markers = new Map<string, MarkerHint>();
+  private vaultTag: VaultTag | null = null;
+  /** After the first `setHints`, new hints play their FX; the first batch is pinned up still. */
+  private hintsPrimed = false;
+  private reduced = false;
   private destroyed = false;
 
   constructor(readonly scene: TunnelScene) {
@@ -131,9 +166,10 @@ export class RouteBoard {
     this.layers = {
       fog: new Container({ label: 'route.fog' }),
       fx: new Container({ label: 'route.fx' }),
+      hints: new Container({ label: 'route.hints' }),
     };
     scene.fog.addChild(this.layers.fog);
-    scene.fx.addChild(this.layers.fx);
+    scene.fx.addChild(this.layers.fx, this.layers.hints);
 
     for (let col = 0; col < COLS; col++) {
       for (let lane = 0 as Lane; lane < LANES; lane = (lane + 1) as Lane) {
@@ -195,8 +231,51 @@ export class RouteBoard {
     }
   }
 
+  /**
+   * The player's own sniff answers as FX on the board: a stop sign or a chalk tick on each fork a
+   * scout walked, and the vault question's yes / no tag over the top two doors. Hints that are new
+   * since the last call play (the answer just came in); the first batch is pinned up still.
+   */
+  setHints(hints: SniffHints): void {
+    if (this.destroyed) return;
+    const play = this.hintsPrimed;
+    this.hintsPrimed = true;
+    const want = new Map(hints.scouts.map((h) => [hintKey(h.col, h.lane), h]));
+    for (const [k, m] of this.markers) {
+      if (want.get(k)?.mark === m.mark) continue;
+      m.view.destroy();
+      this.markers.delete(k);
+    }
+    for (const [k, h] of want) {
+      if (this.markers.has(k) || !this.cells.has(key(h.col, h.lane))) continue;
+      const view = new ScoutMarker(this.kit);
+      this.layers.hints.addChild(view);
+      this.markers.set(k, { col: h.col, lane: h.lane, mark: h.mark, view });
+      if (play) view.play(h.mark, { reducedMotion: this.reduced });
+      else view.show(h.mark);
+    }
+    if (this.vaultTag && this.vaultTag.upper !== hints.vault?.upper) {
+      this.vaultTag.view.destroy();
+      this.vaultTag = null;
+    }
+    if (hints.vault && !this.vaultTag) {
+      const view = new SniffPuff(this.kit);
+      this.layers.hints.addChild(view);
+      this.vaultTag = { upper: hints.vault.upper, view };
+      if (play) view.play(hints.vault.upper ? 'yes' : 'no', { reducedMotion: this.reduced });
+      else view.show(hints.vault.upper ? 'yes' : 'no');
+    }
+    if (this.scene.layout) this.relayout(this.scene.layout);
+  }
+
+  /** Hints on the board now (tests). */
+  get hintCount(): number {
+    return this.markers.size + (this.vaultTag ? 1 : 0);
+  }
+
   set reducedMotion(on: boolean) {
     this.ambience.reducedMotion = on;
+    this.reduced = on;
   }
 
   destroy(): void {
@@ -205,6 +284,8 @@ export class RouteBoard {
     this.offLayout();
     this.ambience.destroy();
     this.cells.clear();
+    this.markers.clear();
+    this.vaultTag = null;
     for (const layer of Object.values(this.layers)) {
       layer.parent?.removeChild(layer);
       layer.destroy({ children: true });
@@ -227,6 +308,21 @@ export class RouteBoard {
       const inset = (DOT_R + 6) * kd;
       c.dot.position.set(r.x + r.w - inset, r.y + inset);
       c.dot.scale.set(kd);
+    }
+    // Scout marks: pinned in the cell's bottom-left corner, clear of the padlock and the intel dot.
+    for (const m of this.markers.values()) {
+      const r = cellRect(layout, m.col, m.lane);
+      const k = Math.max(0.55, Math.min(1.2, Math.min(r.w, r.h) / 110));
+      m.view.position.set(r.x + 20 * k, r.y + r.h - 8 * k);
+      m.view.scale.set(k);
+    }
+    // The vault tag hangs over the line between the top two doors (yes: it's up here; no: it isn't).
+    if (this.vaultTag) {
+      const a = cellRect(layout, GATE_COL, 0);
+      const b = cellRect(layout, GATE_COL, 1);
+      const k = Math.max(0.7, Math.min(1.4, Math.min(a.w, a.h) / 90));
+      this.vaultTag.view.position.set(a.x + a.w / 2, (a.y + a.h + b.y) / 2 + 27 * k);
+      this.vaultTag.view.scale.set(k);
     }
   }
 }

@@ -1,17 +1,20 @@
 'use client';
-// /burrow, "My burrow" (SPEC §6): rig a layout slot on the tunnel scene, seal it (§9.3), bank
-// gold, and watch the last defense report as a defender-perspective replay (§9.2). One Pixi
-// Application: the scene hosts either the EditBoard or the replay stage, never both.
+// /burrow, "My burrow" (SPEC §6, PIVOT §2.2–2.3): rig a layout slot with pieces from the rig kit on
+// the tunnel scene, preview its public manifest, seal it (§9.3), bank gold, and watch the last
+// defense report as a defender-perspective replay (§9.2). One Pixi Application: the scene hosts
+// either the EditBoard or the replay stage, never both. Counts and budgets come from the rules.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement } from 'react';
-import { COLUMNS, LANES, RERIG_FEE, packColumns, type Lane, type Layout } from '@squeakeasy/rules';
+import { RERIG_FEE, type Lane } from '@squeakeasy/rules';
+import { budgetOf, manifestOf, packLayout, type Layout, type Manifest } from '@squeakeasy/rules/v2';
 import { durationLabel, type DefenseReport } from '@/client';
 import { fakeHandle, shortHandle } from '@/client/handles';
-import { trapTypeFor, type TrapType } from '@/art/Trap';
+import { cloneLayout, lanesOf, sameLayout } from '@/client/layouts';
 import { replayAudio, resultTrack, useMusic } from '@/audio/music';
 import { sfx } from '@/audio/sfx';
 import { compileReplay } from '@/replay/compile';
 import type { ReplayController } from '@/replay/ReplayController';
 import type { ReplayStage } from '@/replay/stage';
+import { defenderReplayInput } from '@/replay/inputs';
 import type { ReplayInput } from '@/replay/types';
 import { EditBoard } from '@/scene/editBoard';
 import { GATE_COL } from '@/scene/layout';
@@ -24,11 +27,29 @@ import { ReplayControls } from '@/ui/replay/ReplayControls';
 import { ReplayLog } from '@/ui/replay/ReplayLog';
 import { CellGrid } from '@/ui/scene/CellGrid';
 import { PackedBitsPanel, type ChipState } from '@/ui/seal/PackedBitsPanel';
+import { ManifestPreview } from './editor/ManifestPreview';
+import { RigKit } from './editor/RigKit';
+import {
+  cellNote,
+  cellPressed,
+  defaultTool,
+  editSound,
+  pendingCost,
+  placeAt,
+  randomDraft,
+  sealProblem,
+  validTool,
+  wrapNotes,
+  type EditorTool,
+} from './editor/logic';
+import { useWide, WIDE_MQ } from './editor/useWide';
 import { BankPanel } from './BankPanel';
 import { ReportCard } from './ReportCard';
+import { SniffedNote } from './SniffedNote';
 import { ResultSplash } from './ResultSplash';
 import StageLazy from './StageLazy';
 import { SlotTabs } from './SlotTabs';
+import { SEAL_SHELL_LOCK_MS, SEAL_SHELL_MS, SealShell } from './SealShell';
 import styles from './burrow.module.css';
 import { usePortraitStageHeight } from '@/ui/scene/usePortraitStageHeight';
 import { focusLost, useRescueFocus } from '@/ui/common/useRescueFocus';
@@ -41,7 +62,22 @@ declare global {
       ready: boolean;
       view: 'edit' | 'replay';
       slot: number;
-      draft: Layout | null;
+      /**
+       * The draft's 7 lanes (rules v2 `lanesOf`: each fork's lane, 0 for a bare fork, then the vault),
+       * kept in the v1 shape so lane-only specs still read it. The full draft is `layout`.
+       */
+      draft: Lane[] | null;
+      /** The v2 draft: a piece (or nothing) per fork and the vault lane. */
+      layout: Layout | null;
+      /** `manifestOf(layout)`. */
+      manifest: Manifest | null;
+      /** Rig points the draft spends (`budgetOf`) and the budget (`PlayerState.rigBudget`). */
+      budget: { used: number; total: number };
+      /** The palette's pick. */
+      tool: EditorTool;
+      /** `manifestProblem(...)` for the draft: why it cannot be sealed, or null. */
+      problem: string | null;
+      /** The draft packed as the contract's euint32 (rules v2 `packLayout`). */
       packed: number | null;
       dirty: boolean;
       /** The board shows the sealed look and no seal is running. */
@@ -56,12 +92,9 @@ declare global {
   }
 }
 
-/** The owner's id for cosmetic trap art; the same in the editor and the defender replay. */
+/** The owner's id for the defender replay. */
 const OWNER = 'you';
-const TRAP_TYPES: TrapType[] = Array.from({ length: COLUMNS - 1 }, (_, j) => trapTypeFor(OWNER, j));
 const OBSERVER_TOAST = 'Observer view: the layout is sealed. Turn it off to edit.';
-/** The wide HUD layout (fixed stage + right rail); below it, phones/tablets get the ops bottom sheet. Keep in sync with burrow.module.css. */
-const WIDE_MQ = '(min-width: 1100px) and (min-aspect-ratio: 1/1)';
 
 type View = 'edit' | 'replay';
 /** idle → sealing (animation) → committing (the `rig` tx) → idle. */
@@ -73,25 +106,11 @@ interface Live {
   stage: ReplayStage;
 }
 
-const sameLanes = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((v, i) => v === b[i]);
-
-function randomLayout(not: Layout): Layout {
-  for (;;) {
-    const l = Array.from({ length: COLUMNS }, () => Math.floor(Math.random() * LANES) as Lane);
-    if (!sameLanes(l, not)) return l;
-  }
-}
+/** What the board last drew, as text (a redraw only when the draft really changed). */
+const drawKey = (l: Layout) => `${l.forks.map((f) => `${f.kind}${f.lane}`).join(',')}|${l.vault}`;
 
 function replayInput(r: DefenseReport): ReplayInput {
-  return {
-    perspective: 'defender',
-    layout: r.layout,
-    route: r.route,
-    outcome: r.outcome,
-    attackerName: r.attacker,
-    defenderName: 'you',
-    trapTypes: TRAP_TYPES,
-  };
+  return defenderReplayInput(r, { id: OWNER, name: 'you' });
 }
 
 function cellFromEvent(target: EventTarget | null): { col: number; lane: number } | null {
@@ -115,6 +134,10 @@ export default function Burrow(): ReactElement {
 
   const [slot, setSlot] = useState<number | null>(null);
   const [draft, setDraft] = useState<Layout | null>(null);
+  /** The rig kit's pick: a piece, or the empty tag. Falls back to a valid one if it gets locked. */
+  const [pick, setPick] = useState<EditorTool>('spike');
+  /** The fork column under the pointer / keyboard focus (budget preview), or null. */
+  const [hoverCol, setHoverCol] = useState<number | null>(null);
   const [status, setStatus] = useState<SealStatus>('idle');
   const [chip, setChip] = useState<ChipState>({ phase: 'none' });
   const [view, setView] = useState<View>('edit');
@@ -129,7 +152,7 @@ export default function Burrow(): ReactElement {
   const [sheetOpen, setSheetOpen] = useState(false);
   /** The "How to rig" briefing popover. */
   const [briefOpen, setBriefOpen] = useState(false);
-  /** Bumped per landed seal: replays the "sealed" bloom + stamp (keyed). 0 = none showing. */
+  /** Bumped per landed seal: replays the seal shell (keyed). 0 = none showing. */
   const [sealFx, setSealFx] = useState(0);
 
   const stageRef = useRef<HTMLDivElement>(null);
@@ -153,11 +176,24 @@ export default function Burrow(): ReactElement {
   const deck = state?.deck ?? [];
   const current = slot !== null ? deck[slot] : undefined;
   const saved = current?.saved ?? false;
-  const dirty = !!current && !!draft && (!saved || !sameLanes(draft, current.lanes));
+  const dirty = !!current && !!draft && (!saved || !sameLayout(draft, current.layout));
   const sealedLook = !!current && saved && !dirty;
   const shuttersDown = !!state && state.now < state.shieldUntil;
   const fee = saved && !shuttersDown;
-  const packed = useMemo(() => (draft ? packColumns(draft) : null), [draft]);
+  const packed = useMemo(() => (draft ? packLayout(draft) : null), [draft]);
+  // Rig kit: what may be placed, what the draft spends and what the pick would add (rules helpers).
+  const unlocked = useMemo(() => state?.unlockedKinds ?? [], [state?.unlockedKinds]);
+  const tool = state ? validTool(pick, unlocked) : pick;
+  const kindsLevel = state?.levels.kinds ?? 0;
+  const budgetLevel = state?.levels.budget ?? 0;
+  const levels = useMemo(() => ({ kinds: kindsLevel, budget: budgetLevel }), [kindsLevel, budgetLevel]);
+  const rigBudget = state?.rigBudget ?? 0;
+  const manifest = useMemo(() => (draft ? manifestOf(draft) : null), [draft]);
+  const used = manifest ? budgetOf(manifest) : 0;
+  const pending = draft ? pendingCost(draft, tool, hoverCol) : 0;
+  const problem = draft ? sealProblem(draft, levels) : null;
+  const wraps = useMemo(() => (draft ? wrapNotes(draft) : []), [draft]);
+  const wide = useWide();
   const draftHandle = packed !== null && slot !== null ? shortHandle(fakeHandle(packed, `layout${slot}`)) : '';
   const storedHandle = slot !== null && saved ? (state?.handles.layouts[slot] ?? '') : '';
   const report = state?.report ?? null;
@@ -171,7 +207,9 @@ export default function Burrow(): ReactElement {
     if (!state || slot !== null) return;
     const first = Math.min(state.nextSlot, state.deck.length - 1);
     setSlot(first);
-    setDraft([...(state.deck[first]?.lanes ?? [])]);
+    const firstSlot = state.deck[first];
+    if (firstSlot) setDraft(cloneLayout(firstSlot.layout));
+    setPick(defaultTool(state.unlockedKinds));
     if (state.phase !== 'rig' && state.phase !== 'bank') void setPhase('rig');
   }, [state, slot, setPhase]);
 
@@ -220,9 +258,9 @@ export default function Burrow(): ReactElement {
   // Draw the draft; sealed look when it matches the sealed slot.
   useEffect(() => {
     if (!board || !draft || status !== 'idle') return;
-    const key = draft.join('');
+    const key = drawKey(draft);
     if (key !== drawnKey.current) {
-      board.setLayout(draft, TRAP_TYPES);
+      board.setPieces(draft);
       drawnKey.current = key;
     }
     if (sealedLook && !board.sealed) board.showSealed();
@@ -232,6 +270,11 @@ export default function Burrow(): ReactElement {
   useEffect(() => {
     if (board) board.reducedMotion = reducedMotion;
   }, [board, reducedMotion]);
+
+  // The hover ghost previews the rig kit's pick.
+  useEffect(() => {
+    board?.setTool(tool);
+  }, [board, tool]);
 
   useEffect(() => {
     if (!board) return;
@@ -310,27 +353,40 @@ export default function Burrow(): ReactElement {
   // ---- actions ---------------------------------------------------------------
   const locked = status !== 'idle' || view !== 'edit';
 
-  const edit = (next: Layout, sound: 'trapClick' | 'uiClick') => {
+  const edit = (next: Layout, sound: ReturnType<typeof editSound>) => {
     sfx.play(sound);
     setDraft(next);
     setChip({ phase: 'none' });
     void setPhase('rig');
   };
 
+  /**
+   * A tap (or Enter) on a cell: the picked piece takes that fork on that lane, the empty tag clears
+   * it, the back door moves the vault. A locked piece or an over-budget edit is refused with a toast.
+   */
   const onPick = (col: number, lane: number) => {
-    if (!draft || locked) return;
+    if (!draft || locked || !state) return;
     if (observer) {
       say(OBSERVER_TOAST);
       return;
     }
-    if (draft[col] === lane) {
-      // Tapping the placed trap of an edited layout is a no-op; give it a tick anyway.
+    const r = placeAt(draft, col, lane, tool, { unlocked, budget: rigBudget });
+    if (!r.ok) {
+      sfx.play('lockRattle');
+      say(r.message, 'bad');
+      return;
+    }
+    if (!r.changed) {
+      // Tapping what is already there is a no-op; give it a tick anyway.
       sfx.play('uiClick');
       return;
     }
-    const next = [...draft];
-    next[col] = lane as Lane;
-    edit(next, col === GATE_COL ? 'uiClick' : 'trapClick');
+    edit(r.layout, editSound(col, tool));
+  };
+
+  const choose = (t: EditorTool) => {
+    sfx.play('uiClick');
+    setPick(t);
   };
 
   const randomize = () => {
@@ -339,12 +395,12 @@ export default function Burrow(): ReactElement {
       say(OBSERVER_TOAST);
       return;
     }
-    edit(randomLayout(draft), 'uiClick');
+    edit(randomDraft(Math.random, levels, draft).layout, 'uiClick');
   };
 
   const discard = () => {
     if (!current || locked) return;
-    setDraft([...current.lanes]);
+    setDraft(cloneLayout(current.layout));
     setChip({ phase: 'none' });
   };
 
@@ -353,18 +409,22 @@ export default function Burrow(): ReactElement {
     if (!s || locked || i === slot) return;
     sfx.play('uiClick');
     setSlot(i);
-    setDraft([...s.lanes]);
+    setDraft(cloneLayout(s.layout));
     setChip({ phase: 'none' });
   };
 
   const encrypt = () => {
     if (!board || !draft || slot === null || !dirty || locked || busy || !state) return;
+    if (problem) {
+      say(problem, 'bad');
+      return;
+    }
     if (fee && state.store < RERIG_FEE) {
       say(`Need ${RERIG_FEE} gold in your pantry`, 'bad');
       return;
     }
     const gen = ++sealGen.current;
-    const lanes = [...draft];
+    const layout = cloneLayout(draft);
     const target = slot;
     setStatus('sealing');
     setChip({ phase: 'none' });
@@ -375,7 +435,7 @@ export default function Burrow(): ReactElement {
       committed = true;
       finishSeal.current = null;
       setStatus('committing');
-      void sealTx(target, lanes).then((r) => {
+      void sealTx(target, layout, manifestOf(layout)).then((r) => {
         if (gen !== sealGen.current) return;
         if (!r.ok) setChip({ phase: 'none' });
         else celebrateSeal();
@@ -396,11 +456,8 @@ export default function Burrow(): ReactElement {
     void tl.then(commit);
   };
 
-  /** A landed seal: a cipher bloom + "Sealed" stamp over the board and a jolt (SPEC §9.3 finale). */
-  const celebrateSeal = () => {
-    setSealFx((n) => n + 1);
-    shake(undefined, 7);
-  };
+  /** A landed seal: the cipher shell closes over the board (SPEC §9.3 finale). */
+  const celebrateSeal = () => setSealFx((n) => n + 1);
 
   const watch = () => {
     if (!report || status !== 'idle') return;
@@ -444,12 +501,16 @@ export default function Burrow(): ReactElement {
     }
   };
 
-  // Hover / focus preview on the board (desktop pointers and keyboard focus).
+  // Hover / focus preview on the board (desktop pointers and keyboard focus), and the budget preview.
+  const hover = (cell: { col: number; lane: number } | null) => {
+    board?.setHover(cell);
+    setHoverCol(cell && cell.col < GATE_COL ? cell.col : null);
+  };
   const onPointerOver = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse') return;
-    board?.setHover(cellFromEvent(e.target));
+    hover(cellFromEvent(e.target));
   };
-  const onPointerLeave = () => board?.setHover(null);
+  const onPointerLeave = () => hover(null);
 
   // ---- chip shown in the panel -------------------------------------------------
   const shownChip: ChipState = chip.phase !== 'none' ? chip : sealedLook && status === 'idle' ? { phase: 'landed' } : { phase: 'none' };
@@ -462,7 +523,12 @@ export default function Burrow(): ReactElement {
       ready: ready && board !== null && draft !== null,
       view,
       slot: slot ?? -1,
-      draft,
+      draft: draft ? lanesOf(draft) : null,
+      layout: draft,
+      manifest,
+      budget: { used, total: rigBudget },
+      tool,
+      problem,
       packed,
       dirty,
       sealed: boardSealed,
@@ -491,11 +557,19 @@ export default function Burrow(): ReactElement {
   // the replay stage (Space pauses there); "Encrypt & seal" → the packed-bits panel.
   useRescueFocus(stageRef, replaying);
   useRescueFocus(packedRef, status !== 'idle');
-  // The seal stamp clears itself after its moment (reduced motion shows it still, then removes it).
+  // The seal shell clicks its padlock on (a pop and a small jolt), then clears itself (reduced
+  // motion shows it still, then removes it).
   useEffect(() => {
     if (!sealFx) return;
-    const t = window.setTimeout(() => setSealFx(0), 1700);
-    return () => window.clearTimeout(t);
+    const lock = window.setTimeout(() => {
+      sfx.play('padlockPop');
+      shake(undefined, 5);
+    }, SEAL_SHELL_LOCK_MS);
+    const t = window.setTimeout(() => setSealFx(0), SEAL_SHELL_MS);
+    return () => {
+      window.clearTimeout(lock);
+      window.clearTimeout(t);
+    };
   }, [sealFx]);
   // Escape folds the ops sheet (phones) and the briefing back down.
   useEffect(() => {
@@ -514,8 +588,8 @@ export default function Burrow(): ReactElement {
     status === 'sealing' ? 'sealing…' : observer && !saved ? 'nothing sealed yet' : saved ? 'changes not sealed' : 'not sealed yet';
 
   const brief =
-    'Six forks and the back door, four lanes each. Tap a cell to place that fork’s trap, or hide the vault behind one back door. Raiders meet your layouts in rotation, so what they learn goes stale.';
-  const replayLine = `${replayReport?.attacker ?? 'A rival'} raided you. Your traps are drawn as you rigged them; follow their crew lane by lane.`;
+    'Six forks and the back door, four lanes each. Pick a piece from the rig kit, then tap a lane: one piece per fork, within your rig budget. Guards patrol their lane and the next. Hide the vault behind one back door. Rivals read your manifest, never where things are, and your layouts take turns defending.';
+  const replayLine = `${replayReport?.attacker ?? 'A rival'} raided you. Your pieces are drawn as you rigged them; follow their crew lane by lane.`;
 
   const stageLabel = replaying
     ? 'Defense replay: the raiders’ path through your burrow'
@@ -527,7 +601,34 @@ export default function Burrow(): ReactElement {
 
   const sealLoading = status === 'sealing' ? 'Sealing…' : status === 'committing' ? 'Sending…' : false;
   const sealSub =
-    fee && dirty ? `Re-rig · ${RERIG_FEE} gold` : sealedLook ? 'Traps hidden' : observer ? 'Observer view' : 'Hide your traps';
+    dirty && problem
+      ? problem
+      : fee && dirty
+        ? `Re-rig · ${RERIG_FEE} gold`
+        : sealedLook
+          ? 'Pieces hidden'
+          : observer
+            ? 'Observer view'
+            : 'Hide your pieces';
+  const canSeal = !!board && dirty && !locked && !busy && !problem;
+
+  const rigKit =
+    state && draft ? (
+      <RigKit
+        tool={tool}
+        unlocked={unlocked}
+        onSelect={choose}
+        used={used}
+        total={rigBudget}
+        pending={observer ? 0 : pending}
+        wrapNotes={wraps}
+        variant={wide ? 'rail' : 'strip'}
+        className={wide ? styles.kitRail : undefined}
+      />
+    ) : null;
+  const manifestPreview = manifest ? (
+    <ManifestPreview manifest={manifest} used={used} total={rigBudget} problem={problem} observer={observer} className={styles.manifestSlip} />
+  ) : null;
 
   return (
     <div
@@ -576,6 +677,13 @@ export default function Burrow(): ReactElement {
         </p>
       </div>
 
+      {/* ---- the rig kit (phones and tablets: in the flow above the stage) ---- */}
+      {!wide ? (
+        <div className={styles.kitSlot} inert={replaying}>
+          {rigKit}
+        </div>
+      ) : null}
+
       {/* ---- the stage: the whole screen ---- */}
       <section className={styles.stageWrap} aria-label={replaying ? 'Defense replay' : 'Rig your burrow'}>
         <div className={styles.letterTop} aria-hidden={!replaying}>
@@ -600,8 +708,8 @@ export default function Burrow(): ReactElement {
           onKeyDown={onStageKey}
           onPointerOver={onPointerOver}
           onPointerLeave={onPointerLeave}
-          onFocus={(e) => board?.setHover(cellFromEvent(e.target))}
-          onBlur={() => board?.setHover(null)}
+          onFocus={(e) => hover(cellFromEvent(e.target))}
+          onBlur={() => hover(null)}
         >
           <StageLazy seed={5} className={styles.canvasHost} label={stageLabel} onScene={onScene} />
           {!scene ? (
@@ -614,26 +722,13 @@ export default function Burrow(): ReactElement {
               scene={scene}
               label="Burrow layout editor"
               onPick={onPick}
-              describe={(col, lane) => {
-                if (observer) return 'sealed';
-                if (draft[col] !== lane) return null;
-                return col === GATE_COL ? 'vault here' : 'trap here';
-              }}
-              isPressed={(col, lane) => !observer && draft[col] === lane}
+              describe={(col, lane) => (observer ? 'sealed' : cellNote(draft, col, lane))}
+              isPressed={(col, lane) => !observer && cellPressed(draft, col, lane)}
               disabled={locked}
             />
           ) : null}
           {status === 'sealing' ? <span className={styles.sealScan} aria-hidden /> : null}
-          {sealFx ? (
-            <span key={sealFx} className={styles.sealFx} aria-hidden>
-              <span className={styles.sealBloom} />
-              <span className={styles.sealStamp}>
-                <span className={styles.sealInk}>
-                  <PadlockIcon size={34} /> Sealed
-                </span>
-              </span>
-            </span>
-          ) : null}
+          {sealFx ? <SealShell key={sealFx} /> : null}
           {!replaying && observer ? (
             <p className={styles.sealNote}>
               <PadlockIcon size={18} /> Observer view: this is all a rival can see of your burrow.
@@ -668,7 +763,7 @@ export default function Burrow(): ReactElement {
 
       {/* ---- the big seal button (bottom right; phones: a fixed dock) ---- */}
       <div className={styles.dock} inert={replaying}>
-        <div className={styles.sealSlot} data-ready={dirty && !locked && !busy && !!board ? 'true' : undefined}>
+        <div className={styles.sealSlot} data-ready={canSeal ? 'true' : undefined}>
           <HudTile
             variant="play"
             size="md"
@@ -677,7 +772,7 @@ export default function Burrow(): ReactElement {
             icon={<PadlockIcon size={40} />}
             art={<PadlockIcon size={180} />}
             onClick={encrypt}
-            disabled={!board || !dirty || locked || busy}
+            disabled={!canSeal}
             loading={sealLoading}
             testId="encrypt-seal"
             className={styles.sealTile}
@@ -705,25 +800,27 @@ export default function Burrow(): ReactElement {
         >
           <span className={styles.grip} aria-hidden />
           <span className={styles.handleText}>
-            Burrow ops <small>seal · bank · defence{report ? ' · report' : ''}</small>
+            Burrow ops <small>manifest · seal · bank{report ? ' · report' : ''}</small>
           </span>
           <svg className={styles.chev} width={22} height={22} viewBox="0 0 20 20" aria-hidden focusable={false}>
             <path d="M5 12.5 10 7.5l5 5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
         <div className={styles.railScroll} id="burrow-ops">
+          {wide ? rigKit : null}
+          {manifestPreview}
           {draft && packed !== null ? (
             <PackedBitsPanel
               ref={packedRef}
               packed={packed}
               handle={chipHandle}
               heading={heading}
-              description="Seal a layout and rivals can't see where your traps are. Your layouts take turns defending."
+              description="Seal a layout and rivals see its manifest, never where your pieces are."
               info={
                 <>
-                  Your seven lane picks pack into one 16-bit number, 2 bits per fork, and are encrypted on your device as a{' '}
-                  <code>euint16</code>. Every value is a valid layout, so the contract needs no validation. The seal is the
-                  encrypted handle the chain stores.
+                  Each fork packs into 5 bits (3 for the piece, 2 for its lane) and the back door into 2: one 32-bit number,
+                  encrypted on your device as an <code>euint32</code>. The contract checks it against your public manifest
+                  under encryption. The seal is the encrypted handle the chain stores.
                 </>
               }
               observer={observer}
@@ -733,7 +830,7 @@ export default function Burrow(): ReactElement {
               note={sealedLook ? 'Only you can read this.' : null}
               observerNote={
                 saved
-                  ? 'Rivals see only the seal, never your traps.'
+                  ? 'Rivals see only the seal and the manifest, never your pieces.'
                   : 'This slot is empty, so a random layout defends it.'
               }
               reducedMotion={reducedMotion}
@@ -753,6 +850,8 @@ export default function Burrow(): ReactElement {
               />
             ) : null}
           </div>
+
+          {state ? <SniffedNote sniffs={state.sniffsOnYou} /> : null}
 
           {state ? <BankPanel state={state} observer={observer} busy={busy} enter={2} /> : null}
 

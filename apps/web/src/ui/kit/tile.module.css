@@ -200,17 +200,19 @@
 }
 .tile[data-variant='ink'] .sheen { background: linear-gradient(90deg, transparent, var(--surface-sheen) 50%, transparent); }
 .tile[data-variant='ops'] .sheen { background: linear-gradient(90deg, transparent, rgba(255, 236, 190, 0.32) 50%, transparent); }
-.stripes {
+/* Loading: the crate sinks into its spot under a soft ink wash that breathes (opacity only), with
+   ink dots in the middle (busyCap). No stripes (CLAUDE.md: no hatch fills). */
+.wash {
   position: absolute;
-  inset: 0 -40px;
-  background: repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.2) 0 10px, transparent 10px 20px);
-  animation: stripes 0.55s linear infinite;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 50%, rgba(43, 26, 20, 0.08), rgba(43, 26, 20, 0.24));
+  animation: wash 1.6s ease-in-out infinite;
   pointer-events: none;
   z-index: 1;
 }
-.tile[data-variant='ink'] .stripes { background: repeating-linear-gradient(-45deg, var(--surface-stripes) 0 10px, transparent 10px 20px); }
-.tile[data-variant='ops'] .stripes { background: repeating-linear-gradient(-45deg, rgba(255, 236, 190, 0.16) 0 10px, transparent 10px 20px); }
-@keyframes stripes { to { transform: translateX(28.28px); } }
+.tile[data-variant='ink'] .wash { background: radial-gradient(120% 90% at 50% 50%, transparent, var(--surface-shade)); }
+.tile[data-variant='ops'] .wash { background: radial-gradient(120% 90% at 50% 50%, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.3)); }
+@keyframes wash { 50% { opacity: 0.55; } }
 
 .content {
   position: relative;
@@ -371,19 +373,22 @@
 .tile:focus-visible .brackets { opacity: 1; transform: scale(1); }
 .tile:focus-visible .rule { transform: scaleX(1); }
 
-/* ---------- disabled: desaturated + hatched ---------- */
-.tile:disabled { cursor: not-allowed; filter: grayscale(0.9) brightness(0.86) contrast(0.92); }
+/* ---------- disabled: "not yet" (flattened, dimmed, a pencilled dashed outline; no hatch) ---------- */
+.tile:disabled { cursor: not-allowed; --lift: 2px; --sh: 2px; filter: grayscale(0.9) brightness(0.88) contrast(0.92); }
+.tile:disabled .fill { box-shadow: none; }
 .tile:disabled .fill::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: calc(var(--cut) * 0.75);
   z-index: 1;
-  background: repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.16) 0 7px, transparent 7px 14px);
+  border: 2px dashed color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: calc(var(--cut) * 0.5);
+  pointer-events: none;
 }
 .tile:disabled .sheen,
 .tile:disabled .glow { animation: none; opacity: 0; }
 
 /* ---------- loading ---------- */
-.tile[data-loading] { cursor: progress; }
+.tile[data-loading] { cursor: progress; --lift: 1px; --sh: 3px; }
 .tile[data-loading] .content { opacity: 0; }
 .tile[data-loading] .glow { opacity: 0.7; animation: breathe 1.2s ease-in-out infinite; }

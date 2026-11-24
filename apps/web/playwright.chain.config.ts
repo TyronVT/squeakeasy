@@ -5,7 +5,7 @@ import { launchOptions } from './playwright.config';
 /**
  * M8: the game on a local FHEVM chain, end to end in a real browser.
  * Needs a running node: `pnpm --filter @squeakeasy/contracts node`. The web server step deploys a
- * fresh SqueakeasyGame, then builds and serves the app in chain mode on :3300 (production build, so
+ * fresh SqueakeasyGameV2 (and its library), then builds and serves the app in chain mode on :3300 (production build, so
  * it never touches a dev server's `.next-dev`).
  *   npx playwright test -c playwright.chain.config.ts
  */
