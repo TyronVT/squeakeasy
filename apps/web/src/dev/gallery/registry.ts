@@ -10,6 +10,7 @@ import { fogEntries, fogSilhouetteUnits } from '@/art/gallery/fog';
 import { juiceEntries, juiceSilhouetteUnits } from '@/art/gallery/juice';
 import { v2GalleryPacks } from '@/art/v2/gallery';
 import { burrowEditorGalleryEntries } from '@/ui/burrow/editor/gallery';
+import { burrowSealGalleryEntries } from '@/ui/burrow/gallery';
 import { p5GalleryEntries } from '@/ui/raid/gallery';
 import { upgradesGalleryEntries } from '@/ui/upgrades/gallery';
 import { kitGalleryEntries } from '@/ui/kit/gallery';
@@ -49,6 +50,8 @@ export const domGalleryEntries: DomGalleryEntry[] = [
   ...v2GalleryPacks.flatMap((p) => p.domEntries),
   // P4 /burrow rig kit (clear-fork tag, palette, budget preview, refusal, manifest slip).
   ...burrowEditorGalleryEntries,
+  // /burrow seal finale: the cipher shell closing over the board.
+  ...burrowSealGalleryEntries,
   // P5 sniff panel and revenge slip.
   ...p5GalleryEntries,
   // P6 upgrade work orders (kinds, crew, budget, nose) with their UI-kit previews.
