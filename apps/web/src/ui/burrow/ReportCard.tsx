@@ -18,6 +18,8 @@ export interface ReportCardProps {
   watching: boolean;
   disabled?: boolean;
   onWatch(): void;
+  /** Heist school: the revenge slip shows its token but starts no raid. */
+  practice?: boolean;
 }
 
 /** "defended" (no stars), "vaulted" (the vault cracked) or "raided" (pantry loss only). */
@@ -37,7 +39,7 @@ const STAMP = {
  * it slams in from the side with a stamp of the outcome. `key` it by the report so a new raid replays
  * the entrance.
  */
-export function ReportCard({ report, observer, watching, disabled, onWatch }: ReportCardProps): ReactElement {
+export function ReportCard({ report, observer, watching, disabled, onWatch, practice = false }: ReportCardProps): ReactElement {
   const o = report.outcome;
   const survived = o.hpAfter.filter((h) => h > 0).length;
   const outcome = reportOutcome(report);
@@ -75,7 +77,7 @@ export function ReportCard({ report, observer, watching, disabled, onWatch }: Re
         <>
           <Stars count={0} />
           <p>
-            <b>Defended.</b> Your traps stopped them. Trophies {signed(report.trophyDelta)}.
+            <b>Defended.</b> Your pieces stopped them. Trophies {signed(report.trophyDelta)}.
           </p>
         </>
       )}
@@ -108,7 +110,7 @@ export function ReportCard({ report, observer, watching, disabled, onWatch }: Re
           <ManifestRow manifest={report.manifest} label={`Layout ${report.slot + 1} manifest`} />
         </section>
       </div>
-      {report.revenge ? <RevengeSlip entry={report.revenge} disabled={disabled} /> : null}
+      {report.revenge ? <RevengeSlip entry={report.revenge} disabled={disabled} practice={practice} /> : null}
       <p className={styles.fine}>
         Layout {report.slot + 1} defended
         {report.autoFilled ? ' (the slot was empty, so a random layout stood in)' : ''}. You can watch their whole route; they only

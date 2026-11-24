@@ -3,10 +3,10 @@
 // owner changes as the lesson moves on: the rival's sealed board (route picks), the raider replay,
 // your own burrow (EditBoard: rig, seal, raider's eye), then the defense replay. One Application
 // for the whole tutorial, so the art kit bakes once. Mount through `TutorialStageLazy`.
+// P6: rules v2. The route board pins the scout's answer as hints; the edit board draws v2 pieces.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
-import { GATE, type Lane } from '@squeakeasy/rules/v2';
+import { GATE } from '@squeakeasy/rules/v2';
 import type { DefenseReport, RaidResult } from '@/client/GameClient';
-import { trapTypeFor, type TrapType } from '@/art/Trap';
 import { replayAudio } from '@/audio/music';
 import { compileReplay } from '@/replay/compile';
 import type { ReplayController } from '@/replay/ReplayController';
@@ -18,21 +18,36 @@ import { cellRect } from '@/scene/layout';
 import PixiStage from '@/scene/PixiStage';
 import { createReplayStage } from '@/scene/replayStage';
 import { RouteBoard, type RoutePicks } from '@/scene/routeBoard';
+import { hintWords, NO_HINTS, type SniffHints } from '@/scene/sniffHints';
 import type { TunnelScene } from '@/scene/TunnelScene';
-import { RIVAL } from '@/tutorial/sandbox';
+import { cellNote, cellPressed } from '@/ui/burrow/editor/logic';
+import { RIVAL, type Draft } from '@/tutorial/sandbox';
 import type { StageView } from '@/tutorial/script';
 import { CellGrid } from '@/ui/scene/CellGrid';
 import { usePortraitStageHeight } from '@/ui/scene/usePortraitStageHeight';
 import styles from './tutorial.module.css';
 
 const OWNER = 'you';
-const OWN_TRAPS: TrapType[] = Array.from({ length: GATE }, (_, j) => trapTypeFor(OWNER, j));
+
+/** Is (col, lane) one of the draft's pieces (or its vault)? */
+function draftPressed(draft: Draft, col: number, lane: number): boolean {
+  if (col === GATE) return draft.vault === lane;
+  return cellPressed({ forks: draft.forks, vault: 0 }, col, lane);
+}
+
+/** What the draft holds at (col, lane), for the cell's label. */
+function draftNote(draft: Draft, col: number, lane: number): string | null {
+  if (col === GATE) return draft.vault === lane ? 'your vault' : null;
+  return cellNote({ forks: draft.forks, vault: 0 }, col, lane);
+}
 
 export interface TutorialStageProps {
   view: StageView;
   picks: RoutePicks;
+  /** The scout's answer pinned on the route board. */
+  hints?: SniffHints;
   raid: RaidResult | null;
-  draft: readonly (Lane | null)[];
+  draft: Draft;
   defense: DefenseReport | null;
   /** Bump to play the seal on your burrow; `onSealed` fires when it lands. */
   sealKey: number;
@@ -62,7 +77,7 @@ function defenderInput(r: DefenseReport): ReplayInput {
 }
 
 export default function TutorialStage(props: TutorialStageProps): ReactElement {
-  const { view, picks, raid, draft, defense, sealKey, observer, interactive, onPick, reducedMotion, markCell = null } = props;
+  const { view, picks, hints = NO_HINTS, raid, draft, defense, sealKey, observer, interactive, onPick, reducedMotion, markCell = null } = props;
   const [scene, setScene] = useState<TunnelScene | null>(null);
   const [owner, setOwner] = useState<Owner | null>(null);
   const [layoutGen, setLayoutGen] = useState(0);
@@ -158,13 +173,16 @@ export default function TutorialStage(props: TutorialStageProps): ReactElement {
   useEffect(() => {
     routeBoard?.setPicks(picks);
   }, [routeBoard, picks]);
+  useEffect(() => {
+    routeBoard?.setHints(hints);
+  }, [routeBoard, hints]);
 
   // ---- edit board -----------------------------------------------------------------
   const editBoard = owner?.kind === 'edit' ? owner.board : null;
   const sealedFor = useRef(0);
   useEffect(() => {
     if (!editBoard || editBoard.sealing) return;
-    editBoard.setLayout(draft, OWN_TRAPS);
+    editBoard.setPieces(draft);
     // A re-mounted board (resize to/from portrait) keeps the sealed look once sealed.
     if (sealedFor.current > 0 && !editBoard.sealed) editBoard.showSealed();
   }, [editBoard, draft]);
@@ -193,11 +211,13 @@ export default function TutorialStage(props: TutorialStageProps): ReactElement {
 
   const describe = useCallback(
     (col: number, lane: number) => {
-      if (view === 'route') return picks[col] === lane ? 'your pick' : null;
-      if (draft[col] !== lane) return null;
-      return col === GATE ? 'your vault' : 'your trap';
+      if (view === 'route') {
+        const words = [picks[col] === lane ? 'your pick' : null, hintWords(hints, col, lane)].filter(Boolean);
+        return words.length ? words.join(', ') : null;
+      }
+      return draftNote(draft, col, lane);
     },
-    [view, picks, draft],
+    [view, picks, hints, draft],
   );
 
   const onStageKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -238,7 +258,7 @@ export default function TutorialStage(props: TutorialStageProps): ReactElement {
   }, [scene, markCol, markLane]);
 
   const board = view === 'route' || view === 'edit';
-  const gridLabel = view === 'route' ? `Pick one lane per fork in ${RIVAL.name}'s burrow, then a back door` : 'Your burrow: one trap per fork, the vault behind one back door';
+  const gridLabel = view === 'route' ? `Pick one lane per fork in ${RIVAL.name}'s burrow, then a back door` : 'Your burrow: one piece per fork, the vault behind one back door';
 
   return (
     <div
@@ -261,7 +281,7 @@ export default function TutorialStage(props: TutorialStageProps): ReactElement {
           label={gridLabel}
           onPick={onPick}
           describe={describe}
-          isPressed={(col, lane) => (view === 'route' ? picks[col] === lane : draft[col] === lane)}
+          isPressed={(col, lane) => (view === 'route' ? picks[col] === lane : draftPressed(draft, col, lane))}
           disabled={!interactive}
         />
       )}

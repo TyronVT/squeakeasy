@@ -3,7 +3,7 @@
 // `edit` mode, sealing into fog with "Encrypt & seal", and the chain observer view.
 // CONTRACT (written first; the fog work fills in the bodies). M5 adds input on top.
 // P4 (PIVOT §2.2): `setPieces` draws a v2 layout, hazards and guard mice through scene/pieces.ts;
-// `setLayout(lanes, trapTypes)` still draws the v1 look for the tutorial.
+// `setLayout(lanes, trapTypes)` still draws the v1 look (P6: the tutorial moved to `setPieces`).
 //
 // The seal is a user-triggered runtime animation (not part of a seekable replay), so it may use
 // calls for sounds, particles and the chip launch.
@@ -127,11 +127,14 @@ export function laneSpecs(layout: readonly (Lane | null)[], trapTypes: readonly 
   });
 }
 
-/** Columns of a v2 layout: a hazard or guard per fork (a bare fork shows nothing), the vault last. */
-export function pieceSpecs(layout: PieceLayout): (DrawSpec | null)[] {
+/** A v2 layout whose vault may not be hidden yet (the tutorial rigs a burrow from scratch). */
+export type PieceDraft = Omit<PieceLayout, 'vault'> & { vault: Lane | null };
+
+/** Columns of a v2 layout: a hazard or guard per fork (a bare fork shows nothing), the vault last (none while `null`). */
+export function pieceSpecs(layout: PieceDraft): (DrawSpec | null)[] {
   if (layout.forks.length !== FORKS) throw new RangeError(`EditBoard: a layout needs ${FORKS} forks`);
   const forks: (DrawSpec | null)[] = layout.forks.map((f) => (f.kind === 'empty' ? null : { what: 'piece', lane: f.lane, kind: f.kind }));
-  return [...forks, { what: 'vault', lane: layout.vault }];
+  return [...forks, layout.vault === null ? null : { what: 'vault', lane: layout.vault }];
 }
 
 /** Which columns changed between two draws (none on the first draw, or when `pop` is off). */
@@ -256,9 +259,9 @@ export class EditBoard {
    * Show a v2 layout (PIVOT §2.2): each fork's hazard (armed) or guard mouse (idle) through
    * scene/pieces.ts, a guard between its two lanes (`pieceAnchor`) with a faint copy on lane 1
    * when it wraps from lane 4, a bare fork empty, and the vault at the back door. Columns that
-   * changed since the last call pop in.
+   * changed since the last call pop in. A `null` vault leaves the back door empty (the tutorial).
    */
-  setPieces(layout: PieceLayout): void {
+  setPieces(layout: PieceDraft): void {
     const specs = pieceSpecs(layout);
     const pop = this.mode === 'pieces';
     this.mode = 'pieces';

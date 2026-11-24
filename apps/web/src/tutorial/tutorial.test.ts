@@ -1,30 +1,70 @@
 import { describe, expect, it } from 'vitest';
-import { COLUMNS, GATE, LANES, revealedCells, type Lane } from '@squeakeasy/rules/v2';
-import { CHAPTERS, STEPS, chapterIndex, nextStep, stageViewFor } from './script';
 import {
+  budgetOf,
+  COLUMNS,
+  FORKS,
+  GATE,
+  LANES,
+  manifestOf,
+  manifestProblem,
+  matchup,
+  PIECES,
+  revealedCells,
+  scoutBlocked,
+  type Crew,
+  type Lane,
+  type Layout,
+  type PlacedKind,
+} from '@squeakeasy/rules/v2';
+import { CHAPTERS, STEPS, chapterIndex, nextStep, stageViewFor, stepDef } from './script';
+import {
+  completeDraft,
   counterRaid,
   counterRoute,
-  completeDraft,
+  COUNTER_CREW,
+  CREW_ELEMENTS,
+  crewCounters,
+  draftCost,
+  draftProblem,
   EMPTY_DRAFT,
   fillForks,
+  LEVELS,
   nextEmpty,
+  NYX_CREW,
+  placeInDraft,
   raidNyx,
+  RIG_POINTS,
   RIVAL,
+  RIVAL_MANIFEST,
+  RIVAL_TARGET,
+  SCOUT,
+  scoutNyx,
   START,
+  START_CREW,
+  suggestedLane,
   TUTORIAL_UPGRADE,
+  UNLOCKED_KINDS,
+  WHISKERS,
+  type Draft,
 } from './sandbox';
 import { ONBOARDING_GATE_SCRIPT, safeNext } from './onboarded';
 
-const allLayouts = function* (): Generator<Lane[]> {
-  // Every gate lane × a spread of fork layouts (all 4^7 would be 16k; walk a deterministic subset).
-  for (let n = 0; n < LANES ** COLUMNS; n += 37) {
-    const l: Lane[] = [];
-    let x = n;
-    for (let c = 0; c < COLUMNS; c++) {
-      l.push((x % LANES) as Lane);
-      x = Math.floor(x / LANES);
+/** Every way to rig all six forks from a new player's pieces (spikes and ember grates), with a spread of lanes and vaults. */
+const fullRigs = function* (): Generator<Layout> {
+  const kinds = UNLOCKED_KINDS;
+  for (let k = 0; k < kinds.length ** FORKS; k++) {
+    for (let n = k % 7; n < LANES ** COLUMNS; n += 211) {
+      let kx = k;
+      let lx = n;
+      const forks = Array.from({ length: FORKS }, () => {
+        const kind = kinds[kx % kinds.length] as PlacedKind;
+        kx = Math.floor(kx / kinds.length);
+        const lane = (lx % LANES) as Lane;
+        lx = Math.floor(lx / LANES);
+        return { kind, lane };
+      });
+      yield { forks, vault: (lx % LANES) as Lane };
     }
-    yield l;
   }
 };
 
@@ -48,59 +88,168 @@ describe('tutorial script', () => {
     expect(seen.at(-1)).toBe('done');
   });
 
+  it('chapter 1 reads the manifest, picks a crew and scouts before the route', () => {
+    const raid = STEPS.filter((s) => s.chapter === 'raid').map((s) => s.id);
+    expect(raid.slice(0, 5)).toEqual(['hello', 'manifest', 'crew', 'sniff', 'pick']);
+    expect(stepDef('crew').kind).toBe('do');
+    expect(stepDef('sniff').kind).toBe('do');
+  });
+
   it('the raid replay owns the stage only after the route is sent', () => {
-    expect(stageViewFor('pick')).toBe('route');
+    for (const id of ['hello', 'manifest', 'crew', 'sniff', 'pick'] as const) expect(stageViewFor(id)).toBe('route');
     expect(stageViewFor('replay')).toBe('raidReplay');
     expect(stageViewFor('rig')).toBe('edit');
     expect(stageViewFor('defense')).toBe('defenseReplay');
   });
 });
 
-describe('tutorial sandbox', () => {
-  it('raiding Nyx uses the real rules and only reveals walked lanes', () => {
-    const route = [0, 0, 0, 0, 0, 0, 2] as Lane[];
-    const r = raidNyx(route);
-    expect(r.outcome.hpStart).toBe(100);
-    for (const cell of revealedCells(r.outcome, route)) expect(cell.lane).toBe(route[cell.col]);
+describe('tutorial sandbox: raiding Nyx', () => {
+  it("Nyx's sealed layout is a legal seal that matches the public manifest", () => {
+    expect(manifestOf(RIVAL.layout)).toEqual(RIVAL_MANIFEST);
+    expect(RIVAL_TARGET.manifest).toBe(RIVAL_MANIFEST);
+    // Nyx is a veteran: frost vents need Trap kinds level 3 (index 2); the budget is the base one.
+    expect(manifestProblem(RIVAL_MANIFEST, { kinds: 2, budget: 0 })).toBeNull();
+    expect(RIVAL_MANIFEST.vent).toBeGreaterThanOrEqual(4);
+  });
+
+  it('a new player can field the counter crew, and nothing else counters frost', () => {
+    expect(COUNTER_CREW.every((e) => CREW_ELEMENTS.includes(e))).toBe(true);
+    expect(crewCounters(COUNTER_CREW)).toBe(true);
+    expect(crewCounters(START_CREW)).toBe(false);
+    expect(crewCounters(['ember', 'plain', 'ember'])).toBe(false);
+    expect(matchup('ember', PIECES.vent.element)).toBe('counter');
+    for (const e of CREW_ELEMENTS) if (e !== 'ember') expect(matchup(e, PIECES.vent.element)).not.toBe('counter');
+  });
+
+  it('the scout answer comes from the rules on the sealed layout, and costs one of a new player’s whiskers', () => {
+    const rec = scoutNyx();
+    expect(rec.question).toEqual(SCOUT);
+    expect(WHISKERS).toBeGreaterThanOrEqual(1);
+    // Nyx's layout puts frost on lane 2 at F1 and F3: the scout comes back blocked there, F2 clear.
+    expect(scoutBlocked(SCOUT.from, rec.answer)).toEqual([0, 2]);
+    for (const col of scoutBlocked(SCOUT.from, rec.answer)) expect(RIVAL.layout.forks[col]!.kind).toBe('vent');
+  });
+
+  it('with the counter crew, any route survives to the back door (only the one spike can hurt)', () => {
+    for (let n = 0; n < LANES ** COLUMNS; n += 13) {
+      const route: Lane[] = [];
+      let x = n;
+      for (let c = 0; c < COLUMNS; c++) {
+        route.push((x % LANES) as Lane);
+        x = Math.floor(x / LANES);
+      }
+      const r = raidNyx(route, COUNTER_CREW);
+      expect(r.outcome.hpAfter[FORKS - 1]).toBeGreaterThan(0);
+      expect(r.outcome.forkEvents).not.toContain('weak');
+      for (const cell of revealedCells(r.outcome, route)) expect(cell.lane).toBe(route[cell.col]);
+    }
+  });
+
+  it("following the coach's paw through the scout's forks plays a counter beat", () => {
+    const route = Array.from({ length: COLUMNS }, (_, c) => suggestedLane(c) ?? 0) as Lane[];
+    const r = raidNyx(route, COUNTER_CREW);
+    expect(r.outcome.forkEvents[0]).toBe('countered');
+    expect(r.crew).toEqual(COUNTER_CREW);
     expect(r.toStore).toBe(r.outcome.storeLoot + r.outcome.vaultLoot);
   });
 
   it('a perfect route cracks the vault', () => {
-    const route = RIVAL.lanes.map((l, c) => (c === GATE ? l : (((l + 1) % LANES) as Lane)));
-    const r = raidNyx(route);
+    const route = [...RIVAL.layout.forks.map((f) => ((f.lane + 1) % LANES) as Lane), RIVAL.layout.vault];
+    const r = raidNyx(route, COUNTER_CREW);
     expect(r.outcome.vaulted).toBe(true);
     expect(r.outcome.stars).toBe(3);
   });
+});
 
-  it('the counter-raid always walks into your traps, goes down at F2 and misses the vault', () => {
-    for (const layout of allLayouts()) {
-      const route = counterRoute(layout);
-      expect(route[GATE]).not.toBe(layout[GATE]);
-      const rep = counterRaid(layout, 1000, 1000, 0);
-      expect(rep.outcome.hpAfter.slice(0, 3)).toEqual([50, 0, 0]);
-      expect(rep.outcome.forkEvents.slice(0, 2)).toEqual(['hit', 'hit']);
-      expect(rep.outcome.stars).toBe(0);
-      expect(rep.outcome.vaulted).toBe(false);
-      expect(rep.trophyDelta).toBeGreaterThan(0);
-      // A hit drops the fork's slice (round 4): Nyx takes nothing; the vault is untouched.
-      expect(rep.outcome.storeLoot).toBe(0);
-    }
+describe('tutorial sandbox: rigging your burrow', () => {
+  it('a new player has spikes and ember grates, and 12 points that six grates use exactly', () => {
+    expect(LEVELS).toEqual({ kinds: 0, crew: 0, budget: 0, nose: 0 });
+    expect([...UNLOCKED_KINDS].sort()).toEqual(['grate', 'spike']);
+    expect(RIG_POINTS).toBe(12);
   });
 
-  it('drafts: fillForks keeps placed lanes and leaves the vault to the player', () => {
-    const d = [...EMPTY_DRAFT];
-    d[1] = 3;
+  it('placing goes through the editor rules: locked pieces are refused, the back door hides the vault', () => {
+    let d: Draft = EMPTY_DRAFT;
+    const r1 = placeInDraft(d, 0, 2, 'grate');
+    expect(r1.ok).toBe(true);
+    if (r1.ok) d = r1.draft;
+    expect(draftCost(d)).toBe(2);
+    expect(placeInDraft(d, 1, 0, 'axe')).toMatchObject({ ok: false });
+    expect(nextEmpty(d)).toBe(1);
+    const r2 = placeInDraft(d, GATE, 3, 'grate');
+    expect(r2.ok && r2.draft.vault).toBe(3);
+    expect(EMPTY_DRAFT.vault).toBeNull();
+  });
+
+  it('spikes for the rest keep placed pieces, always fit the budget, and leave the vault to the player', () => {
+    let d: Draft = EMPTY_DRAFT;
+    for (let col = 0; col < 5; col++) {
+      const r = placeInDraft(d, col, col % LANES, 'grate');
+      if (r.ok) d = r.draft;
+    }
     const f = fillForks(d, () => 0.5);
-    expect(f[1]).toBe(3);
-    expect(f[GATE]).toBeNull();
+    expect(f.forks.slice(0, 5).every((p) => p.kind === 'grate')).toBe(true);
+    expect(f.forks[5]!.kind).toBe('spike');
+    expect(draftCost(f)).toBeLessThanOrEqual(RIG_POINTS);
+    expect(f.vault).toBeNull();
     expect(nextEmpty(f)).toBe(GATE);
     expect(completeDraft(f)).toBeNull();
-    f[GATE] = 0;
-    expect(completeDraft(f)).toHaveLength(COLUMNS);
-    expect(nextEmpty(f)).toBeNull();
+    expect(draftProblem(f)).toMatch(/vault/i);
+    const sealed = { ...f, vault: 0 as Lane };
+    expect(draftProblem(sealed)).toBeNull();
+    expect(completeDraft(sealed)?.forks).toHaveLength(FORKS);
+    expect(nextEmpty(sealed)).toBeNull();
   });
 
-  it('the upgrade is affordable from the starting gold alone', () => {
+  it('a bare fork blocks the seal', () => {
+    const r = placeInDraft({ ...EMPTY_DRAFT, vault: 1 }, 0, 0, 'spike');
+    expect(r.ok && draftProblem(r.draft)).toMatch(/bare/);
+  });
+});
+
+describe('tutorial sandbox: Nyx strikes back', () => {
+  it("Nyx's crew is mostly frost, so ember grates hit it twice as hard", () => {
+    expect(NYX_CREW.filter((e) => e === 'frost').length).toBe(2);
+    expect(matchup('frost', PIECES.grate.element)).toBe('weak');
+  });
+
+  it('on every full rig, Nyx walks into your pieces, goes down by F3, misses the vault and earns you a revenge token', () => {
+    let rigs = 0;
+    for (const layout of fullRigs()) {
+      rigs++;
+      expect(budgetOf(manifestOf(layout))).toBeLessThanOrEqual(RIG_POINTS);
+      const route = counterRoute(layout);
+      expect(route[GATE]).not.toBe(layout.vault);
+      const rep = counterRaid(layout, 0, 1000, 133);
+      const fell = rep.outcome.hpAfter.findIndex((h) => h === 0);
+      expect(fell).toBeGreaterThanOrEqual(0);
+      expect(fell).toBeLessThanOrEqual(2);
+      // Every fork it reached was one of your pieces: a hit, a weak hit or the iron mouse's counter.
+      expect(rep.outcome.forkEvents.slice(0, fell + 1).every((e) => e !== 'clear')).toBe(true);
+      expect(rep.outcome.stars).toBe(0);
+      expect(rep.outcome.vaulted).toBe(false);
+      expect(rep.outcome.vaultLoot).toBe(0);
+      expect(rep.trophyDelta).toBeGreaterThan(0);
+      expect(rep.crew).toEqual(NYX_CREW satisfies Crew);
+      expect(rep.manifest).toEqual(manifestOf(layout));
+      expect(rep.revenge).toMatchObject({ rivalId: RIVAL.id, rivalName: RIVAL.name, status: 'ready', issuedAt: 133, usedAt: null });
+      expect(rep.revenge!.minutesLeft).toBe(rep.revenge!.expiresAt - 133);
+    }
+    expect(rigs).toBeGreaterThan(100);
+  });
+
+  it('with the pantry banked, Nyx takes no gold', () => {
+    const layout: Layout = { forks: Array.from({ length: FORKS }, () => ({ kind: 'spike' as const, lane: 0 as Lane })), vault: 1 };
+    const rep = counterRaid(layout, 0, 2000, 0);
+    expect(rep.outcome.storeLoot + rep.outcome.vaultLoot).toBe(0);
+  });
+});
+
+describe('tutorial sandbox: growing', () => {
+  it('buys Trap kinds level 1 → 2, which brings the swinging axe, from the starting gold alone', () => {
+    expect(TUTORIAL_UPGRADE.key).toBe('kinds');
+    expect(TUTORIAL_UPGRADE.unlocks).toEqual(['axe']);
+    expect(UNLOCKED_KINDS).not.toContain('axe');
     expect(TUTORIAL_UPGRADE.cost).toBeLessThanOrEqual(START.store + START.vault);
   });
 });

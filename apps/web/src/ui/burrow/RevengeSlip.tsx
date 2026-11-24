@@ -39,9 +39,11 @@ export interface RevengeSlipProps {
   entry: RevengeEntry;
   /** Buttons disable (a transaction is in flight). */
   disabled?: boolean;
+  /** Heist school: the token is shown, but there is no raid to start (the slip says so instead). */
+  practice?: boolean;
 }
 
-export function RevengeSlip({ entry, disabled }: RevengeSlipProps): ReactElement {
+export function RevengeSlip({ entry, disabled, practice = false }: RevengeSlipProps): ReactElement {
   const reducedMotion = useGame(selectReducedMotion);
   const id = useId();
   const copy = revengeCopy(entry);
@@ -73,8 +75,13 @@ export function RevengeSlip({ entry, disabled }: RevengeSlipProps): ReactElement
             <span className={styles.countdown}>{copy.left}</span> <span className="sr-only">of game time</span>
           </p>
         ) : null}
+        {practice && entry.status === 'ready' ? (
+          <p className={styles.revengeLine} data-testid="revenge-practice">
+            Practice token: the real ones live on your raid reports.
+          </p>
+        ) : null}
       </div>
-      {entry.status === 'ready' ? (
+      {entry.status === 'ready' && !practice ? (
         <div className={styles.revengeActions}>
           <HudButton variant="danger" sound="confirm" icon={<PlayIcon />} href={revengeHref(entry.raidId)} disabled={disabled} testId="revenge-go">
             Take revenge

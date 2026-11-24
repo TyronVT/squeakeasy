@@ -23,7 +23,7 @@ export interface CrewPickerProps {
 }
 
 /** One element on the tray: a paper ticket with an enamel medal. Locked ones stay focusable and say why. */
-function ElementToken({ choice, on, onPick }: { choice: ElementChoice; on: boolean; onPick(e: Element): void }): ReactElement {
+export function ElementToken({ choice, on, onPick }: { choice: ElementChoice; on: boolean; onPick(e: Element): void }): ReactElement {
   const { element, locked, reason } = choice;
   const id = useId();
   const fb = useFeedback();

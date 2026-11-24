@@ -177,4 +177,12 @@ describe('revenge flow', () => {
       expect(m).not.toContain('data-testid="revenge-countdown"');
     }
   });
+
+  it('a practice slip (Heist school) shows the token but starts no raid', () => {
+    const m = html(createElement(RevengeSlip, { entry: token(), practice: true }));
+    expect(m).toContain('21h 10m left');
+    expect(m).toContain('data-testid="revenge-practice"');
+    expect(m).not.toContain('Take revenge');
+    expect(m).not.toContain('href="/raid?revenge=');
+  });
 });

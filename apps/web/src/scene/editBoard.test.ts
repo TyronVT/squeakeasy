@@ -87,7 +87,14 @@ describe('what the board draws (P4)', () => {
     expect(() => pieceSpecs({ forks: v2.forks.slice(0, 5), vault: 0 })).toThrow(RangeError);
   });
 
-  it('keeps the v1 lane look for the tutorial: traps by type, null left bare', () => {
+  it('leaves the back door empty while a draft has no vault yet (the tutorial rigs from scratch)', () => {
+    const specs = pieceSpecs({ forks: v2.forks, vault: null });
+    expect(specs).toHaveLength(7);
+    expect(specs[0]).toEqual({ what: 'piece', kind: 'spike', lane: 1 });
+    expect(specs[6]).toBeNull();
+  });
+
+  it('keeps the v1 lane look: traps by type, null left bare', () => {
     const specs = laneSpecs([0, 1, null, 3, 0, 1, 2], ['spike', 'boulder', 'spike', 'boulder', 'spike', 'boulder']);
     expect(specs[1]).toEqual({ what: 'trap', lane: 1, type: 'boulder' });
     expect(specs[2]).toBeNull();

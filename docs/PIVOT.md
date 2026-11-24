@@ -82,7 +82,7 @@ A raid by a rival gives the defender one **revenge token** against that rival, v
 ### 2.8 Stretch (only if P6 ends early)
 Per-fork orders: Sneak / Charge (double loot or double damage) / Guard (half damage, no loot). Encoding has room for them. No drum or chant presentation.
 
-### 2.9 Changes decided at the P1 gate (round 4)
+### 2.9 Changes decided at the P1 gate (round 4) and the P6 balance re-run (round 5)
 These override §2.1–2.7 where they differ. Values are in `packages/rules/src/v2/constants.ts`.
 
 - **Numbers:** hazard damage 50, guard damage 35, rig budget 12 (HP 100, weak ×2, costs 1/2/3 unchanged).
@@ -90,7 +90,8 @@ These override §2.1–2.7 where they differ. Values are in `packages/rules/src/
 - **Sniff families:** the element question (family A) is dropped; it was worth about 1%. It is replaced by the **scout**: "send a scout down lane *L* through F1–F3 (or F4–F6): which forks block it?" The answer is a 3-bit mask; any piece blocks, guards on either of their lanes. The vault question (family B) stays.
 - **Whiskers:** a scout costs 1, the vault question costs **2**. With 2 sniffs' worth per seal, a raider asks the vault question or two scouts.
 - **Privacy rule (§3.2):** a sniff answer is a deliberate, paid reveal to the asker only. The rule becomes: nothing decryptable by the raider reveals a lane the route did not walk, or any fork after the crew fell, **except what the raider's own sniff answers say**.
-- **Open after P1:** G5 (repeat-raid snowball, +28.7%) and G6 (vault rate after sniffing, 36.1%) fail narrowly. They are to be fixed and re-checked by P6's balance re-run.
+- **Vault share (P6 balance re-run, round 5):** a vaulted raid takes **a quarter** of the vault (`VAULT_LOOT_DIV` 4), not half (SPEC §4's `floor(vault / 2)`, which still holds for rules v1). The contract keeps a shift (`shr 2`).
+- **Settled in P6:** G5 (repeat-raid snowball) and G6 (vault rate after sniffing) failed narrowly on round 4 (+28.7%, 36.1%). Budget, piece costs, damage, guard damage and the weak multiplier moved them by a point or two at most, while the vault's weight moved both. Round 5 (round 4 plus the quarter vault share) passes G1–G6 at 20,000 raids per pair: G5 +21.8%, G6 sniff2 vault rate 28.8% (blind 1.72 stars). G1's second whisker drops from +10.9% to +6.6% (gate ≥ 5%). With the deck rotating, a second raid meets the next slot, and the repeat gain is about 0% if the raider raids it fresh (reported beside G5 as `repeat-deck`; `docs/balance/report.md`).
 
 ## 3. What changes
 
