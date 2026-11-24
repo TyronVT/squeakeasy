@@ -33,19 +33,33 @@ if (balance === 0n) {
   process.exit(1);
 }
 
+// Price each transaction from the chain's own base fee. Hardhat's default falls back to a 1 gwei tip,
+// and the node then refuses any deploy whose gas limit times that fee is more than the balance
+// ("gas required exceeds"), even though Sepolia's base fee is a few wei. DEPLOY_TIP_WEI overrides the tip.
+const fees: { maxFeePerGas?: bigint; maxPriorityFeePerGas?: bigint } = {};
+if (chainId !== 31337n) {
+  const baseFee = (await ethers.provider.getBlock('latest'))?.baseFeePerGas ?? null;
+  if (baseFee !== null) {
+    const tip = BigInt(process.env.DEPLOY_TIP_WEI ?? 1_000_000);
+    fees.maxPriorityFeePerGas = tip;
+    fees.maxFeePerGas = baseFee * 2n + tip;
+    console.log(`Fees: base ${baseFee} wei, tip ${tip} wei`);
+  }
+}
+
 let library: string | undefined;
 if (version === 2) {
   // v2's ciphertext work lives in a linked library (EIP-170 size limit): deploy it, then link it.
   console.log('Deploying SqueakeasyV2Logic');
-  const lib = await ethers.deployContract('SqueakeasyV2Logic');
+  const lib = await ethers.deployContract('SqueakeasyV2Logic', fees);
   await lib.waitForDeployment();
   library = await lib.getAddress();
   console.log(`SqueakeasyV2Logic at ${library}`);
 }
 console.log(`Deploying ${contract} (secondsPerMinute=${secondsPerMinute})`);
 const game = library
-  ? await ethers.deployContract(contract, [secondsPerMinute], { libraries: { SqueakeasyV2Logic: library } })
-  : await ethers.deployContract(contract, [secondsPerMinute]);
+  ? await ethers.deployContract(contract, [secondsPerMinute], { libraries: { SqueakeasyV2Logic: library }, ...fees })
+  : await ethers.deployContract(contract, [secondsPerMinute], fees);
 await game.waitForDeployment();
 const address = await game.getAddress();
 const block = (await game.deploymentTransaction()?.wait())?.blockNumber ?? 0;
@@ -68,7 +82,7 @@ console.log(`${contract} at ${address} (block ${block}); wrote ${file}`);
 
 // Draw today's bandit camps so a fresh deployment is raidable right away.
 try {
-  await (await game.getFunction('refreshCamps')()).wait();
+  await (await game.getFunction('refreshCamps')(fees)).wait();
   console.log("Drew today's bandit camps.");
 } catch (e) {
   console.error(`refreshCamps failed (${(e as Error).message.split('\n')[0]}); the first camp raid draws them instead.`);
