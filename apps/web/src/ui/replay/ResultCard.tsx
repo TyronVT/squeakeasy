@@ -163,6 +163,7 @@ export function ResultCard({ plan, className, breakdown = false, spill = 0, vari
       tabIndex={-1}
       className={[styles.card, splash ? styles.splash : '', className].filter(Boolean).join(' ')}
       aria-labelledby="result-card-title"
+      aria-describedby="result-card-line"
       data-testid="result-card"
       data-mood={banner.mood}
       data-variant={variant}
@@ -186,7 +187,10 @@ export function ResultCard({ plan, className, breakdown = false, spill = 0, vari
           {outcome.stars}/3
         </span>
       </div>
-      <p className={styles.cardLine}>{line}</p>
+      {/* Read with the title when the card takes focus at the end of the replay. */}
+      <p id="result-card-line" className={styles.cardLine}>
+        {line}
+      </p>
       <ul className={styles.stats}>
         {breakdown && perspective !== 'defender' ? (
           <>

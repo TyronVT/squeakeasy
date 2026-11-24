@@ -243,13 +243,13 @@
 .slot[aria-pressed='true']::after { transform: scaleX(1); }
 .slot[aria-pressed='true'] .slotIndex { color: var(--ui-ink); transform: scale(1.08); }
 .slot[aria-pressed='true'] small { color: var(--ink-soft); }
-/* Locked: hazard is the locked material (rule 2). */
+/* Locked: a plain, dimmer tab with a pencilled dashed edge and the padlock in its label (no hatch). */
 .slot[data-locked='true'] {
-  --plate: var(--tex-hazard), rgba(var(--bg-rgb), 0.8);
+  --plate: rgba(var(--bg-rgb), 0.8);
 }
 /* Light: a denser sand tab so the soft text stays >= 4.5:1 over the dark soil behind it. */
 :root[data-theme='light'] .slot[data-locked='true'] {
-  --plate: var(--tex-hazard), rgba(var(--bg-rgb), 0.9);
+  --plate: rgba(var(--bg-rgb), 0.9);
 }
 .slot[data-locked='true']::before { border-style: dashed; border-bottom: 0; }
 .slot:disabled { cursor: not-allowed; opacity: 0.5; }

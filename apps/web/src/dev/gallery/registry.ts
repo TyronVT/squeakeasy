@@ -12,6 +12,7 @@ import { v2GalleryPacks } from '@/art/v2/gallery';
 import { burrowEditorGalleryEntries } from '@/ui/burrow/editor/gallery';
 import { p5GalleryEntries } from '@/ui/raid/gallery';
 import { upgradesGalleryEntries } from '@/ui/upgrades/gallery';
+import { kitGalleryEntries } from '@/ui/kit/gallery';
 import type { DomGalleryEntry, GalleryEntry, SilhouetteUnit } from './types';
 
 export const galleryEntries: GalleryEntry[] = [
@@ -52,6 +53,8 @@ export const domGalleryEntries: DomGalleryEntry[] = [
   ...p5GalleryEntries,
   // P6 upgrade work orders (kinds, crew, budget, nose) with their UI-kit previews.
   ...upgradesGalleryEntries,
+  // P7 shared kit states (ready, loading, not yet), no hatch fills.
+  ...kitGalleryEntries,
 ];
 
 /** Sections in first-seen order. */

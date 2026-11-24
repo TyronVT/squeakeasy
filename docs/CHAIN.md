@@ -50,9 +50,10 @@ Notes:
 
 `apps/web/src/client/chain/FhevmGameClient.it.test.ts` drives the real `FhevmGameClient` against the node:
 register, seal a layout with its manifest (and a mismatched one, which reads back as empty forks), bank,
-raid a camp with an ember mouse, Sleep 8h (a dev rival raids you), sniff that rival (answers checked
-against rules v2 `answerSniff` on the rival's own seal; the rival is refused the answer), take revenge
-(free, single use), upgrade the nose, and read the log. It needs a fresh deployment for every run:
+raid a camp with an ember mouse, Sleep 8h (a dev rival raids you; the defense replay is checked against rules
+v2 `resolveRaid` on the layout that defended), sniff that rival (answers checked against rules v2
+`answerSniff` on the rival's own seal; the rival is refused the answer), take revenge (free, single use; the
+rival decrypts its replay data as the defender, a third wallet is refused), upgrade the nose, and read the log. It needs a fresh deployment for every run:
 
 ```sh
 pnpm --filter @squeakeasy/contracts node              # terminal 1
@@ -63,37 +64,57 @@ cd apps/web && CHAIN_IT=1 NEXT_PUBLIC_CHAIN_MODE=fhevm pnpm vitest run src/clien
 Without `CHAIN_IT` it is skipped, so `pnpm check` never needs a node. The browser version of the same loop
 is `e2e/m8-chain.spec.ts` (`npx playwright test -c playwright.chain.config.ts`, with the node running).
 
-### Deploying v1
+### Deploying v1 locally
 
 `deploy:local` and `deploy:sepolia` deploy v2 by default. `SQUEAKEASY_CONTRACT=v1` in front of either
-deploys the old `SqueakeasyGame` instead (no library). The deployment record says which one it is
-(`contract`, `version`; v2 also records the `library` address). The web app refuses a v1 address.
+deploys the old `SqueakeasyGame` instead (no library) and writes `deployments/<chainId>.v1.json`, so it never
+overwrites the v2 record the web app reads. Every record says which contract it is (`contract`, `version`;
+v2 also records the `library` address). The web app refuses a v1 address.
 
 ## Sepolia
 
-### 1. Deploy the contract
+### 1. Deploy V2 to Sepolia
 
-You need a Sepolia RPC and a deployer wallet holding some Sepolia ETH (from a faucet). Use a throwaway
-wallet for this, not your main one.
+You run this, on your own machine (never in a cloud or automated session). You need:
 
-1. **RPC:** put a free Alchemy API key (https://dashboard.alchemy.com/, an app with Ethereum Sepolia enabled)
-   in `apps/web/.env.local` as `ALCHEMY_API_KEY=…`. The deploy builds the Alchemy Sepolia URL from it. To use
-   another provider, set `SEPOLIA_RPC_URL` instead.
-2. **Deploy**, from the repo root:
+- a **deployer wallet** with Sepolia ETH. Use a throwaway wallet. The deploy is three transactions, about
+  16.5M gas in all (library 2.95M, game 5.39M, camp draw 8.1M on the local stack);
+- a **Sepolia RPC**: `ALCHEMY_API_KEY=…` in `apps/web/.env.local` (an Alchemy app with Ethereum Sepolia
+  enabled), or `SEPOLIA_RPC_URL=…` in your shell for any other provider.
 
-   ```sh
-   pnpm --filter @squeakeasy/contracts deploy:sepolia
-   ```
+From the repo root, on this branch (or main once it is merged):
 
-   It asks for the deployer's private key with the input hidden, so the key never lands in a file or your
-   shell history (or set `SEPOLIA_PRIVATE_KEY` in the environment yourself). It prints the deployer's
-   balance and stops before sending anything if the wallet is empty. Put `SECONDS_PER_MINUTE=6` in front
-   for a 10x game clock (the default is one game minute per real minute; it is fixed at deploy time).
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @squeakeasy/contracts deploy:sepolia
+# 10x game clock for the demo (fixed at deploy time; the default is 1 game minute per real minute):
+# SECONDS_PER_MINUTE=6 pnpm --filter @squeakeasy/contracts deploy:sepolia
+```
 
-The script prints the contract address and deploy block and writes `packages/contracts/deployments/11155111.json`.
-It deploys `SqueakeasyV2Logic` first, links it into `SqueakeasyGameV2`, and draws today's bandit camps, so
-the game is raidable right away. Note that `deployments/11155111.json` and any `NEXT_PUBLIC_GAME_ADDRESS`
-from before P5 point at a v1 contract, which the web app no longer talks to: deploy v2 and update both.
+It asks for the deployer's private key with the input hidden (or reads `SEPOLIA_PRIVATE_KEY` from your shell),
+so the key never lands in a file or your shell history. Then it prints:
+
+```
+Deployer 0x… on chain 11155111: … ETH   (it stops here if the balance is 0)
+Deploying SqueakeasyV2Logic
+SqueakeasyV2Logic at 0x…
+Deploying SqueakeasyGameV2 (secondsPerMinute=60)
+SqueakeasyGameV2 at 0x… (block …); wrote deployments/11155111.json
+Drew today's bandit camps.
+
+Web app (apps/web/.env.local):
+NEXT_PUBLIC_CHAIN_MODE=fhevm
+NEXT_PUBLIC_CHAIN_ID=11155111
+NEXT_PUBLIC_GAME_ADDRESS=0x…
+NEXT_PUBLIC_GAME_DEPLOY_BLOCK=…
+```
+
+`packages/contracts/deployments/11155111.json` holds `contract` (`SqueakeasyGameV2`), `version` (2), `address`,
+`library`, `secondsPerMinute`, `deployBlock` and `deployedAt`. Commit it on a branch. The record is written before the
+camp draw; if the draw fails, the game still works (the first camp raid draws the camps).
+
+Then paste the four printed lines into `apps/web/.env.local` (next step), and restart `pnpm dev` or rebuild.
+The v1 baseline's record is kept in `deployments/11155111.v1.json`; the web app does not use it.
 
 ### 2. Configure the web app
 
@@ -103,7 +124,7 @@ Copy `apps/web/.env.example` to `apps/web/.env.local` and fill it in:
 |---|---|---|
 | `NEXT_PUBLIC_CHAIN_MODE` | browser | `fhevm` |
 | `NEXT_PUBLIC_CHAIN_ID` | browser | `11155111` |
-| `NEXT_PUBLIC_GAME_ADDRESS` | browser | `address` from `deployments/11155111.json` |
+| `NEXT_PUBLIC_GAME_ADDRESS` | browser | `address` from `deployments/11155111.json` (the `SqueakeasyGameV2`, not the library) |
 | `NEXT_PUBLIC_GAME_DEPLOY_BLOCK` | browser | `deployBlock` from the same file (event scans start here) |
 | `NEXT_PUBLIC_RPC_URL` | browser | a Sepolia JSON-RPC URL for reads (default: a public node) |
 | `ZAMA_RELAYER_API_KEY` | **server only** | your Zama relayer API key |
@@ -136,6 +157,27 @@ There is no time skip, simulated raid or reset on Sepolia: time passes on its ow
 players. **To raid another player you need two wallets**, each with Sepolia ETH and a named burrow, for example
 two browser profiles. Bandit camps work with a single wallet.
 
+### The v1 baseline (P0), from a checkout of main
+
+P0's safety net is the pre-pivot game (`SqueakeasyGame`, v1) on Sepolia, played by main's web app. It is
+already deployed: `0xE83f4C73EAB2A9Dc53d10250dCaDfb7B693273c4`, block 12193539, one game minute per real minute
+(`deployments/11155111.json` on main, `deployments/11155111.v1.json` here). main's `deploy.ts` knows v1 only,
+so a baseline (re)deploy or a baseline web app runs from a separate checkout of main:
+
+```sh
+git worktree add ../squeakeasy-v0 main
+cd ../squeakeasy-v0
+pnpm install --frozen-lockfile
+cp ../squeakeasy/apps/web/.env.local apps/web/.env.local   # from your usual checkout: ALCHEMY_API_KEY, ZAMA_RELAYER_API_KEY
+# Only for a fresh baseline (it overwrites main's deployments/11155111.json):
+pnpm --filter @squeakeasy/contracts deploy:sepolia
+```
+
+In that checkout's `apps/web/.env.local`, set `NEXT_PUBLIC_CHAIN_MODE=fhevm`, `NEXT_PUBLIC_CHAIN_ID=11155111`
+and `NEXT_PUBLIC_GAME_ADDRESS` / `NEXT_PUBLIC_GAME_DEPLOY_BLOCK` to the v1 address and block (the same names
+as v2), then `pnpm dev`. Play the two-wallet loop and tag that commit `v0-baseline`. Never point this branch's
+web app at the v1 address: it refuses it on connect.
+
 ## Contract v2 ("Crews & Kinds")
 
 `SqueakeasyGameV2` (PIVOT P2, P5) sits beside v1 and is what the web app's chain client talks to. It links
@@ -148,7 +190,31 @@ const game = await ethers.deployContract('SqueakeasyGameV2', [secondsPerMinute],
 });
 ```
 
-Its ABI is exported as `@squeakeasy/contracts/v2` (`pnpm --filter @squeakeasy/contracts abi` writes both). A raid uses about 11.5M gas on the local stack, under the 16,777,216 per-transaction gas cap (EIP-7825). See `docs/PROGRESS.md` (P2) for the HCU and gas measurements.
+Its ABI is exported as `@squeakeasy/contracts/v2` (`pnpm --filter @squeakeasy/contracts abi` writes both).
+
+### Sizes and costs (measured 2026-11-24, P7)
+
+Runtime bytecode against EIP-170's 24,576 bytes: `SqueakeasyGameV2` **24,336** (240 left; init code 25,215 of
+49,152), `SqueakeasyV2Logic` 13,396 (11,180 left), v1 `SqueakeasyGame` 20,679.
+
+Per transaction on the local cleartext FHEVM stack (worst case over the contract suite; caps: 20,000,000 HCU
+global and 5,000,000 HCU depth per transaction, gate 80%; gas cap 16,777,216, EIP-7825):
+
+| Transaction | HCU global | HCU depth | Gas used | Gas vs cap |
+|---|---|---|---|---|
+| `register` | 9,333,272 (46.7%) | 529,064 (10.6%) | 10.57M | 63% |
+| `rig` | 6,586,248 (32.9%) | 1,159,096 (23.2%) | 7.72M | 46% |
+| `raid` | 12,020,148 (60.1%) | 2,361,128 (47.2%) | 11.47M | 68% |
+| `raidCamp` | 12,232,148 (61.2%) | 2,361,128 (47.2%) | 11.00M | 66% |
+| `sniff` | 434,092 (2.2%) | 215,964 (4.3%) | 1.17M | 7% |
+| `revenge` | 12,020,148 (60.1%) | 2,361,128 (47.2%) | 10.68M (10.95M in the integration run) | 65% |
+| `refreshCamps` | 7,249,568 (36.2%) | 529,064 (10.6%) | 8.37M | 50% |
+
+Everything fits. The tightest is gas on `raid`: Hardhat's estimate runs about 15-20% above gas used (13.2M in P2,
+79% of the cap). The local stack also writes every result to its CleartextDB, so Sepolia gas should be lower,
+but it is unmeasured there, and so are Sepolia's HCU caps (the numbers above are the protocol defaults). If a
+raid fails on Sepolia with an out-of-gas or HCU error, that is the first thing to look at. Players need some
+Sepolia ETH too: about 10.5M gas to register, 7.5M per seal and 11M per raid.
 
 ### How the chain client maps onto it
 

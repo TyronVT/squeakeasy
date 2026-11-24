@@ -2,7 +2,7 @@
 
 ## Status at a glance (2026-11-24)
 
-**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. The "Crews & Kinds" pivot (`docs/PIVOT.md`) has started: P1 (rules v2 + simulation) is done and stopped at its go / no-go gate, waiting on your decision ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)). P2 (contract v2) is done on the local FHEVM stack, beside v1 ([below](#p2-contract-v2--done-2026-11-23)). P3 (asset packs) is done ([below](#p3-asset-packs--done-2026-11-23)). P4 (screens on the mock client) is done in mock mode and waiting on a local Playwright run ([below](#p4-screens-on-the-mock-client--done-2026-11-23)). P5 (sniff + revenge) is done in mock mode and on the local chain, where chain mode now talks to `SqueakeasyGameV2` ([below](#p5-sniff--revenge--done-2026-11-24)). P6 (upgrades, tutorial, balance re-run) is done: round 5 passes all six gates, the new upgrade keys work in mock mode and in the contract suite, and the tutorial runs on rules v2 ([below](#p6-upgrades-tutorial-balance-re-run--done-2026-11-24)). Next: that decision, and P0, the baseline on Sepolia (needs your funded wallets).**
+**M0–M8 are done (plus the UI revision), and so are P1–P6 of the "Crews & Kinds" pivot (`docs/PIVOT.md`; go decided 2026-11-23). The game plays fully in mock mode on rules v2, and end to end on a local FHEVM chain against `SqueakeasyGameV2`. P7's cloud part is done ([below](#p7-freeze-prep-cloud--done-2026-11-24)): the V2 deploy path is ready and tested locally, the freeze polish is in, and SPEC §4, §5 and §12 now describe v2 as shipped. What is left needs you: the Playwright suite on a real machine, the V2 deploy to Sepolia with two-wallet play, and the P0 baseline loop. The checklist is in [Next steps](#next-steps). Nothing from P7 is committed yet.**
 
 | # | Milestone | Status |
 |---|---|---|
@@ -15,28 +15,26 @@
 | M6 | Mobile portrait | ✅ done |
 | M7 | A11y + perf pass | ✅ done |
 | — | UI revision ("Burrow Ops" HUD, light mode) | ✅ done (PR #1) |
-| M8 | Chain integration (contract + FhevmGameClient) | ✅ done on a local FHEVM chain, awaiting review; the Sepolia deploy is waiting on wallets |
-| P0 | Pivot: baseline on Sepolia | waiting on wallets |
-| P1 | Pivot: rules v2 + simulation | ✅ done, **stopped at the go / no-go gate**. With the rule changes (round 4): G1–G4 pass; G5 (+28.7%) and G6 (36.1%) fail narrowly |
-| P2 | Pivot: contract v2 | ✅ done on the local FHEVM stack (`SqueakeasyGameV2` beside v1); cost gate passes with at least 38% HCU headroom ([below](#p2-contract-v2--done-2026-11-23)) |
-| P3 | Pivot: asset packs A–F | ✅ done, every item in `/dev/gallery`; the art review found nothing to fix ([below](#p3-asset-packs--done-2026-11-23)) |
-| P4 | Pivot: screens on the mock client | ✅ done in mock mode (rig → raid → replay on rules v2); **Playwright not yet run on a real machine** ([below](#p4-screens-on-the-mock-client--done-2026-11-23)) |
-| P5 | Pivot: sniff + revenge | ✅ done in mock mode and on the local FHEVM chain (scout + vault question, whiskers, revenge raids); asker-only decryption checked on chain; **Playwright not yet run on a real machine** ([below](#p5-sniff--revenge--done-2026-11-24)) |
-| P6 | Pivot: upgrades, tutorial, balance re-run | ✅ done in mock mode, with the contract suite green on the local FHEVM stack: round 5 (a vaulted raid takes a quarter) passes G1–G6; v2 upgrade keys end to end; Heist school on rules v2; **Playwright not yet run on a real machine** ([below](#p6-upgrades-tutorial-balance-re-run--done-2026-11-24)) |
-| P7 | Pivot: Sepolia v2 + freeze | not started |
+| M8 | Chain integration (contract + FhevmGameClient) | ✅ done on a local FHEVM chain; v1 deployed on Sepolia (`0xE83f…73c4`, block 12193539), the web app now talks to V2 |
+| P0 | Pivot: baseline on Sepolia | **waiting on wallets**: v1 is deployed, but the two-wallet loop is not recorded as played and there is no `v0-baseline` tag |
+| P1 | Pivot: rules v2 + simulation | ✅ done; go decided 2026-11-23 on round 4's rules ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)) |
+| P2 | Pivot: contract v2 | ✅ done (`SqueakeasyGameV2` + `SqueakeasyV2Logic` beside v1); cost gate passes with at least 38% HCU headroom ([below](#p2-contract-v2--done-2026-11-23)) |
+| P3 | Pivot: asset packs A–F | ✅ done, every item in `/dev/gallery` ([below](#p3-asset-packs--done-2026-11-23)) |
+| P4 | Pivot: screens on the mock client | ✅ done (rig → raid → replay on rules v2) ([below](#p4-screens-on-the-mock-client--done-2026-11-23)) |
+| P5 | Pivot: sniff + revenge | ✅ done in mock mode and on the local chain; asker-only decryption checked on chain ([below](#p5-sniff--revenge--done-2026-11-24)) |
+| P6 | Pivot: upgrades, tutorial, balance re-run | ✅ done: round 5 (a vaulted raid takes a quarter) passes G1–G6; v2 upgrade keys end to end; Heist school on rules v2 ([below](#p6-upgrades-tutorial-balance-re-run--done-2026-11-24)) |
+| P7 | Pivot: Sepolia v2 + freeze | ✅ **cloud prep done** (deploy path, local V2 deploy and integration test, freeze polish, docs). **Sepolia deploy and two-wallet play waiting on you** ([below](#p7-freeze-prep-cloud--done-2026-11-24)) |
 | — | Feature freeze, Dec 10 | |
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
 
+Playwright has not been run on a real machine since M8. P4–P7 were checked by `pnpm check`, `pnpm build` and the bundle check only; that is step (a) below.
+
 **Repo:** https://github.com/TyronVT/squeakeasy, branch `main`, first commit `4d2b84b`. It is bound to the tyronvt account, and origin uses the `github.com-tyronvt` ssh alias.
 
-**Quality gates (last run 2026-11-21):**
-- `pnpm check` passes: 27 rules tests and 246 web tests.
-- `pnpm build` passes, and so does `pnpm --filter @squeakeasy/web check:bundles`.
-- Playwright passes: 36 tests on the production build and 20 on `next dev`.
-- No console errors or warnings anywhere.
-- axe reports zero violations on every page.
-- 60 fps on desktop, and 60 fps on a phone with a 4× CPU throttle.
+**Quality gates:**
+- Last run 2026-11-24 (P7, in the cloud container): `pnpm check` passes (131 rules tests, 36 contract tests, 851 web tests with 1 skipped: the chain integration test, which needs `CHAIN_IT=1`). `pnpm build` and `pnpm --filter @squeakeasy/web check:bundles` pass. The chain integration test passed on three fresh local deployments.
+- Last full Playwright run on a real machine 2026-11-21 (M7): 36 tests on the production build and 20 on `next dev`, no console errors or warnings, zero axe violations on every page, 60 fps on desktop and on a phone with a 4× CPU throttle.
 
 **CI has never run on GitHub.** The first run (on push of `4d2b84b`) was refused before it started: *"recent account payments have failed or your spending limit needs to be increased"*. That's a billing setting on the TyronVT account, not a code problem. Fix it under GitHub → Settings → Billing & plans (or make the repo public), then re-run the workflow.
 
@@ -44,37 +42,97 @@
 
 ## Next steps
 
-### 1. Deploy to Sepolia (M8's last step, needs you)
-Everything is ready: see `docs/CHAIN.md`.
-1. **Fund two Sepolia wallets.** One deploys and plays; the second raids the first, which is the M8 acceptance test.
-2. **Deploy:** put `ALCHEMY_API_KEY=…` in `apps/web/.env.local` (or set `SEPOLIA_RPC_URL`), then
-   ```
-   pnpm --filter @squeakeasy/contracts deploy:sepolia
-   ```
-   It asks for the deployer's private key with the input hidden and stops if the wallet has no ETH.
-   This writes `packages/contracts/deployments/11155111.json`.
-3. **Run the web app** with:
-   - `NEXT_PUBLIC_CHAIN_MODE=fhevm`, `NEXT_PUBLIC_CHAIN_ID=11155111`;
-   - `NEXT_PUBLIC_GAME_ADDRESS` and `NEXT_PUBLIC_GAME_DEPLOY_BLOCK` from that file;
-   - optionally `ZAMA_RELAYER_API_KEY`, server-side.
-4. **Play the loop with both wallets:** seal, bank, raid a camp, then wallet B raids wallet A, and A watches the defense replay. Record it for the demo.
+First review the uncommitted P7 work and commit it on a branch (the chain-readiness files and the freeze-polish files are listed in the [P7 section](#p7-freeze-prep-cloud--done-2026-11-24); they can go in one PR or two). Then, in order:
 
-### 2. Decisions waiting on you
-0. **P1 go / no-go** (pivot): see the P1 section below.
-1. **Defender replay doors (M5):** show the defender's real vault on its lane only, or keep a closed door on all four lanes as now?
-2. **Game clock (M5):** real-time gold production, or keep time moving only on `+1h` / Sleep, as in the prototype?
-3. **Phone route picking (M6):** keep scrolling the page through the full-size burrow, or use a fixed box with the follow camera?
-4. **Screenshots in git:** `docs/shots` holds 24 MB of PNGs. Keep them in the repo or move them out?
+**(a) Run the full Playwright suite on your machine** (from the repo root; each config starts its own server):
+```sh
+pnpm --filter @squeakeasy/web exec playwright test                                    # default: production build on :3100, mock mode
+pnpm --filter @squeakeasy/web exec playwright test -c playwright.gallery.config.ts   # next dev on :3101: gallery, replay, seal, m8-gate
+pnpm --filter @squeakeasy/contracts node                                              # chain config only: start the local node first, in another terminal
+pnpm --filter @squeakeasy/web exec playwright test -c playwright.chain.config.ts     # deploys locally, builds in chain mode on :3300: m8-chain
+```
+Check for zero axe violations and no console errors. The failures recorded in the cloud container (P1 section, "Quality gates") came from having no GPU: software WebGL at about 3 fps. They were the fps budgets in `m7-perf` and the gallery stress test, the gallery bake and action timeouts, the axe audit outliving the stepper in `m7-a11y`, the "submitted" stage race in `m5-raid`, `replay` "down-f2" finishing before Skip, and `onboarding` failing only inside the full suite. They should not happen on a real machine; if one does, it is a real failure. Not covered by any spec yet: axe on `/tutorial`'s v2 steps. Afterwards, `git checkout -- docs/shots` drops the rewritten screenshots if you don't want them.
 
-### 3. Before the Dec 10 freeze
-- **Fix the GitHub Actions billing** so CI runs, and get one green run on Linux.
-- **Test on one real mid-range Android** (§11). Emulation and the 4× CPU throttle say 60 fps, but the GPU isn't throttled.
-- **Bake time on `/burrow`** (M1 Q3, ~2.4 s on dev): measure on the phone. If it's slow, skip the boil-variant bakes in low power, or bake lazily.
-- ~~**Small polish:** bake the paw-print part (M5 Q4); a test for the `raid()` error path (M5 Q5); the phone More-sheet tab order (M7 Q2).~~ Done 2026-11-22 on `chore/pre-freeze-polish`, see below.
+**(b) P0: the v1 baseline.** v1 is already on Sepolia (`0xE83f4C73EAB2A9Dc53d10250dCaDfb7B693273c4`, block 12193539). From a git worktree of `main`, point main's web app at it, play the two-wallet loop (seal, bank, raid a camp, wallet B raids wallet A, A watches the defense replay), and tag that commit `v0-baseline`. Steps: `docs/CHAIN.md`, "The v1 baseline (P0), from a checkout of main". Redeploy v1 from that worktree only if you want a fresh baseline.
 
-### 4. Dec 11–13: demo + README
-- A README titled "Squeakeasy" with the tagline, the architecture and privacy model, credits (fonts, the CC0 SFX made by our own generator) and a "no AI-generated art" note.
-- A demo video: open on the seal animation (`/dev/seal`, or Encrypt & seal on `/burrow`), then a real raid and replay, then a raided-while-asleep report.
+**(c) P7: deploy V2 to Sepolia and play it with two wallets.** Follow `docs/CHAIN.md`, "Deploy V2 to Sepolia": fund a throwaway deployer (about 16.5M gas for the deploy) and a second player wallet; run `pnpm --filter @squeakeasy/contracts deploy:sepolia` yourself (add `SECONDS_PER_MINUTE=6` in front for a 10x clock); paste the four printed `NEXT_PUBLIC_*` lines and `ZAMA_RELAYER_API_KEY` into `apps/web/.env.local`; then play seal → sniff → raid → replay → revenge with both wallets. Note the real gas of `register` and `raid` against the 16,777,216 cap. Commit the new `deployments/11155111.json` on a branch.
+
+**(d) Decide the open questions.** Every question still open from the P1–P7 sections, deduplicated (answered ones dropped):
+1. **Quarter vault share:** accept it? Banked gold is twice as safe, and G1's second whisker is down to +6.6% (gate ≥ 5%), so any further cut to the vault's weight could sink the vault question. (P6 Q1–2)
+2. **Low-HP pause at 0.3 s:** confirm the SPEC §9.2 amendment (it was 0.4 s). (P4 Q2)
+3. **Sepolia gas and HCU have never been measured.** A local raid uses 11.47M gas (Hardhat estimates about 13.2M, 79% of the cap). If raids fail on Sepolia, look here first. (P2 Q2, P7)
+4. **v1 record naming:** keep `deployments/11155111.v1.json`, with v1 deploys writing `<chainId>.v1.json`? Once this branch merges, main's `11155111.json` holds V2. (P7)
+5. **Upgrade prices are untuned.** Guards (Trap kinds level 4) cost 900 gold and 4h 30m, the same step as the other tracks. (P6 Q4)
+6. **Deck rotation** removes the repeat snowball unless a defender fills every slot alike. Nudge players to vary their slots? (P6 Q3)
+7. **Camp sniffs:** add them to the contract (240 bytes left), or refuse them in the mock too? (P5 Q1)
+8. **Sniffing through shutters** is allowed; a free re-seal resets the asker's count but not their spent whiskers. Should shutters block sniffs? (P5 Q2)
+9. **Repeat raids stack revenge tokens** (one per rival raid). Keep, or keep only the newest? (P5 Q4)
+10. **Revenge entry points:** only from the defense report. Offer it on the rival's /raid card too, and show sniffs left on target cards? (P5 Q8)
+11. **The defender's side of a sniff** shows only in the chain log, and mock rivals never sniff. Worth a line on /burrow for the demo? (P5 Q7)
+12. **Whiskers right after a `nose` build on chain:** the client shows the new cap before the contract applies it. Accept, or add a view (240 bytes left; the game contract has no room for much more)? (P5 Q5–6, P6 Q5)
+13. **RPC load on Sepolia:** revenge tokens and the log are rebuilt from events, with a `getPlayer` per name. May be slow with many events. (P5 Q11)
+14. **Template fork order is public** for auto-fill and camp layouts (only lanes and the vault are secret). Shuffle under encryption for about 6–30 more FHE ops? (P2 Q1)
+15. **Target cards show the manifest of the slot that defends next** only. Intended, or list every slot's? (P4 Q3)
+16. **The smoke walk never plays a counter** (camps hold nothing a level-0 crew can counter). Raid a rival in the smoke test, or give camps frost vents? (P4 Q4)
+17. **A countered fork is drawn as a hazard** of the element the lead beats, even when it was a guard. Keep, or draw a neutral piece? (P4 Q5)
+18. **P4 design calls:** the green countered intel dot; keeping the crew between raids; guard placement and size in the replay; the phone rig kit not being sticky; how tight the 32-bit register is in the rail. (P4 Q6)
+19. **Playwright configs:** switch `m5-raid` and `m7-a11y` to 'sepolia' mock latency so stages don't race the stepper? Should `playwright.gallery.config.ts` read `PW_PORT` instead of hardcoding 3101? (P4 Q1, P3 Q2)
+20. **Tutorial:** the fixed scout question, all six forks required to seal, and Nyx's counter-raid taking no gold once the pantry is banked: keep all three? Its crew cards load `raid.module.css` (cost not measured). (P6 Q7, Q9)
+21. **`ONBOARDED_VERSION` is still `'1'`**, so players who finished the v1 tutorial skip the new one. Bump before launch? (P6 Q8)
+22. **No single test spans rules, mock and contract**; parity is mock vs rules plus contract vs rules. Enough? (P6 Q6)
+23. **The revenge stamp's own Pixi canvas** is a second WebGL context on /burrow. Keep, or use a DOM stamp? (P5 Q9)
+24. **The element palette** (`ELEMENT_TONE`) is not in SPEC §7.2. Add it there, or move it into `art/tokens.ts`? (P3 Q3)
+25. **The swinging axe's armed and triggered stills** look almost the same. Stronger decal? (P3 Q5)
+26. **Asset-pack API and sound nits:** `Mouse.kit` / `NECK_Y`, shared test helpers and backdrops, `SpikeHazard.setState('countered')`, `stop()` and `use()` end poses, `C.bad` for the stamp; the sizzle files at 20.6 KB; don't commit an ffmpeg re-run of `pnpm sfx`. (P3 Q6–7)
+27. **Freeze polish:** switch `IconButton` and `RouteVeil` busy states to the ink dots too? Keep the `skewX` light glints, or use rotated bands for a strict "no skewed plates"? Add a small "not yet" tag on disabled buttons? (P7)
+
+Not in this checklist but still open from before the pivot: the M5–M6 decisions (defender replay doors, game clock, phone route picking, screenshots in git; see their sections), the GitHub Actions billing so CI runs, a test on one real mid-range Android, bake time on `/burrow` (M1 Q3), and the Dec 11–13 demo video and README (SPEC §13).
+
+---
+
+## P7 Freeze prep (cloud) — done (2026-11-24)
+
+PIVOT §6 P7, the part that can run in a cloud container: the V2 deploy path made ready and tested on a local node, the freeze polish in `apps/web`, and the docs brought in line with the code. The Sepolia deploy, two-wallet play, Playwright and screenshots were not run (the owner's call for this container); no private key was handled. **Nothing is committed**: the rename `deployments/11155111.json` → `11155111.v1.json` is staged by `git mv`, everything else is in the working tree. No `.sol` file changed, so the bytecode sizes are as in P6.
+
+### Chain readiness
+- **Local V2 deploy and integration test.** `deploy:local` deployed `SqueakeasyV2Logic` + `SqueakeasyGameV2`, and `FhevmGameClient.it.test.ts` (`CHAIN_IT=1`) passed on three fresh deployments: register, seal (plus a mismatched seal), bank, camp raid, raided while asleep with replay data, sniff (answers match rules v2), revenge, nose upgrade, log.
+- **Both wallets' sides are now checked**, not just the player's: the defense report the player decrypts (the rival's route, crew, and the layout that defended, which must equal the deck slot) is checked against rules v2 `resolveRaid` (hpAfter, fork events, vaulted, stars). After revenge, the rival (wallet B, now the defender) decrypts the revenge raid's route, crew and hpAfter and gets the same values; a third dev wallet is refused.
+- **Deploy path read through, not run against any network.** `deploy-sepolia.sh` takes the RPC from `SEPOLIA_RPC_URL` or builds it from `ALCHEMY_API_KEY`, asks for the key with input hidden, then runs `deploy.ts`, which deploys the library, links it with `libraries: { SqueakeasyV2Logic }`, and writes the record. The contract picks Sepolia's FHEVM settings by chain id. Two real problems, both fixed in `scripts/deploy.ts`:
+  - **A V2 deploy would have overwritten the v1 baseline's record.** `deployments/11155111.json` held the P0 v1 deployment (`0xE83f…`, block 12193539). It is now `deployments/11155111.v1.json` with `contract` and `version` added. v1 deploys write `<chainId>.v1.json`; v2 keeps `<chainId>.json`, which the web app reads.
+  - **A failed camp draw would have lost the address.** The record is now written before `refreshCamps`, and a failed draw no longer stops the script (the first camp raid draws the camps anyway).
+- On Sepolia the script also prints the four `NEXT_PUBLIC_*` lines for the web app. The record holds the contract name, version, address, library address, game clock, deploy block and date. `apps/web/.env.example`: a stale "SqueakeasyGame" comment fixed, and a commented-out, deploy-only `ALCHEMY_API_KEY` added.
+- **Sizes:** `SqueakeasyGameV2` 24,336 bytes (240 left under 24,576; init code 25,215 of 49,152), `SqueakeasyV2Logic` 13,396. **Cost** (local, worst case over the suite): `raid` 12.02M HCU (60%) and 11.47M gas (68% of 16,777,216), `raidCamp` 12.23M / 11.00M, `revenge` 12.02M / 10.68M, `register` 9.33M / 10.57M, `rig` 6.59M / 7.72M, `sniff` 0.43M / 1.17M. The deploy is 2.95M (library) + 5.39M (game) + 8.1M (camp draw) gas. Full table in `docs/CHAIN.md`.
+- Files: `packages/contracts/scripts/deploy.ts`, `packages/contracts/deployments/11155111.v1.json` (renamed), `apps/web/src/client/chain/FhevmGameClient.it.test.ts`, `apps/web/.env.example`, `docs/CHAIN.md`.
+
+### Docs
+- **`SPEC.md` §4, §5 and §12 amended for v2 as shipped** (PIVOT §3.3): rules v2 and `DEFAULT_RULES` (with `hitDropsSlice` and the quarter vault), the v2 `GameClient` (manifest, crew, sniff, revenge) and the mock, and the V2 contract (linked library, call surface, ACL, sniff answers for the asker only, revenge). §1's non-goals are unchanged. §9.2 notes the low-HP pause at 0.3 s as "amended in P4, pending owner confirmation".
+- **`docs/CHAIN.md`:** a "Deploy V2 to Sepolia" section (what you need, the command, the printed output, the record, the web env), "The v1 baseline (P0), from a checkout of main" (git worktree steps, tag `v0-baseline`), a sizes-and-costs table, and the integration test's new checks. Checked against `deploy.ts`, `deploy-sepolia.sh` and the contract.
+- **`docs/PIVOT.md`** checked against the code. §2.9 already listed the round-5 quarter vault; it now also gives the `budget` upgrade's 12 → 15 and a "shipped details" bullet (whisker regen, the revenge token's 1,440 game minutes and no token back, no camp sniffs on chain, a locked crew element fighting as plain). §3.2 names a guard's two covering spots (*L* and *L*−1), which closes P2's follow-up question. §3.3 says where v2 resolution lives (the linked library).
+- This file: status table, the new owner checklist, and one deduplicated list of open questions.
+
+### Freeze polish (apps/web)
+
+The part of PIVOT §6 P7 that needs no chain: no hatch fills, a SPEC §11 read-through of the v2 screens, and a copy pass. The contracts and `client/chain` weren't touched.
+
+- **No hatch fills anywhere.** Every diagonal `repeating-linear-gradient` is gone, and the `--tex-hazard`, `--surface-hatch` and `--surface-stripes` tokens with it. `ui/kit/kitStates.test.ts` fails if a diagonal stripe comes back in any `.css`, `.ts` or `.tsx` under `apps/web`.
+  - **Loading** (`HudButton`, `HudTile`): the keycap or crate sinks into its socket under an ink wash that breathes (opacity only). The spinner is replaced by `InkDots`, three dots that swell in turn. Under reduced motion they stay still as "...". Focus stays on the control (`aria-disabled` + `aria-busy`, as before).
+  - **Disabled ("not yet")**: flattened into its socket, dimmed and desaturated, with a pencilled dashed line inside the face, so the state reads by shape as well as colour. Same for the global `.btn`, which gets a dashed border.
+  - **Others:** the locked slot tab is a plain, dimmer tab (dashed edge and padlock, as before). The raid-notice stripe is a red cloth ribbon. The chain gate error is a red-edged paper slip. The upgrade build bar has a lamp-shine sliding along it, and the building card and home build bars are a builder's rule (yellow tape with ink ticks).
+  - The `UI kit states (P7)` section in `/dev/gallery` shows every button variant and a tile as ready, loading and not yet ("Next state"), plus the ink dots.
+  - Sheen glints still use `skewX` (ui-revision rule 1 exempts light streaks), and so does the bandit camp's flag wave (it's art).
+- **Accessibility (SPEC §11, read through, not run):** labels, roles, the cell grid's keyboard path, 44 px targets and reduced motion held up on the editor, crew, sniff, route, replay, report, upgrades and tutorial. Two fixes:
+  - **Sniff:** Ask disables itself while it runs and stays disabled once its question is answered, which dropped keyboard focus to `<body>`. Focus now goes back to Ask if it can be pressed again, or else to the answers notebook (`focusAfterSniff`, unit tested).
+  - **Result card:** focus lands on it when the replay ends, but only the title was read. The card is now described by its story line too.
+- **Copy:** "Practice token" → "Practice grudge", and the tutorial's "banked a revenge token" → "earned a grudge to settle" (a unit test keeps "token", "money" and "coins" off the revenge slip). In `copy.ts`, "Nobody can scout you" contradicted v2's scouts, so it is now "Nobody sees your layout", and it explains that a sniff's answer is the sniffer's alone. The intro now says traps and guards, the loop's raid step says "crew + route", and the Keen nose blurb is clearer.
+- **Gates:** `pnpm check` (131 rules tests, 851 web tests), `pnpm build` and `check:bundles` pass. Playwright wasn't run in this container. Specs touched by these changes: `gallery.spec.ts` (new section and actions), `p5-sniff-revenge.spec.ts` and `onboarding.spec.ts` (sniff focus, practice slip), `m7-a11y.spec.ts` and `m7-keyboard.spec.ts` (disabled/loading looks, focus), `p6-upgrades.spec.ts` (loading state, bar), `m5-shell.spec.ts`, `m6-hud.spec.ts` and `theme.spec.ts` (screenshots of buttons, tiles and the notice), plus `p4-replay.spec.ts`, `replay.spec.ts` and `m5-raid.spec.ts` (result card).
+- Files: `apps/web/src/ui/kit/` (`button.module.css`, `tile.module.css`, `misc.module.css`, `HudButton.tsx`, `HudTile.tsx`, `index.ts`, and new `InkDots.tsx`, `gallery.tsx`, `kitStates.test.ts`), `src/dev/gallery/registry.ts`, `app/globals.css`, the `hud`, `burrow`, `upgrades`, `home` and `chain/gate` CSS modules, `UpgradesView.tsx`, `upgrades/effects.ts`, `raid/SniffPanel.tsx`, `raid/sniffCopy.ts`, `raid/sniff.test.ts`, `replay/ResultCard.tsx`, `burrow/RevengeSlip.tsx`, `tutorial/Tutorial.tsx`, `src/copy.ts`, and `docs/ui-revision.md`.
+
+### Tests
+- `pnpm --filter @squeakeasy/contracts test`: 36 passing (about 4 minutes).
+- Repo-root `pnpm check` exits 0 with both parts in the tree: 131 rules tests, 36 contract tests, 851 web tests (1 skipped: the chain integration test). New: 7 tests in `kitStates.test.ts`, 2 in `sniff.test.ts`.
+- `pnpm build` and `pnpm --filter @squeakeasy/web check:bundles` pass (first-load sizes 160.7 to 204.6 kB; nothing heavy loads eagerly).
+- Chain integration test (`CHAIN_IT=1 NEXT_PUBLIC_CHAIN_MODE=fhevm pnpm vitest run src/client/chain/FhevmGameClient.it.test.ts` in `apps/web`): passed on three fresh `deploy:local` runs, the last with the edited `deploy.ts`. `SQUEAKEASY_CONTRACT=v1 deploy:local` wrote `31337.v1.json` and plain `deploy:local` wrote `31337.json`, both with camps drawn (the local files were cleaned up afterwards).
+- **Not run:** Playwright, screenshots, anything on Sepolia. Specs these changes touch: `gallery.spec.ts` (new kit-states section), `p5-sniff-revenge.spec.ts` (Ask focus rescue), `onboarding.spec.ts` (practice slip, "grudge" line), `m7-a11y.spec.ts` and `m7-keyboard.spec.ts` (disabled and loading states, result card focus), `p6-upgrades.spec.ts` (building card, bar shine), the screenshot specs `m5-shell`, `m5-burrow`, `m6-hud`, `m6-portrait`, `theme`, the result-card specs `p4-replay`, `replay`, `m5-raid`, `m5-smoke`, `p4-raid`, and `m8-chain` (shares the sniff panel and result card).
 
 ---
 
@@ -297,7 +355,7 @@ Read the P4 code in `apps/web` against CLAUDE.md, SPEC §11 and PIVOT §2–§3.
 5. **A countered fork always opens as a hazard** of the element the lead beats, even when the piece was a guard of that element. Counters don't say which it was, so this reveals nothing extra, but the drawing may not match the real piece. Keep it, or draw a neutral piece for counters?
 6. **Design calls the pieces left open:** the green countered intel dot; keeping the crew between raids (refitted to the unlocks) instead of resetting it to plain; guard placement and size in the replay; the phone rig kit not being sticky; how tight the 32-bit register is in the rail.
 7. **Chain mode stays on contract v1 until P5.** The m8-chain e2e and the integration test still expect a plain v1 loop. The tutorial still buys the removed 'trap' upgrade, and its counter-raid takes no gold; both are left for P6.
-8. **Shared kit hatches (from before P4).** `ui/kit/button.module.css` and `tile.module.css` still draw -45° stripes on loading and disabled buttons and tiles, which reads against CLAUDE.md's "no hatch fills". P4 didn't touch the kit. Should they be replaced (for example with a paper or felt texture) before the freeze?
+8. ~~**Shared kit hatches (from before P4).** `ui/kit/button.module.css` and `tile.module.css` still draw -45° stripes on loading and disabled buttons and tiles, which reads against CLAUDE.md's "no hatch fills". P4 didn't touch the kit. Should they be replaced (for example with a paper or felt texture) before the freeze?~~ Done in P7: replaced with in-world states (see the P7 section).
 
 ---
 
@@ -466,7 +524,7 @@ Closes open question 4. `test/SqueakeasyGameV2.ts` gains a sibling block, "priva
 - **A control:** a guard on L−1 (a hit) against one on L+1 (clear) must give a different view, which proves the comparison can catch a difference.
 - **24 seeded random twins:** each keeps exactly what the walked lane meets at reached forks and redraws everything else within the 12-point budget. The rules must agree the twins look the same to alice. The contract's views must match each other and `resolveRaid`. At least 20 of the 24 twins must really differ from the original.
 - **Result:** contracts 28 passing (3 new, about 31 s together). The cost gate is unchanged: raid 39.9% HCU headroom.
-- **Note on the rule:** a guard on lane g covers g and g+1, so the two spots that cover a walked lane L are **L and L−1**, not L+1. P2 open question 4's example ("a guard on lane 1 vs lane 3 while the route walks lane 0") is really a hit against a clear fork, which *should* differ. Should PIVOT §3.2 name the two covering spots?
+- **Note on the rule:** a guard on lane g covers g and g+1, so the two spots that cover a walked lane L are **L and L−1**, not L+1. P2 open question 4's example ("a guard on lane 1 vs lane 3 while the route walks lane 0") is really a hit against a clear fork, which *should* differ. Should PIVOT §3.2 name the two covering spots? (Done in P7: PIVOT §3.2 now names them.)
 
 ### Open questions
 1. **Template fork order is public.** Auto-fill and camp layouts fix the kind per fork, so only the lanes and the vault are secret there. Shuffling the fork order under encryption would cost about 6–30 more FHE ops per layout. Worth it?

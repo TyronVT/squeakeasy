@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { CSSProperties, HTMLAttributes, MouseEvent, ReactElement, ReactNode, Ref } from 'react';
 import type { FeedbackKind } from './feedback';
 import { cx, withFx } from './pressFx';
-import { Spinner } from './Spinner';
+import { InkDots } from './InkDots';
 import styles from './tile.module.css';
 
 export type TileVariant = 'paper' | 'ink' | 'play' | 'ops';
@@ -22,7 +22,7 @@ export interface HudTileProps extends Omit<HTMLAttributes<HTMLElement>, 'childre
   onClick?: (e: MouseEvent<HTMLElement>) => void;
   /** A disabled tile renders as a disabled <button> (even with `href`). */
   disabled?: boolean;
-  /** Moving stripes + spinner + `aria-busy`; a string replaces the label while loading. Width is kept. */
+  /** Sunk face + ink wash + ink dots + `aria-busy`; a string replaces the label while loading. Width is kept. */
   loading?: boolean | string;
   /** Corner notification badge (use `<Badge>`). */
   badge?: ReactNode;
@@ -99,7 +99,7 @@ export function HudTile({
         ) : null}
         <span className={styles.spot} aria-hidden />
         <span className={styles.sheen} aria-hidden />
-        {busy ? <span className={styles.stripes} aria-hidden /> : null}
+        {busy ? <span className={styles.wash} aria-hidden /> : null}
         <span className={styles.content}>
           {count != null ? (
             <span className={styles.countBox}>
@@ -127,7 +127,7 @@ export function HudTile({
       <span className={styles.brackets} aria-hidden />
       {busy ? (
         <span className={styles.busyCap} aria-hidden>
-          <Spinner size={size === 'sm' ? 18 : 24} />
+          <InkDots size={size === 'sm' ? 18 : 24} />
           {loadingText ? <span>{loadingText}</span> : null}
         </span>
       ) : null}

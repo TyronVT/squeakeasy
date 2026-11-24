@@ -529,7 +529,7 @@ fieldset.field legend + * { clear: both; }
   max-width: min(560px, calc(100vw - 32px));
   padding: 16px 14px 12px 24px;
   /* A telegram slip pinned to the wall: paper in both themes, straight edges, a pushpin at the top,
-     a thin form frame inside and a slight tilt. The danger stripe stays: this IS bad news. */
+     a thin form frame inside and a slight tilt. A red ribbon down the left edge: this IS bad news. */
   --focus-ring: var(--ui-ink);
   --tilt: -1.4deg;
   color: var(--ui-ink);
@@ -549,7 +549,9 @@ fieldset.field legend + * { clear: both; }
   top: 0;
   bottom: 0;
   width: 8px;
-  background: var(--tex-hazard), var(--danger);
+  /* A red cloth ribbon (no hatch): flat danger with a stitched seam and a darker fold. */
+  background: var(--tex-grain), var(--danger);
+  box-shadow: inset -2px 0 0 rgba(0, 0, 0, 0.28), inset 3px 0 0 rgba(255, 255, 255, 0.18);
 }
 /* The pushpin: drops onto the slip a beat after it lands. */
 .notice::before {

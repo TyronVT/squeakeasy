@@ -13,6 +13,7 @@ export { MenuSheet, type MenuSheetProps } from './MenuSheet';
 export { HudTabs, tabPanelProps, type HudTab, type HudTabsProps } from './HudTabs';
 export { LoadingMice, type LoadingMiceProps } from './LoadingMice';
 export { Spinner } from './Spinner';
+export { InkDots } from './InkDots';
 export { ClickBurst } from './ClickBurst';
 export { RouteVeil, navigate, goBack, routeName } from './RouteVeil';
 export { useFeedback, shake, motionReduced, lowPower, type FeedbackKind } from './feedback';

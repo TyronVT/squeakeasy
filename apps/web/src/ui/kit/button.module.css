@@ -163,19 +163,22 @@
   0% { transform: translateX(-200%) skewX(-20deg); }
   30%, 100% { transform: translateX(380%) skewX(-20deg); }
 }
-.stripes {
+/* Loading: the keycap sits down in its socket under a soft ink wash that breathes (opacity only),
+   with ink dots in the middle. No stripes (CLAUDE.md: no hatch fills). Reduced motion: the global
+   rule stops the breathing and the dots, and the wash and dots stay as a still "working" mark. */
+.wash {
   position: absolute;
-  inset: 0 -30px;
+  inset: 0;
   z-index: 1;
-  background: repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.2) 0 8px, transparent 8px 16px);
-  animation: stripes 0.5s linear infinite;
+  background: radial-gradient(120% 90% at 50% 50%, rgba(43, 26, 20, 0.08), rgba(43, 26, 20, 0.22));
+  animation: wash 1.6s ease-in-out infinite;
   pointer-events: none;
 }
-.btn[data-variant='ops'] .stripes,
-.btn[data-variant='danger'] .stripes { background: repeating-linear-gradient(-45deg, rgba(255, 236, 190, 0.18) 0 8px, transparent 8px 16px); }
-.btn[data-variant='ink'] .stripes,
-.btn[data-variant='ghost'] .stripes { background: repeating-linear-gradient(-45deg, var(--surface-stripes) 0 8px, transparent 8px 16px); }
-@keyframes stripes { to { transform: translateX(22.63px); } }
+.btn[data-variant='ops'] .wash,
+.btn[data-variant='danger'] .wash { background: radial-gradient(120% 90% at 50% 50%, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.28)); }
+.btn[data-variant='ink'] .wash,
+.btn[data-variant='ghost'] .wash { background: radial-gradient(120% 90% at 50% 50%, transparent, var(--surface-shade)); }
+@keyframes wash { 50% { opacity: 0.55; } }
 .busyCap {
   position: absolute;
   inset: 0;
@@ -202,16 +205,23 @@
 .btn:not(:disabled):not([aria-disabled='true']):active .glow { opacity: 1; }
 .btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 5px; }
 .btn:focus-visible .glow { opacity: 1; }
-.btn:disabled { cursor: not-allowed; filter: grayscale(0.9) brightness(0.88); opacity: 0.72; }
+/* Disabled: "not yet". The keycap is flattened into its socket (no lift, almost no lip), dimmed and
+   desaturated, with a pencilled dashed line inside the face, so the state reads by shape too, not
+   only by colour. No hatch fills (CLAUDE.md). */
+.btn:disabled { cursor: not-allowed; --lift: 2px; --sh: 1px; filter: grayscale(0.9) brightness(0.9); opacity: 0.72; }
+.btn:disabled .fill { box-shadow: none; }
+.btn:disabled .fill::before { opacity: 0.35; }
 .btn:disabled .fill::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 4px;
   z-index: 1;
-  background: repeating-linear-gradient(-45deg, rgba(43, 26, 20, 0.18) 0 6px, transparent 6px 12px);
+  border: 2px dashed color-mix(in srgb, currentColor 42%, transparent);
+  border-radius: max(2px, calc(var(--r) - 6px));
+  pointer-events: none;
 }
 .btn:disabled .sheen { animation: none; }
-.btn[data-loading] { cursor: progress; }
+.btn[data-loading] { cursor: progress; --lift: 1px; --sh: 2px; }
 .btn[data-loading] .content { opacity: 0; }
 .btn[data-loading] .glow { opacity: 0.6; animation: breathe 1.1s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: 0.15; } }

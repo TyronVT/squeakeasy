@@ -77,7 +77,7 @@ export function RevengeSlip({ entry, disabled, practice = false }: RevengeSlipPr
         ) : null}
         {practice && entry.status === 'ready' ? (
           <p className={styles.revengeLine} data-testid="revenge-practice">
-            Practice token: the real ones live on your raid reports.
+            Practice grudge: the real ones come pinned to your raid reports.
           </p>
         ) : null}
       </div>

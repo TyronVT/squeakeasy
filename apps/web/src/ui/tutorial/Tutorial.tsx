@@ -938,7 +938,7 @@ export function Tutorial(): ReactElement {
                 <PadlockIcon size={18} /> Sealed a burrow nobody can see into
               </li>
               <li>
-                <ShuttersIcon size={18} /> Fought off {RIVAL.name} in your sleep, and banked a revenge token
+                <ShuttersIcon size={18} /> Fought off {RIVAL.name} in your sleep, and earned a grudge to settle
               </li>
               <li data-testid="tut-recap-upgrade">
                 <TrapIcon size={18} /> {TUTORIAL_UPGRADE.name} Lv {kindsLevel + 1}: the {NEW_PIECE} is yours

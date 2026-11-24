@@ -109,79 +109,109 @@
 
 ## 4. Game rules (`packages/rules`)
 
-Port the rules from `docs/prototype.html`. These numbers are **placeholders for balancing**; keep them in one `constants.ts`.
+> **Amended after the P1 gate (PIVOT §3.3)** for rules v2 ("Crews & Kinds") as shipped in P1–P6. The game runs on `@squeakeasy/rules/v2` (`packages/rules/src/v2/`). The package root `@squeakeasy/rules` keeps v1 (trap and squad-HP levels, `Layout = Lane[]`, half the vault) for the `v0-baseline` contract, and the economy, stars and trophy tables both versions share. The original v1 text of this section is in git history.
 
+**Constants** (`src/v2/constants.ts`; values from the final balance round, `docs/balance/report.md` round 5):
 ```ts
-export const FORKS = 6;            // forks F1..F6, then the Gate (index 6)
-export const LANES = 4;            // lanes 0..3
-export const TRAP_DMG  = [40, 50, 60, 70, 80];        // by defender trap level
-export const SQUAD_HP  = [100, 120, 140, 160, 180];   // by raider squad level
-export const STORE_CAP = [2000, 3000, 4500, 6500, 9000];
-export const PRODUCTION_PER_HOUR = [120, 160, 210, 270, 340];
-export const ENERGY_MAX = 5, ENERGY_REGEN_MIN = 120;
-export const SHIELD_MIN = 240, RERIG_FEE = 50, BASE_DECK = 3; // +1 slot via upgrade
+// Shared with v1 (src/constants.ts): FORKS = 6, GATE = 6, COLUMNS = 7, LANES = 4, STORE_SLICE_DIV = 8, TROPHY,
+// STORE_CAP, PRODUCTION_PER_HOUR, ENERGY_MAX = 5, ENERGY_REGEN_MIN = 120, SHIELD_MIN = 240, RERIG_FEE = 50, BASE_DECK = 3.
+export const CREW_HP = 100;                     // a constant: no upgrade raises HP or damage
+export const PIECE_DAMAGE = 50, GUARD_DAMAGE = 35, WEAK_MULTIPLIER = 2;
+export const RIG_BUDGET = 12, BUDGET_PER_LEVEL = 1;
+export const PIECE_COST = { spike: 1, grate: 2, axe: 2, vent: 2, guardEmber: 3, guardIron: 3, guardFrost: 3 };
+export const VAULT_LOOT_DIV = 4;                // a vaulted raid takes a quarter of the vault (v1: half)
+export const BEATS = { frost: 'iron', ember: 'frost', iron: 'ember' };
+export const DEFAULT_RULES: RulesConfig = {
+  crewHp: 100, pieceDamage: 50, guardDamage: 35, weakMultiplier: 2,
+  cost: PIECE_COST, baseBudget: 12, hitDropsSlice: true, vaultLootDiv: 4,
+};
+export const WHISKERS_MAX = 3, WHISKERS_PER_NOSE = 1, WHISKER_REGEN_MIN = 240;
+export const WHISKERS_PER_SNIFF = 1, WHISKERS_PER_VAULT_SNIFF = 2, SNIFFS_PER_SEAL = 2;
+export const REVENGE_TTL_MIN = 1440, RAID_ENERGY_COST = 1, REVENGE_ENERGY_COST = 0;
 ```
+`UPGRADES` has the keys `cap`, `prod`, `slot`, `kinds`, `crew`, `budget`, `nose` (`trap` and `hp` are gone). `KIND_UNLOCKS`: spike + ember grate, then axe, frost vent, the three guards. `CREW_UNLOCKS`: plain + ember, then iron, frost.
 
 **Types**
 ```ts
-export type Lane = 0 | 1 | 2 | 3;
-export type Layout = Lane[];   // length 7: trap lane per fork [0..5], vault lane at gate [6]
-export type Route  = Lane[];   // length 7: raider's lane per column
-
-/** What the chain lets the raider and defender decrypt after a raid. */
+export type Element = 'plain' | 'ember' | 'iron' | 'frost';
+export type PieceKind = 'empty' | 'spike' | 'grate' | 'axe' | 'vent' | 'guardEmber' | 'guardIron' | 'guardFrost';
+export interface ForkPiece { kind: PieceKind; lane: Lane }
+export interface Layout { forks: ForkPiece[] /* length 6 */; vault: Lane }
+export type Route = Lane[];                          // length 7, as in v1
+export type Crew = readonly [Element, Element, Element]; // mouse i leads forks i and i + 3
+export type Manifest = Record<PlacedKind, number>;   // public piece counts
+export type ForkEvent = 'clear' | 'hit' | 'weak' | 'countered';
 export interface RaidOutcome {
   hpStart: number;
-  hpAfter: number[];      // length 6, saturating (never below 0)
-  trapDamage: number;
-  storeSlice: number;     // floor(defenderStore / 8) at raid time
+  hpAfter: number[];       // length 6, saturating (never below 0)
+  forkEvents: ForkEvent[]; // length 6, 'clear' for every fork after the crew fell
+  storeSlice: number;      // floor(defenderStore / 8) at raid time
   storeLoot: number;
   vaulted: boolean;
   vaultLoot: number;
-  stars: 0 | 1 | 2 | 3;   // public
-  trophyDelta: number;    // from the raider's perspective
+  stars: 0 | 1 | 2 | 3;    // public
+  trophyDelta: number;     // from the raider's perspective
 }
+export type SniffQuestion = { family: 'scout'; lane: Lane; from: 0 | 3 } | { family: 'vaultUpper' };
 ```
 
-**`resolveRaid(route, layout, hpStart, trapDamage, store, vault): RaidOutcome`** — identical semantics to the prototype:
-- per fork `j`: `trapped = route[j] === layout[j]`; if trapped, `hp = max(0, hp - dmg)`; if `hp > 0` after the fork, add `storeSlice`.
-- `vaulted = hp > 0 && route[6] === layout[6]`; `vaultLoot = vaulted ? floor(vault / 2) : 0`.
-- `forksSurvived = count(hpAfter > 0)`; `stars = vaulted ? 3 : forksSurvived === 6 ? 2 : forksSurvived >= 3 ? 1 : 0`.
-- trophies: vs rival `stars ? 10 * stars : -5`; vs camp `2 * stars`; defender gets the negation (`stars ? -8*stars : +6` when defending in the prototype — keep the prototype values).
+**`resolveRaid(route, crew, layout, store, vault, kind = 'rival', cfg = DEFAULT_RULES): RaidOutcome`**:
+- `layout` is the effective layout, `effectiveLayout(layout, manifest)`: a layout that does not match its manifest defends as six empty forks, vault lane kept.
+- Per fork `j`, the lead is `crew[j % 3]`. A piece covers its own lane; a guard also covers the next one (3 wraps to 0). Not covered: `clear`, no damage. Covered: base damage 35 for a guard, else 50. Lead against the piece's element: the lead beats it → `countered`, no damage; it beats the lead → `weak`, damage × 2; otherwise `hit`. Plain never counters and is never weak.
+- HP saturates at 0. After the crew falls, events read `clear` and HP stays 0.
+- A fork pays `storeSlice` when the crew still stands after it and, with `hitDropsSlice`, it did no damage (a hit costs that fork's slice even if the crew survives).
+- `vaulted = hpAfter[5] > 0 && route[6] === layout.vault`; `vaultLoot = vaulted ? floor(vault / 4) : 0`.
+- Stars and trophies are unchanged from v1: `stars = vaulted ? 3 : forksSurvived === 6 ? 2 : forksSurvived >= 3 ? 1 : 0`; vs a rival `stars ? 10 * stars : -5`, vs a camp `2 * stars`; the defender of a rival raid `stars ? -8 * stars : +6`.
 
-**Derivation helpers (the privacy rule).** The client only ever knows `hpAfter`, not the layout. All reveal logic derives from it:
-```ts
-reached(o, j)   = j === 0 || o.hpAfter[j - 1] > 0          // j in 0..6 (6 = gate)
-trapped(o, j)   = j < 6 && reached(o, j) && o.hpAfter[j] < (j === 0 ? o.hpStart : o.hpAfter[j - 1])
-gateReached(o)  = o.hpAfter[5] > 0
-```
-Because HP saturates at 0, forks after the squad falls reveal nothing. This is the intended contract behaviour too (see §12): the raider decrypts the HP trajectory, never per-fork trap booleans.
+**Manifests, sniffs, whiskers, revenge:**
+- `manifestOf`, `budgetOf`, `budgetFor` (12 + 1 per `budget` level), `manifestProblem` (the plaintext seal checks, in the contract's order: whole counts, at most 6 pieces, unlocked kinds, budget), `effectiveLayout`, `unlockedKinds`, `unlockedElements`, `crewAllowed`.
+- `answerSniff`: a scout returns a 3-bit mask, bit `i` set when fork `from + i` covers `lane` (any piece; a guard on either of its lanes); `vaultUpper` returns 1 when the vault is in lane 0 or 1. `sniffCost` (scout 1 whisker, vault 2), `sniffProblem`, `packSniff` (one byte), `describeSniff`, `describeSniffAnswer`.
+- Whiskers (`whiskerCap` = 3 + `nose` level, `whiskersAt`, `settleWhiskers`, `spendWhiskers`) regrow one per 240 game minutes, settled lazily like energy.
+- Revenge (`issueRevenge`, `revengeStatus`, `revengeProblem`, `useRevenge`): a rival raid gives its defender one token against that raider, valid 1,440 game minutes, single use. Camps and revenge raids earn none. `raidEnergyCost(true)` is 0 and `shuttersBlock(…, true)` is false.
 
-**Tests (Vitest):** every branch of `resolveRaid`; `trapped()` never true for unreached forks; stars table; a property test over random routes/layouts that `derive` + `route` never reveals a lane the route didn't walk.
+**Packing (PIVOT §3.1):** `packLayout` → `euint32` (fork `j` at bits `5j..5j+4`, lane in the low 2 bits and a 3-bit kind code above it: element in the low two, guard in the high bit, guard + plain = empty; vault lane at bits 30–31). `packRoute(route, crew)` → 20 bits (column `j` at bits `2j..2j+1`, mouse `i`'s element at bits `14+2i..15+2i`). `packForkEvents` (2 bits per fork: 0 clear, 1 hit, 2 weak, 3 countered). `packManifest` (3 bits per placed kind, 21 bits of plaintext calldata).
+
+**Derivation helpers (the privacy rule).** The client only ever knows `hpAfter` and `forkEvents`, not the layout. `reached(o, j)`, `gateReached(o)`, `eventAt(o, j)` (null for the gate and unreached forks), `damageAt`, `lootAt` (sums to `storeLoot`), `hitSource` (guard vs piece, told apart by damage) and `revealedCells(o, route)` (walked cells of reached columns only). The rule (PIVOT §2.9, §3.2): **nothing the raider can decrypt reveals a lane the route did not walk, or any fork after the crew fell, except what the raider's own sniff answers say.** A guard hit says a guard covers the walked lane, not which of its two spots (that lane or the one before it) it stands on.
+
+**Tests (Vitest):** every branch of `resolveRaid`; pack round-trips; the stars table; the privacy property test (twin layouts that differ only on unwalked lanes, after the fall, or in which covering spot a guard stands give identical outcomes); the sniff property test (an answer depends only on what it asks about); the upgrade tables pinned to PIVOT §2.7. The balance simulation lives in `packages/rules/sim` (PIVOT §5) and writes `docs/balance/`.
 
 ---
 
 ## 5. GameClient
 
+> **Amended after the P1 gate (PIVOT §3.3)** for the v2 client as shipped in P4–P6 (`apps/web/src/client/GameClient.ts`; types from `@squeakeasy/rules/v2`).
+
 ```ts
 export interface GameClient {
-  getState(): Promise<PlayerState>;               // balances shown decrypted for the owner
-  sealLayout(slot: number, layout: Layout): Promise<TxReceipt>;
+  getState(): Promise<PlayerState>;               // balances decrypted for the owner; whiskers, revenge tokens,
+                                                  // rigBudget, unlockedKinds, crewElements, deck of {layout, manifest, saved}
+  sealLayout(slot: number, layout: Layout, manifest: Manifest): Promise<TxReceipt>;
   bank(dir: 'toVault' | 'toStore', amount: number): Promise<TxReceipt>;
-  listTargets(): Promise<TargetSummary[]>;         // name, kind, trophies, trapLevel, deckSize, shieldUntil, cleared, sealedHandle
-  raid(targetId: string, route: Route, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
+  listTargets(): Promise<TargetSummary[]>;         // name, kind, trophies, manifest (of the slot that defends next),
+                                                  // deckSize, shieldUntil, cleared, sniffsLeft, sniffable?, sealedHandle
+  raid(targetId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
+  sniff(targetId: string, question: SniffQuestion): Promise<SniffReceipt>;   // answer for the asker only
+  revenge(raidId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
   startUpgrade(key: UpgradeKey): Promise<TxReceipt>;
-  advanceTime?(minutes: number): Promise<void>;    // mock only: +1h, Sleep 8h
-  simulateIncomingRaid?(): Promise<DefenseReport | null>; // mock only
   getLog(): Promise<ChainLogEntry[]>;
+  getIntel(targetId: string): Promise<IntelDot[]>;       // own walked cells only (rules v2 revealedCells)
+  getSniffs(targetId: string): Promise<SniffRecord[]>;   // own answers on the seal that defends next
+  markReportSeen(): Promise<void>;
+  setPhase(phase: LoopPhase): Promise<void>;
+  // mock only: advanceTime?, simulateIncomingRaid?, sleep?, reset?
+  // chain only: session?, connect?, registerPlayer?, disconnect?, onSessionChange?
 }
 export type RaidStage = 'encrypting' | 'submitted' | 'computing' | 'decrypting' | 'done';
-export interface RaidResult { route: Route; outcome: RaidOutcome; handles: Record<string, string> }
-export interface DefenseReport { attacker: string; route: Route; layout: Layout; slot: number; autoFilled: boolean; outcome: RaidOutcome; at: number }
+export interface RaidResult { route: Route; crew: Crew; outcome: RaidOutcome; handles: Record<string, string>; toStore: number; toVault: number; revenge?: boolean }
+export interface DefenseReport { attacker: string; route: Route; crew: Crew; layout: Layout; manifest: Manifest; slot: number; autoFilled: boolean; outcome: RaidOutcome; at: number; trophyDelta: number; revenge?: RevengeEntry | null }
+export interface SniffRecord { question: SniffQuestion; answer: SniffAnswer; at: number }  // SniffReceipt adds whiskers, sniffsLeft, handle, tx
 ```
 
-**MockGameClient** ports the prototype's simulation (time model, lazy production, energy, shields, rotating decks, camps refreshed daily, rival re-rigs, chain log with fake handles). It emits `RaidStage` progress with delays of **600 ms** each (setting `mockLatency: 'fast' | 'sepolia'`; `sepolia` uses ~12 s per stage for demo realism). Persist mock state to `localStorage` behind try/catch with a "Reset" in settings.
+`sealLayout` fails (`ok: false`) on a locked piece or an over-budget manifest; a layout that does not match its manifest is accepted but defends nothing. `raid` and `revenge` throw with a player-facing message (energy, shutters, a locked crew element, a used or expired token, a revert). A revenge raid costs no energy and ignores the rival's shutters. `sniff` spends whiskers (scout 1, vault 2) within `SNIFFS_PER_SEAL` per seal.
 
-`getClient()` returns the mock or the FHEVM client based on `NEXT_PUBLIC_CHAIN_MODE`.
+**MockGameClient** runs rules v2 with `DEFAULT_RULES` and keeps the prototype's simulation (time model, lazy production, energy, shutters, rotating decks, camps refreshed daily, rival re-rigs, chain log with fake handles). Every layout carries a manifest valid for its owner; three mock rivals (stacker, random, guards styles) raid you while you sleep and each raid earns a revenge token; camps get 6, 8 and 10 rig points. Whiskers regrow in game time and sniffs are counted per target per seal. It emits `RaidStage` progress with delays of **600 ms** each (`mockLatency: 'fast' | 'sepolia'`; `sepolia` uses ~12 s per stage). State persists to `localStorage` (`squeakeasy.mock.v2`) behind try/catch, with a "Reset" in settings.
+
+`getClient()` returns the mock or the FHEVM client based on `NEXT_PUBLIC_CHAIN_MODE` (§12).
 
 ---
 
@@ -348,7 +378,7 @@ Builds one master `gsap.timeline({ paused: true })` with **labels** `col0..col5`
 | Beat | Duration | What happens |
 |---|---|---|
 | `enter` | 1.2 s | squad hops to the column entrance |
-| `forkPause` | 0.8 s (+0.4 s if `hp ≤ trapDamage`) | leader `lookAround`, `?` bubble; if low HP, leader sweats (drip particle) |
+| `forkPause` | 0.8 s (+0.3 s¹ if the next hit could finish the crew: v2 `hp ≤ pieceDamage`, 50) | leader `lookAround`, `?` bubble; if low HP, leader sweats (drip particle) |
 | `commit` | 0.5 s | fog on the **chosen** cell thins to 50%, padlock wobbles; squad `anticipate()` |
 | `step` | 0.6 s | squad hops into the cell; reveal (§9.3) on landing |
 | `resolve` | 0.6 s safe / 0.9 s hit | safe: coin sparkles + `+N` pop + hauler sack grows. Hit: trap triggers, hit-stop, shake, `hurt()` on the front mouse, heart drops from HUD. If `hpAfter[j] === 0`: `dizzy()` then all `fallInPit()` and jump to `outro`. |
@@ -358,6 +388,8 @@ Builds one master `gsap.timeline({ paused: true })` with **labels** `col0..col5`
 **Outro**, 1.5 s: camera returns to fit; footprints and scorch decals remain; `onComplete` → show `ResultCard`.
 
 Total at 1x for a full run ≈ 28 s; shorter if the squad falls.
+
+¹ Low-HP pause: originally +0.4 s. **Amended in P4, pending owner confirmation:** +0.3 s (`BEAT.lowHpPause` in `replay/plan.ts`), because v2's 50-damage hits put up to five forks in low-HP range and +0.4 s could push a full run to 31.3 s, past the 25–31 s target.
 
 **ReplayController API:** `play()`, `pause()`, `setSpeed(1 | 2)` (via `timeScale`), `skip()` (seek to `gate` if reached else `outro`, keep the final beat audible), `restart()`, `progress`, events `beat`, `complete`. Controls are DOM (`ReplayControls`): Pause/Play, 1x/2x, Skip, all keyboard-accessible.
 
@@ -421,19 +453,26 @@ When `prefers-reduced-motion: reduce` or the in-app toggle is on: no shake, no z
 
 ## 12. Chain integration (milestone 8 only)
 
-Contracts are a separate workstream (Hardhat FHEVM template). The frontend needs this surface; confirm exact names with the contract dev and the FHEVM docs before coding:
+> **Amended after the P1 gate (PIVOT §3.3)** for the V2 contract as shipped in P2, P5 and P6. Setup, deploys and measured costs are in `docs/CHAIN.md`.
+
+Contracts live in `packages/contracts` (Hardhat FHEVM template). The web app's chain client talks to **`SqueakeasyGameV2`**, which links the library **`SqueakeasyV2Logic`**: the ciphertext work runs there by DELEGATECALL to keep the game under EIP-170's 24,576 bytes, and only the game contract grants ACL entries. The v1 `SqueakeasyGame` stays in the repo, unchanged and deployable, for `v0-baseline` (PIVOT §7.8). The frontend uses this surface:
 
 | Call | Inputs | Frontend gets |
 |---|---|---|
-| `rig(slot, encLayout, proof)` | layout packed as `euint16` (7 × 2 bits, fork `j` at bits `2j..2j+1`, gate at bits 12–13) | receipt |
-| `bank(toVault, encAmount, proof)` | encrypted amount | receipt |
-| `raid(target, encRoute, proof)` | route packed like the layout | event `Raided(raider, defender, raidId)`; handles for `hpAfter[0..5]` (`euint8`), `storeLoot`, `vaultLoot` (`euint32`), `vaulted` (`ebool`) ACL-allowed to raider and defender; `stars` publicly decryptable |
-| `startUpgrade(key)` | — | public "paid" bit after public decryption |
-| views | — | trophies, energy, shield, deck rotation index, targets in band |
+| `register(name)` | plaintext name | every slot starts with an auto-fill layout (2 spikes + 3 ember grates, random lanes and vault) the owner can read |
+| `rig(slot, encLayout, proof, manifest)` | layout as `euint32` (rules v2 `packLayout`), manifest as plaintext `uint32` (`packManifest`) | receipt; `Rigged(player, slot, feeCharged, manifest)`. The manifest is checked in plaintext (reverts `BadManifest`, `TooManyPieces`, `KindLocked`, `OverBudget`, in `manifestProblem`'s order); the layout is checked against it under encryption, and a mismatch defends as empty forks (`effectiveLayout`). |
+| `bank(toVault, encAmount, proof)` | encrypted amount (clamped with `FHE.min`, never reverts on a secret) | receipt |
+| `raid(target, encRouteCrew, proof)`, `raidCamp(campIndex, encRouteCrew, proof)` | route + crew as one `euint32` (`packRoute`) | `Raided(raidId, …)`; handles for `hpAfter[0..5]` (`euint16`), `forkEvent` (`euint16`, `packForkEvents`), `storeSlice`, `storeLoot`, `vaultLoot` (`euint32`), `vaulted` (`ebool`) and the route + crew, ACL-allowed to raider and defender; the defending layout to the defender only; `stars` publicly decryptable only, applied to trophies by `settle(raidId, stars, proof)` |
+| `revenge(tokenRaidId, encRouteCrew, proof)` | as `raid` | as `raid`, plus `RevengeTaken(tokenRaidId, raidId)`. No energy, ignores shutters; reverts `NoRevenge`, `RevengeUsed`, `RevengeExpired` (1,440 game minutes). A revenge raid earns no token back. |
+| `sniff(target, question)` | one plaintext byte (`packSniff`); spends whiskers (scout 1, vault 2) | `Sniffed(sniffId, asker, target, slot, question, answer)`: the defender sees who asked what; the `euint8` answer is ACL-allowed to the contract and the asker only. Reverts `BadSniff`, `SelfSniff`, `NotRegistered`, `SniffLimit`, `OutOfWhiskers`. Player burrows only (camps cannot be sniffed). |
+| `startUpgrade(key)`, then `confirmUpgrade(paid, proof)` | key = index in rules v2 `UPGRADE_KEYS` (cap, prod, slot, kinds, crew, budget, nose) | public "paid" bit after public decryption |
+| views | — | `getPlayer` (deck handles, manifests, levels, energy, whiskers, trophies, shutters, next slot), `nextManifest`, `sniffRoom`, `sniffAnswer`, `getCamps`, `getRaid`, `playersPage`, `checkManifest` (pre-check a rig with `eth_call`), `forkTable`, `energyOf`, `whiskersOf` |
 
-**Privacy requirement for the contract:** expose the **HP trajectory** (`hpAfter[]`) and loot to the raider, not per-fork trap booleans. With saturating subtraction, unreached forks stay at 0 and leak nothing. Flag this to the contract dev if their sketch allows per-fork `ebool` outcomes.
+**Contract rules.** Resolution mirrors rules v2 `resolveRaid` (the contract suite checks 200 random raids against it, plus camps). Damage, HP and the quarter vault share (`shr 2`) are constants in the library. A crew element the raider has not unlocked fights as plain instead of reverting, because the crew is secret; the client refuses it before sending. Whiskers are a public counter with lazy regen, like energy. `SNIFFS_PER_SEAL` whiskers' worth per asker per seal; every rig of a slot starts a new seal.
 
-`FhevmGameClient` implements `GameClient`: encrypts inputs with the Zama SDK, sends txs via wagmi/viem, maps `RaidStage` to real phases (encrypting → submitted → computing (wait for receipt) → decrypting (user-decrypt batch) → done), and fills `handles` for the chain log. Replay always starts from a fully decrypted `RaidOutcome`; never animate partial data.
+**Privacy requirement for the contract:** expose the **HP trajectory** (`hpAfter[]`) and `forkEvent` to raider and defender, never per-fork trap booleans or any per-fork intermediate. With saturating HP and events zeroed after the fall, unreached forks leak nothing, and nothing the raider can decrypt depends on an unwalked lane (contract property tests). A sniff answer is the one deliberate exception (PIVOT §2.9), readable by the asker alone. Each raid is one constant-cost transaction.
+
+`FhevmGameClient` (`apps/web/src/client/chain/`, loaded lazily so mock mode never ships it) implements `GameClient`: it encrypts inputs and user-decrypts results with `@zama-fhe/sdk` through the app's relayer proxy (`/api/relayer/[chainId]`, which adds `ZAMA_RELAYER_API_KEY` server-side), sends transactions with viem, maps `RaidStage` to real phases (encrypting → submitted → computing (wait for receipt) → decrypting (user-decrypt batch, then `settle` the public stars) → done), and fills `handles` for the chain log. Revenge tokens and the log are rebuilt from events. Replay always starts from a fully decrypted `RaidOutcome`; never animate partial data.
 
 ---
 

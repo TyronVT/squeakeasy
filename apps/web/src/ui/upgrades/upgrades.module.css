@@ -182,7 +182,7 @@
 .timer b { display: block; font: 400 2rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; color: var(--text); letter-spacing: 0.02em; }
 .timer small { color: var(--text-soft); font-size: 0.74rem; }
 
-/* Progress bar: dark socket, green fill with marching hazard stripes and a lantern head. */
+/* Progress bar: dark socket, green fill with a soft lamp-shine sliding along it and a lantern head. */
 .bar {
   position: relative;
   height: 26px;
@@ -211,16 +211,17 @@
   animation: head 0.9s ease-in-out infinite alternate;
 }
 @keyframes head { from { opacity: 0.5; transform: scaleY(0.7); } to { opacity: 1; transform: scaleY(1.1); } }
-.barStripes {
+.barShine {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -40px;
-  right: 0;
-  background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.28) 0 8px, transparent 8px 16px);
-  animation: march 0.8s linear infinite;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34) 50%, transparent);
+  transform: translateX(-100%);
+  animation: shine 1.8s ease-in-out infinite;
 }
-@keyframes march { to { transform: translateX(22.6px); } }
+@keyframes shine { to { transform: translateX(240%); } }
 .barTicks {
   position: absolute;
   inset: 0;
@@ -409,16 +410,21 @@
 /* States */
 .card[data-state='building'] { box-shadow: 0 6px 0 var(--outline), 0 0 0 4px var(--glow); animation: card-in var(--dur-4) var(--ease-spring) backwards, build-glow 1.4s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * 70ms + 260ms), 0s; }
 @keyframes build-glow { to { box-shadow: 0 6px 0 var(--outline), 0 0 0 4px var(--glow), 0 0 28px rgba(255, 210, 122, 0.75); } }
+/* Building: a builder's rule (lantern-yellow tape with ink ticks) creeps along the bottom edge. */
 .card[data-state='building'] .stage::after {
   content: '';
   position: absolute;
-  left: -30px;
+  left: -24px;
   right: 0;
   bottom: 0;
   height: 8px;
-  background: repeating-linear-gradient(-45deg, var(--glow) 0 8px, var(--shadow-ink) 8px 16px);
-  animation: march 0.8s linear infinite;
+  background:
+    repeating-linear-gradient(90deg, var(--shadow-ink) 0 2px, transparent 2px 12px) 0 0 / 100% 4px no-repeat,
+    linear-gradient(180deg, #ffe3a6, var(--glow));
+  border-top: 1.5px solid var(--shadow-ink);
+  animation: rule-creep 0.9s linear infinite;
 }
+@keyframes rule-creep { to { transform: translateX(12px); } }
 .card[data-state='maxed'] .stage {
   background:
     var(--header-dots),

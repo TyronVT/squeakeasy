@@ -139,8 +139,9 @@
   font-size: 0.92rem;
   line-height: 1.35;
   color: #7a1a12;
-  background: repeating-linear-gradient(-45deg, rgba(196, 53, 43, 0.1) 0 6px, transparent 6px 12px), #fde3dc;
+  background: var(--tex-grain), #fde3dc;
   border: 2px solid var(--danger);
+  border-left-width: 6px;
   border-radius: 4px;
   overflow-wrap: anywhere;
 }

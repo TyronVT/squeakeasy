@@ -1,6 +1,6 @@
 # Squeakeasy — Pivot plan: "Crews & Kinds"
 
-> Written 2026-11-23. Status: **go, decided 2026-11-23 on the P1 simulation's round-4 rules** (`docs/balance/report.md`; changes in §2.9). Extends `SPEC.md`; where the two disagree, this file wins.
+> Written 2026-11-23. Status: **go, decided 2026-11-23 on the P1 simulation's round-4 rules**, plus the quarter vault share from P6's round 5 (`docs/balance/report.md`; changes in §2.9). Extends `SPEC.md`; where the two disagree, this file wins.
 >
 > Submission Dec 14 (AoE). Feature freeze stays Dec 10. That leaves 17 days.
 
@@ -85,12 +85,13 @@ Per-fork orders: Sneak / Charge (double loot or double damage) / Guard (half dam
 ### 2.9 Changes decided at the P1 gate (round 4) and the P6 balance re-run (round 5)
 These override §2.1–2.7 where they differ. Values are in `packages/rules/src/v2/constants.ts`.
 
-- **Numbers:** hazard damage 50, guard damage 35, rig budget 12 (HP 100, weak ×2, costs 1/2/3 unchanged).
+- **Numbers:** hazard damage 50, guard damage 35, rig budget 12, so 12 → 15 with the `budget` upgrade (HP 100, weak ×2, costs 1/2/3 unchanged).
 - **A hit costs gold:** a fork pays its pantry slice only if the crew passes it clean or counters it (`hitDropsSlice`). A hit costs that fork's slice even if the crew survives.
 - **Sniff families:** the element question (family A) is dropped; it was worth about 1%. It is replaced by the **scout**: "send a scout down lane *L* through F1–F3 (or F4–F6): which forks block it?" The answer is a 3-bit mask; any piece blocks, guards on either of their lanes. The vault question (family B) stays.
 - **Whiskers:** a scout costs 1, the vault question costs **2**. With 2 sniffs' worth per seal, a raider asks the vault question or two scouts.
 - **Privacy rule (§3.2):** a sniff answer is a deliberate, paid reveal to the asker only. The rule becomes: nothing decryptable by the raider reveals a lane the route did not walk, or any fork after the crew fell, **except what the raider's own sniff answers say**.
 - **Vault share (P6 balance re-run, round 5):** a vaulted raid takes **a quarter** of the vault (`VAULT_LOOT_DIV` 4), not half (SPEC §4's `floor(vault / 2)`, which still holds for rules v1). The contract keeps a shift (`shr 2`).
+- **Shipped details (P5–P6):** whiskers regrow one per 240 game minutes (`WHISKER_REGEN_MIN`). A revenge token lasts 1,440 game minutes (24 h at the default clock) and is single use, and a revenge raid earns no token back. On chain, camps cannot be sniffed (the contract sniffs player burrows only; the mock still allows it), and a crew element the raider has not unlocked fights as plain instead of reverting, since the crew is secret.
 - **Settled in P6:** G5 (repeat-raid snowball) and G6 (vault rate after sniffing) failed narrowly on round 4 (+28.7%, 36.1%). Budget, piece costs, damage, guard damage and the weak multiplier moved them by a point or two at most, while the vault's weight moved both. Round 5 (round 4 plus the quarter vault share) passes G1–G6 at 20,000 raids per pair: G5 +21.8%, G6 sniff2 vault rate 28.8% (blind 1.72 stars). G1's second whisker drops from +10.9% to +6.6% (gate ≥ 5%). With the deck rotating, a second raid meets the next slot, and the repeat gain is about 0% if the raider raids it fresh (reported beside G5 as `repeat-deck`; `docs/balance/report.md`).
 
 ## 3. What changes
@@ -106,14 +107,14 @@ Kind bits: low two = element (0 plain, 1 ember, 2 iron, 3 frost), high bit = gua
 ### 3.2 Outcome and the privacy rule
 `hpAfter[]` alone cannot tell a countered hazard from a clean lane, and the replay needs to show the freeze. Add `forkEvent` (packed, 2 bits per fork: 0 clear, 1 hit, 2 weak hit, 3 countered), zeroed for every fork after the crew falls, readable by raider and defender.
 
-The rule from SPEC §4 still holds and gets a property test: **nothing decryptable by the raider reveals a lane the route did not walk, or any fork after the crew fell** (except the raider's own sniff answers, §2.9). A guard hit reveals only that a guard covers the walked lane, not which of its two lanes it stands on.
+The rule from SPEC §4 still holds and gets a property test: **nothing decryptable by the raider reveals a lane the route did not walk, or any fork after the crew fell** (except the raider's own sniff answers, §2.9). A guard hit reveals only that a guard covers the walked lane *L*, not which of its two covering spots it stands on (*L*, or *L*−1 since a guard covers its lane and the next).
 
 ### 3.3 By area
 
 | Area | Change |
 |---|---|
 | `packages/rules` | New types (`Element`, `PieceKind`, `Crew`, `Manifest`), v2 `pack.ts`, v2 `resolveRaid`, `derive` from `forkEvent`, `manifestOf`, `budgetOf`, `answerSniff`, constants. New `sim/` (§5). |
-| `packages/contracts` | `rig` takes `euint32` + plaintext manifest and validates it; `_resolve` v2; new `sniff`, revenge token state, whiskers; upgrade keys replaced. Not yet on Sepolia, so no migration. |
+| `packages/contracts` | `rig` takes `euint32` + plaintext manifest and validates it; v2 resolution (in the linked library `SqueakeasyV2Logic`, for the EIP-170 size limit); new `sniff`, revenge token state, whiskers; upgrade keys replaced. Not yet on Sepolia, so no migration. |
 | `GameClient` + mock + FHEVM client | `sealLayout(slot, layout, manifest)`, `raid(target, route, crew)`, `sniff(target, question)`, `revenge(raidId, route, crew)`; `TargetSummary.manifest`; `DefenseReport.crew`. |
 | `/burrow` | Piece palette, budget pips, manifest preview in the editor. |
 | `/raid` | Manifest on target cards, sniff panel, crew picker before the route, revenge entry on the defense report. |

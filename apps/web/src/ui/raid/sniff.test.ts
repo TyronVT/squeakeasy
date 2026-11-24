@@ -13,6 +13,7 @@ import {
   ALREADY_ASKED,
   answerMarks,
   askLabel,
+  focusAfterSniff,
   regrowLine,
   sameQuestion,
   SCOUT_QUESTIONS,
@@ -138,6 +139,15 @@ describe('SniffPanel markup', () => {
     expect(m).toContain('Only you can read these');
     expect(m).toContain('No sniffs left on this seal');
   });
+
+  it('reads answers out politely and can take focus back after a sniff (WCAG 2.4.3, SPEC §11)', () => {
+    const m = panel();
+    expect(m).toMatch(/aria-live="polite"[^>]*data-testid="sniff-status"/);
+    // The notebook is the fallback focus target once Ask disables itself.
+    expect(m).toMatch(/<section tabindex="-1"[^>]*aria-labelledby/);
+    expect(focusAfterSniff(true)).toBe('ask');
+    expect(focusAfterSniff(false)).toBe('notebook');
+  });
 });
 
 describe('revenge flow', () => {
@@ -176,6 +186,17 @@ describe('revenge flow', () => {
       expect(m).not.toContain('Take revenge');
       expect(m).not.toContain('data-testid="revenge-countdown"');
     }
+  });
+
+  it('never calls a grudge a token, or gold money (SPEC §1.1 voice)', () => {
+    const text = (m: string) => m.replace(/<[^>]*>/g, ' ');
+    const words = [
+      ...(['ready', 'used', 'expired'] as const).flatMap((status) => Object.values(revengeCopy(token({ status })))),
+      text(html(createElement(RevengeSlip, { entry: token(), practice: true }))),
+      text(html(createElement(RevengeSlip, { entry: token() }))),
+    ].join(' ');
+    expect(words).not.toMatch(/\btokens?\b|\bmoney\b|\bcoins?\b/i);
+    expect(words).toContain('Practice grudge');
   });
 
   it('a practice slip (Heist school) shows the token but starts no raid', () => {

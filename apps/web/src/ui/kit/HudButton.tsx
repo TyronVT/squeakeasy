@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { ButtonHTMLAttributes, CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import type { FeedbackKind } from './feedback';
 import { cx, withFx } from './pressFx';
-import { Spinner } from './Spinner';
+import { InkDots } from './InkDots';
 import styles from './button.module.css';
 
 export type ButtonVariant = 'paper' | 'ink' | 'play' | 'ops' | 'danger' | 'ghost';
@@ -18,7 +18,7 @@ export interface HudButtonProps extends Omit<ButtonHTMLAttributes<HTMLElement>, 
   iconEnd?: ReactNode;
   /** Renders a `next/link` (prefetch off). Ignored while disabled. */
   href?: string;
-  /** Stripes + spinner + `aria-busy`; a string replaces the label while loading (width is kept). */
+  /** Sunk face + ink wash + ink dots + `aria-busy`; a string replaces the label while loading (width is kept). */
   loading?: boolean | string;
   /** Stretch to the container width. */
   block?: boolean;
@@ -31,7 +31,7 @@ export interface HudButtonProps extends Omit<ButtonHTMLAttributes<HTMLElement>, 
 
 /**
  * Compact HUD action button with the full feedback set (hover lift + sheen + lantern edge, press
- * squash + ripple + sound, focus ring, hatched disabled, striped loading). Use it instead of `.btn`.
+ * squash + ripple + sound, focus ring, flattened "not yet" disabled, ink-dot loading). Use it instead of `.btn`.
  */
 export function HudButton({
   children,
@@ -73,7 +73,7 @@ export function HudButton({
       <span className={styles.edge} aria-hidden />
       <span className={styles.fill} data-ripple-host="">
         <span className={styles.sheen} aria-hidden />
-        {busy ? <span className={styles.stripes} aria-hidden /> : null}
+        {busy ? <span className={styles.wash} aria-hidden /> : null}
         <span className={styles.content}>
           {icon ? (
             <span className={styles.icon} aria-hidden>
@@ -89,7 +89,7 @@ export function HudButton({
         </span>
         {busy ? (
           <span className={styles.busyCap} aria-hidden>
-            <Spinner size={size === 'lg' ? 24 : 18} />
+            <InkDots size={size === 'lg' ? 24 : 18} />
             {loadingText ? <span>{loadingText}</span> : null}
           </span>
         ) : null}

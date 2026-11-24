@@ -59,7 +59,7 @@ export const UPGRADE_BLURB: Record<UpgradeKey, string> = {
   kinds: 'New pieces for your forks: an axe, a frost vent, then guard mice.',
   crew: 'New elements for your raiding crew, to counter what a burrow shows.',
   budget: 'More rig points, so each layout holds more pieces.',
-  nose: 'More whiskers, so you can sniff more burrows before they grow back.',
+  nose: 'More whiskers in the tin, so you can sniff out more burrows before you run dry.',
 };
 
 /** The next level of a track in plain words: a short headline and one line of detail. */

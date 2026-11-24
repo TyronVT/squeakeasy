@@ -43,7 +43,7 @@ function artFor(k: UpgradeKey, l: number): ReactElement {
 const builderEl = () => document.querySelector<HTMLElement>('[data-testid="builder"]');
 const cardEl = (k: UpgradeKey) => document.querySelector<HTMLElement>(`[data-track="${k}"]`);
 
-/** The builder's job as a striped, glowing progress bar (same progressbar semantics as `Meter`). */
+/** The builder's job as a glowing progress bar with a lamp-shine (same progressbar semantics as `Meter`). */
 function BuildBar({ frac, label, valueText }: { frac: number; label: string; valueText: string }): ReactElement {
   const v = Math.max(0, Math.min(1, frac));
   const pct = Math.round(v * 100);
@@ -58,7 +58,7 @@ function BuildBar({ frac, label, valueText }: { frac: number; label: string; val
       aria-valuetext={valueText}
     >
       <span className={styles.barFill} style={{ width: `${Math.max(v * 100, 4)}%` }}>
-        <span className={styles.barStripes} />
+        <span className={styles.barShine} />
       </span>
       <span className={styles.barTicks} aria-hidden />
       <span className={styles.barPct} aria-hidden>
@@ -141,7 +141,7 @@ function Track({ k, s, busy, pending, levelUp, index, onUpgrade }: TrackProps): 
   const poor = total < cost;
   const label = maxed ? 'Maxed' : building ? 'Building…' : s.builder ? 'Builder busy' : poor ? 'Not enough gold' : 'Upgrade';
   const state = maxed ? 'maxed' : building ? 'building' : s.builder ? 'busy' : poor ? 'poor' : 'ready';
-  // The building card shows the kit's striped loading state (aria-busy) instead of a dead button.
+  // The building card shows the kit's loading state (sunk face, ink dots, aria-busy) instead of a dead button.
   const disabled = !building && !paying && (maxed || !!s.builder || poor || busy);
   const titleId = `up-${k}`;
   return (

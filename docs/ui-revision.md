@@ -75,7 +75,11 @@ Rules:
 
 1. **No parallelograms.** No `skewX`/`skewY` on containers, no slanted/trapezoid `clip-path` polygons, no counter-skewed
    content. Exempt: sheen glints (a light streak, not a shape) and squash-and-stretch on characters.
-2. **Hazard hatch (`--tex-hazard`, any -45° stripes) is reserved** for danger, traps, locked/disabled and loading.
+2. **No hatch fills anywhere** (CLAUDE.md; P7 removed `--tex-hazard`, `--surface-hatch` and `--surface-stripes`, and
+   `ui/kit/kitStates.test.ts` fails on any diagonal `repeating-linear-gradient`). The states use objects instead:
+   **loading** = the keycap or crate sinks into its socket under a breathing ink wash, with ink dots (`InkDots`);
+   **disabled** = "not yet": flattened, dimmed and desaturated, with a pencilled dashed line inside the face;
+   **locked** = a dashed edge plus a padlock; **danger** = a red cloth ribbon or a red-edged paper slip.
 3. **No "leaf" corners** (`border-radius: 3px N 3px N`). Pick a shape below.
 4. **One material per surface**, from the `--tex-*` tokens in `globals.css` (grain, ruled, blueprint, wood, weave, dots).
    Textures stay faint: text on top keeps 4.5:1.
@@ -103,7 +107,7 @@ Barrel: `import { ... } from '@/ui/kit'`.
 
 | Export | Purpose |
 |---|---|
-| `HudTile` | The Arknights tile. Props: `label: ReactNode`, `sub?: ReactNode`, `icon?: ReactNode`, `art?: ReactNode` (big faded background glyph), `variant?: 'paper' \| 'ink' \| 'play' \| 'ops'`, `size?: 'sm' \| 'md' \| 'lg' \| 'xl'`, `href?: string` (renders `next/link`, `prefetch={false}`), `onClick?`, `disabled?`, `loading?: boolean \| string` (stripes + spinner + `aria-busy`, label text if string), `badge?: ReactNode` (corner notification badge), `count?: ReactNode` (big number like Arknights sanity), `className?`, `testId?`, plus `aria-*` passthrough via `...rest`. Effects: tilt toward pointer (CSS vars `--mx/--my` set on pointermove), sheen sweep on hover, glow outline, press squash + ripple from the pointer position, `useFeedback` sound. |
+| `HudTile` | The Arknights tile. Props: `label: ReactNode`, `sub?: ReactNode`, `icon?: ReactNode`, `art?: ReactNode` (big faded background glyph), `variant?: 'paper' \| 'ink' \| 'play' \| 'ops'`, `size?: 'sm' \| 'md' \| 'lg' \| 'xl'`, `href?: string` (renders `next/link`, `prefetch={false}`), `onClick?`, `disabled?`, `loading?: boolean \| string` (sunk face + ink wash + ink dots + `aria-busy`, label text if string), `badge?: ReactNode` (corner notification badge), `count?: ReactNode` (big number like Arknights sanity), `className?`, `testId?`, plus `aria-*` passthrough via `...rest`. Effects: tilt toward pointer (CSS vars `--mx/--my` set on pointermove), sheen sweep on hover, glow outline, press squash + ripple from the pointer position, `useFeedback` sound. |
 | `HudButton` | Compact button with the same feedback (variants `paper \| ink \| play \| ops \| danger \| ghost`, sizes `sm \| md \| lg`, `loading`, `icon`, `href`). Use for every action button in the app instead of `.btn`. Forwards ref. |
 | `IconButton` | Round/hex icon-only button (`label` is required: becomes `aria-label`), same feedback. Badge support. |
 | `HudPanel` | Slanted, cut-corner panel. Props: `title?`, `tone?: 'glass' \| 'paper'`, `accent?: 'play' \| 'ops' \| 'glow' \| 'cipher'`, `as?` element, `className`, `children`, `actions?` (title-bar right side), `aria-labelledby` handled when `title` given. Entrance animation (`data-enter` stagger via `--i`). |
@@ -385,7 +389,6 @@ re-create, no flash), and never animate the change when reduced motion is on. Ca
 | `--surface-edge` | chrome button edge | `#7a5c49 → #3a261d → #0b0604` | `#2b1a14` |
 | `--surface-inset` | chrome fill inner box-shadow | paper hairline + dark bottom | white top + brown bottom |
 | `--surface-shade` | bottom inner shade | `rgba(0,0,0,.3)` | `rgba(125,80,56,.2)` |
-| `--surface-hatch` / `--surface-stripes` | hatch / loading stripes on chrome | paper .16 / lantern .16 | ink .14 / ink .14 |
 | `--surface-sheen` | hover sheen on chrome | `rgba(255,236,190,.32)` | `rgba(255,255,255,.75)` |
 | `--surface-accent` / `-tip` | accent bar on chrome tiles | `--glow` / paper | ink / `--glow` |
 | `--surface-emboss` | text-shadow for display labels on chrome | `0 3px 0 rgba(0,0,0,.35)` | `0 2px 0 rgba(255,255,255,.7)` |

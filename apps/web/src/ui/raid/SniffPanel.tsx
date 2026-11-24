@@ -3,8 +3,9 @@
 // question. Send a scout down a lane through F1–F3 or F4–F6 (1 whisker: which forks block it?), or
 // ask whether the vault is in the top two lanes (2 whiskers). The question is public calldata; the
 // answer is decrypted for the asker alone. Answers are listed here and pinned on the route board.
-import { useId, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { SniffRecord, TargetSummary } from '@/client/GameClient';
+import { focusLost } from '@/ui/common/useRescueFocus';
 import { HudButton, HudPanel, InfoTip, useFeedback } from '@/ui/kit';
 import { PadlockIcon } from '@/ui/icons';
 import { ScoutPickerChip, WhiskerCounter } from '@/ui/v2';
@@ -12,6 +13,7 @@ import {
   answerLine,
   answerMarks,
   askLabel,
+  focusAfterSniff,
   regrowLine,
   sameQuestion,
   SCOUT_QUESTIONS,
@@ -105,6 +107,10 @@ export function SniffPanel(props: SniffPanelProps): ReactElement {
   const [error, setError] = useState<string | null>(null);
   /** The latest answer, read out once by the status line. */
   const [heard, setHeard] = useState('');
+  /** Bumped each time a sniff settles, so focus can be rescued after the re-render. */
+  const [settled, setSettled] = useState(0);
+  const askRef = useRef<HTMLButtonElement>(null);
+  const notebookRef = useRef<HTMLElement>(null);
   const fb = useFeedback();
   const ids = { scouts: useId(), vault: useId(), why: useId(), answers: useId() };
   const budget = { whiskers, sniffsLeft: target.sniffsLeft };
@@ -140,8 +146,22 @@ export function SniffPanel(props: SniffPanelProps): ReactElement {
       setError(err instanceof Error ? err.message : 'That sniff did not go through.');
     } finally {
       setPending(false);
+      setSettled((n) => n + 1);
     }
   };
+
+  // Ask disables itself while the sniff runs (and stays disabled once its question is answered), so
+  // Chromium drops focus to <body>. Put keyboard and screen-reader users back where they were.
+  useEffect(() => {
+    if (!settled) return;
+    const raf = requestAnimationFrame(() => {
+      if (!focusLost()) return;
+      const ask = askRef.current;
+      const to = focusAfterSniff(!!ask && !ask.disabled);
+      (to === 'ask' ? ask : notebookRef.current)?.focus();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [settled]);
 
   return (
     <HudPanel
@@ -224,7 +244,7 @@ export function SniffPanel(props: SniffPanelProps): ReactElement {
       </div>
 
       <div className={styles.askRow}>
-        <HudButton variant="ops" onClick={() => void ask()} disabled={blocked} testId="sniff-ask" sound={false}>
+        <HudButton ref={askRef} variant="ops" onClick={() => void ask()} disabled={blocked} testId="sniff-ask" sound={false}>
           {askLabel(choice, pending)}
         </HudButton>
         <p className={styles.status} aria-live="polite" data-testid="sniff-status">
@@ -232,7 +252,7 @@ export function SniffPanel(props: SniffPanelProps): ReactElement {
         </p>
       </div>
 
-      <section className={styles.notebook} aria-labelledby={ids.answers}>
+      <section ref={notebookRef} tabIndex={-1} className={styles.notebook} aria-labelledby={ids.answers}>
         <h3 id={ids.answers} className={styles.groupTitle}>
           <PadlockIcon size={14} /> Only you can read these
         </h3>

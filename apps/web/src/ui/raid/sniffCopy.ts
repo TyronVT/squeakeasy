@@ -86,6 +86,15 @@ export function answerLine(question: SniffQuestion, answer: SniffAnswer): { aske
   return { asked: describeSniff(question), heard: describeSniffAnswer(question, answer) };
 }
 
+/**
+ * Where keyboard focus lands once a sniff settles, if the Ask button dropped it (WCAG 2.4.3): back
+ * on Ask when it can be pressed again (a failed sniff keeps its question picked), otherwise on the
+ * notebook, where the new answer was just pinned.
+ */
+export function focusAfterSniff(askEnabled: boolean): 'ask' | 'notebook' {
+  return askEnabled ? 'ask' : 'notebook';
+}
+
 /** Spoken name of a choice for a button: "Is the vault in the top two lanes? 2 whiskers". */
 export function choiceSpoken(choice: SniffChoice): string {
   return `${describeSniff(choice.question)} ${whiskerWord(choice.cost)}`;

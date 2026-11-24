@@ -15,7 +15,7 @@ export interface LoopNode {
 export const LOOP_NODES: readonly LoopNode[] = [
   { phase: 'rig', title: 'Rig burrow', sub: '3 hidden layouts', href: '/burrow' },
   { phase: 'bank', title: 'Bank gold', sub: 'pantry ↔ vault', href: '/burrow' },
-  { phase: 'raid', title: 'Raid', sub: 'pick a route', href: '/raid' },
+  { phase: 'raid', title: 'Raid', sub: 'crew + route', href: '/raid' },
   { phase: 'replay', title: 'Replay', sub: '~30 s reveal', href: '/raid' },
   { phase: 'loot', title: 'Loot + stars', sub: 'trophies', href: '/raid' },
   { phase: 'upgrade', title: 'Upgrade', sub: 'timers', href: '/upgrades' },
@@ -67,9 +67,9 @@ export const SAFE_POINTS: readonly { title: string; body: string; info: string }
     info: 'The layout is stored on chain before the raid starts, and the raid is fought against that stored value.',
   },
   {
-    title: 'Nobody can scout you',
-    body: 'Rivals never see your layout. Their crew only learns the lanes it actually walked.',
-    info: 'Layouts are encrypted with FHE and only your wallet can decrypt them. Raiders, chain observers and the game’s developers can’t read them.',
+    title: 'Nobody sees your layout',
+    body: 'Rivals go in blind. Their crew learns only the lanes it walks, and a sniff answers one small question, for the sniffer alone.',
+    info: 'Layouts are encrypted with FHE and only your wallet can decrypt them. Raiders, chain observers and the game’s developers can’t read them. A sniff’s question is public; its answer is decrypted for the asker only.',
   },
   {
     title: 'Layouts keep working',
@@ -122,6 +122,6 @@ export const HOW_TABS = [
 export type HowTab = (typeof HOW_TABS)[number]['id'];
 
 export const HOME_INTRO =
-  'Hide traps in your burrow, tuck your gold behind the back door, and send your crew to raid rivals while they sleep. Your burrow is sealed, so raiders never see your traps until they walk into them.';
+  'Rig your burrow with traps and guards, tuck your gold behind the back door, and send your crew to raid rivals while they sleep. Your burrow is sealed, so raiders never see a trap until they walk into it.';
 export const HOME_INTRO_INFO =
   'Layouts are encrypted on your device before they reach the chain, and only your wallet can decrypt them. Raiders, chain observers and the game’s developers can’t read them.';

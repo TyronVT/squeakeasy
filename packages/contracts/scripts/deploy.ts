@@ -7,6 +7,9 @@
 // to it. SQUEAKEASY_CONTRACT=v1 deploys the old `SqueakeasyGame` instead (the web app's chain client speaks
 // v2 only since P5, so a v1 deployment is for the contract tests and comparisons).
 // SECONDS_PER_MINUTE sets the game clock (default 60: one game minute per real minute).
+// The record goes to deployments/<chainId>.json for v2 (what the web app reads) and deployments/<chainId>.v1.json
+// for v1, so a v2 deploy never overwrites the v1 baseline's record. It is written before the camps are drawn,
+// so a failed draw cannot lose the address (the web client draws them on the first camp raid anyway).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { network } from 'hardhat';
@@ -46,10 +49,9 @@ const game = library
 await game.waitForDeployment();
 const address = await game.getAddress();
 const block = (await game.deploymentTransaction()?.wait())?.blockNumber ?? 0;
-// Draw today's bandit camps so a fresh deployment is raidable right away.
-await (await game.getFunction('refreshCamps')()).wait();
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+const file = `deployments/${chainId}${version === 1 ? '.v1' : ''}.json`;
 mkdirSync(`${root}deployments`, { recursive: true });
 const record = {
   chainId: Number(chainId),
@@ -61,5 +63,22 @@ const record = {
   deployBlock: block,
   deployedAt: new Date().toISOString(),
 };
-writeFileSync(`${root}deployments/${chainId}.json`, `${JSON.stringify(record, null, 2)}\n`);
-console.log(`${contract} at ${address} (block ${block}); wrote deployments/${chainId}.json`);
+writeFileSync(`${root}${file}`, `${JSON.stringify(record, null, 2)}\n`);
+console.log(`${contract} at ${address} (block ${block}); wrote ${file}`);
+
+// Draw today's bandit camps so a fresh deployment is raidable right away.
+try {
+  await (await game.getFunction('refreshCamps')()).wait();
+  console.log("Drew today's bandit camps.");
+} catch (e) {
+  console.error(`refreshCamps failed (${(e as Error).message.split('\n')[0]}); the first camp raid draws them instead.`);
+}
+
+if (version === 2 && chainId !== 31337n) {
+  // The local web app reads deployments/31337.json itself; elsewhere it needs these at build time.
+  console.log(`\nWeb app (apps/web/.env.local):\n` +
+    `NEXT_PUBLIC_CHAIN_MODE=fhevm\n` +
+    `NEXT_PUBLIC_CHAIN_ID=${chainId}\n` +
+    `NEXT_PUBLIC_GAME_ADDRESS=${address}\n` +
+    `NEXT_PUBLIC_GAME_DEPLOY_BLOCK=${block}`);
+}

@@ -394,7 +394,10 @@
 .buildBar > span {
   display: block;
   height: 100%;
-  background: repeating-linear-gradient(-45deg, var(--glow) 0 6px, #ffe3a6 6px 12px);
+  /* A builder's rule: lantern-yellow tape with ink ticks (no hatch). */
+  background:
+    repeating-linear-gradient(90deg, rgba(43, 26, 20, 0.7) 0 1.5px, transparent 1.5px 10px) 0 0 / 100% 3px no-repeat,
+    linear-gradient(180deg, #ffe3a6, var(--glow));
   transform-origin: left;
   transition: transform var(--dur-4) var(--ease-out);
 }

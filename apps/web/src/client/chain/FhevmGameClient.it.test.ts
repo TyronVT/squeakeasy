@@ -9,7 +9,9 @@ import {
   effectiveLayout,
   emptyManifest,
   manifestOf,
+  resolveRaid,
   unpackLayout,
+  unpackRoute,
   type Crew,
   type Lane,
   type Layout,
@@ -21,6 +23,8 @@ import { CAMP_MANIFESTS, FhevmGameClient } from './FhevmGameClient';
 interface Internals {
   rivals: Map<string, { sdk: ZamaSDK }>;
   decrypt(handles: readonly `0x${string}`[], sdk?: ZamaSDK): Promise<Map<string, bigint | boolean>>;
+  rival(index: number): Promise<{ sdk: ZamaSDK; account: { address: `0x${string}` } }>;
+  events(): Promise<{ eventName: string; args: Record<string, unknown> }[]>;
 }
 
 const ROUTE: Lane[] = [1, 1, 1, 1, 1, 1, 1];
@@ -103,7 +107,15 @@ describe.skipIf(!process.env.CHAIN_IT)('FhevmGameClient on a local chain (contra
     expect(report!.crew).toHaveLength(3);
     expect(report!.outcome.forkEvents).toHaveLength(6);
     expect(report!.revenge).toMatchObject({ status: 'ready' });
+    // The replay data the defender decrypts is the rival's real raid on the layout that defended.
     st = await c.getState();
+    expect(report!.autoFilled).toBe(false);
+    expect(report!.layout).toEqual(st.deck[report!.slot]!.layout);
+    const replay = resolveRaid(report!.route, report!.crew, report!.layout, 0, 0);
+    expect(report!.outcome.hpAfter).toEqual(replay.hpAfter);
+    expect(report!.outcome.forkEvents).toEqual(replay.forkEvents);
+    expect(report!.outcome.vaulted).toBe(replay.vaulted);
+    expect(report!.outcome.stars).toBe(replay.stars);
     expect(st.reportUnseen).toBe(true);
     expect(st.checklist.raided).toBe(true);
     const token = st.revenge[0]!;
@@ -146,9 +158,7 @@ describe.skipIf(!process.env.CHAIN_IT)('FhevmGameClient on a local chain (contra
     await expect(c.sniff(camp.id, scout)).rejects.toThrow(/Camps keep no seal/);
     expect(await c.getSniffs(rivalId)).toHaveLength(2);
     // The defender (the rival) sees the question in the event, but the ACL refuses them the answer.
-    const sniffEvents = (await (c as unknown as { events(): Promise<{ eventName: string; args: Record<string, unknown> }[]> }).events()).filter(
-      (e) => e.eventName === 'Sniffed',
-    );
+    const sniffEvents = (await inside.events()).filter((e) => e.eventName === 'Sniffed');
     const answer = sniffEvents.at(-1)!.args.answer as `0x${string}`;
     await expect(inside.decrypt([answer], rival.sdk)).rejects.toThrow();
 
@@ -166,6 +176,18 @@ describe.skipIf(!process.env.CHAIN_IT)('FhevmGameClient on a local chain (contra
     expect(st.revenge.find((t) => t.raidId === token.raidId)).toMatchObject({ status: 'used', minutesLeft: 0 });
     expect(st.revenge.find((t) => t.raidId === token.raidId)!.usedAt).not.toBeNull();
     expect(st.report!.revenge).toMatchObject({ status: 'used' });
+    // The other wallet's side: the rival, now the defender, decrypts the revenge raid's replay data and
+    // reads the same route, crew and outcome; a third wallet is refused.
+    const taken = (await inside.events()).filter((e) => e.eventName === 'RevengeTaken').at(-1)!;
+    expect(String(taken.args.tokenRaidId)).toBe(token.raidId);
+    const revRaid = await c.readRaid(taken.args.raidId as bigint);
+    const revHandles = [...revRaid.hpAfter, revRaid.forkEvent, revRaid.route] as `0x${string}`[];
+    const asRival = await inside.decrypt(revHandles, rival.sdk);
+    const num = (h: `0x${string}`) => Number(asRival.get(h.toLowerCase()) ?? 0n);
+    expect(unpackRoute(num(revRaid.route as `0x${string}`) & 0xfffff)).toEqual({ route: ROUTE, crew });
+    expect([...revRaid.hpAfter].map((h) => num(h as `0x${string}`))).toEqual(rev.outcome.hpAfter);
+    const outsider = (await Promise.all([inside.rival(1), inside.rival(2)])).find((r) => r.account.address.toLowerCase() !== rivalId.toLowerCase())!;
+    await expect(inside.decrypt([revRaid.route as `0x${string}`], outsider.sdk)).rejects.toThrow();
     await expect(c.revenge(token.raidId, ROUTE, crew)).rejects.toThrow('You already took your revenge.');
     await expect(c.revenge('999999', ROUTE, crew)).rejects.toThrow('No revenge on that raid.');
     expect(await c.getSniffs(rivalId)).toEqual([]);
