@@ -630,10 +630,9 @@ export class MockGameClient implements GameClient {
     if (w.builder && w.t >= w.builder.done) {
       const key = w.builder.key;
       if (key === 'nose') {
-        // Settle at the old cap first; a full set starts regrowing toward the new cap from now.
-        const old = this.whiskerCap();
-        w.whisk = settleWhiskers(w.whisk, w.t, old);
-        if (w.whisk.whiskers >= old) w.whisk = { whiskers: w.whisk.whiskers, since: w.t };
+        // Settle at the old cap first; the clock keeps its phase (from the last spend), so a full set
+        // catches up toward the new cap at once, like the contract and rules v2 `whiskersAt`.
+        w.whisk = settleWhiskers(w.whisk, w.t, this.whiskerCap());
       }
       w.levels[key]++;
       w.done.upgrade = true;
@@ -702,7 +701,8 @@ export class MockGameClient implements GameClient {
       trophyDelta,
     };
     const raidId = `r${++w.raidSeq}`;
-    const token = issueRevenge({ id: raidId, raider: rival.id, defender: ME, kind: 'rival', at: w.t });
+    // Mock rivals never take revenge on you, so this raid always earns a token (a revenge raid would not).
+    const token = issueRevenge({ id: raidId, raider: rival.id, defender: ME, kind: 'rival', at: w.t, revenge: false });
     if (token) w.revenge.unshift(token);
     w.reportRaidId = raidId;
     this.pruneRevenge();
@@ -823,7 +823,8 @@ export class MockGameClient implements GameClient {
     w.whisk = spendWhiskers(w.whisk, cost, w.t, cap);
     const record: SniffRecord = { question: q, answer, at: w.t };
     w.sniffs[key] = { spent: entry.spent + cost, asked: [...entry.asked, record] };
-    const handle = h(w, 'sniff', `${t.id}:${answer}`);
+    // The handle stands in for a ciphertext: it must not depend on the answer (it is shown in the log).
+    const handle = h(w, 'sniff', `${t.id}:${packSniff(q)}`);
     pushLog(
       w,
       `sniff(${t.name}, 0x${packSniff(q).toString(16).padStart(2, '0')})`,

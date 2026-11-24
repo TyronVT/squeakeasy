@@ -1,8 +1,8 @@
 # Squeakeasy — Progress
 
-## Status at a glance (2026-11-23)
+## Status at a glance (2026-11-24)
 
-**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. The "Crews & Kinds" pivot (`docs/PIVOT.md`) has started: P1 (rules v2 + simulation) is done and stopped at its go / no-go gate, waiting on your decision ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)). P2 (contract v2) is done on the local FHEVM stack, beside v1 ([below](#p2-contract-v2--done-2026-11-23)). P3 (asset packs) is done ([below](#p3-asset-packs--done-2026-11-23)). P4 (screens on the mock client) is done in mock mode and waiting on a local Playwright run ([below](#p4-screens-on-the-mock-client--done-2026-11-23)). Next: that decision, and P0, the baseline on Sepolia (needs your funded wallets).**
+**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. The "Crews & Kinds" pivot (`docs/PIVOT.md`) has started: P1 (rules v2 + simulation) is done and stopped at its go / no-go gate, waiting on your decision ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)). P2 (contract v2) is done on the local FHEVM stack, beside v1 ([below](#p2-contract-v2--done-2026-11-23)). P3 (asset packs) is done ([below](#p3-asset-packs--done-2026-11-23)). P4 (screens on the mock client) is done in mock mode and waiting on a local Playwright run ([below](#p4-screens-on-the-mock-client--done-2026-11-23)). P5 (sniff + revenge) is done in mock mode and on the local chain, where chain mode now talks to `SqueakeasyGameV2` ([below](#p5-sniff--revenge--done-2026-11-24)). Next: that decision, and P0, the baseline on Sepolia (needs your funded wallets).**
 
 | # | Milestone | Status |
 |---|---|---|
@@ -21,7 +21,8 @@
 | P2 | Pivot: contract v2 | ✅ done on the local FHEVM stack (`SqueakeasyGameV2` beside v1); cost gate passes with at least 38% HCU headroom ([below](#p2-contract-v2--done-2026-11-23)) |
 | P3 | Pivot: asset packs A–F | ✅ done, every item in `/dev/gallery`; the art review found nothing to fix ([below](#p3-asset-packs--done-2026-11-23)) |
 | P4 | Pivot: screens on the mock client | ✅ done in mock mode (rig → raid → replay on rules v2); **Playwright not yet run on a real machine** ([below](#p4-screens-on-the-mock-client--done-2026-11-23)) |
-| P5–P7 | Pivot: sniff + revenge, upgrades, Sepolia v2 | not started |
+| P5 | Pivot: sniff + revenge | ✅ done in mock mode and on the local FHEVM chain (scout + vault question, whiskers, revenge raids); asker-only decryption checked on chain; **Playwright not yet run on a real machine** ([below](#p5-sniff--revenge--done-2026-11-24)) |
+| P6–P7 | Pivot: upgrades, Sepolia v2 | not started |
 | — | Feature freeze, Dec 10 | |
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
@@ -73,6 +74,75 @@ Everything is ready: see `docs/CHAIN.md`.
 ### 4. Dec 11–13: demo + README
 - A README titled "Squeakeasy" with the tagline, the architecture and privacy model, credits (fonts, the CC0 SFX made by our own generator) and a "no AI-generated art" note.
 - A demo video: open on the seal animation (`/dev/seal`, or Encrypt & seal on `/burrow`), then a real raid and replay, then a raided-while-asleep report.
+
+---
+
+## P5 Sniff + revenge — done (2026-11-24)
+
+PIVOT §6 P5 (with §2.5, §2.6 and §2.9): the scout and the vault question, whiskers, and the revenge raid, in mock mode and on the local FHEVM chain. Built in four steps (rules, contract, web on the mock, chain client), then a review. Nothing is committed beyond the wip commits (`bc4b5f6`, `326b025`) and the review's uncommitted fixes.
+
+### Done
+- **Rules v2** (`packages/rules/src/v2/sniff.ts`, `whiskers.ts`, `revenge.ts`):
+  - `SniffQuestion` is `{ family: 'scout'; lane; from: 0 | 3 }` or `{ family: 'vaultUpper' }`; the element family is gone from the shipped API (the sim keeps a local copy for its report). A scout answers a 3-bit mask (bit i set when fork from+i covers the lane: any piece, guards on either of their lanes); the vault question answers 1 or 0.
+  - `answerSniff`, `scoutMask`, `sniffCost` (scout 1 whisker, vault 2), `isValidSniff` (safe on untrusted input), `describeSniff`, `describeSniffAnswer`, `scoutForks`, `scoutBlocked`.
+  - `packSniff` / `unpackSniff`: one byte of calldata. Bits 0–1 are the family (1 vault, 2 scout; 0 and 3 are refused), bits 2–3 the lane, bit 4 the start. The vault byte must be exactly 1.
+  - Per seal: `sealSniffRoom` and `sniffProblem` (player-facing reasons, in the contract's revert order). `SNIFFS_PER_SEAL = 2` counts whiskers per raider per seal: the vault question or two scouts.
+  - Whiskers: `whiskerCap` (3 + 1 per `nose` level), `whiskersAt`, `settleWhiskers`, `spendWhiskers`. Lazy regen of one per `WHISKER_REGEN_MIN` (240) game minutes; the clock restarts when spending from full, like energy.
+  - Revenge: `issueRevenge` (rival raids only; camps, self-raids and revenge raids earn none), `revengeStatus` / `revengeMinutesLeft` with `REVENGE_TTL_MIN` (1,440), `revengeProblem`, single-use `useRevenge`, `raidEnergyCost` (0 for revenge) and `shuttersBlock` (false for revenge).
+  - The sim answers scouts and the vault question through `answerSniff`. Round 4 at 150 raids per pair is byte-identical before and after (apart from the timing field).
+- **Contract** (`SqueakeasyGameV2` + `SqueakeasyV2Logic`; v1 `SqueakeasyGame.sol` and its ABI are untouched):
+  - `sniff(target, question)`: the packed byte is checked in plaintext (`BadSniff` for every byte `unpackSniff` refuses, all 256 tried), then `SelfSniff`, `NotRegistered`, `SniffLimit`, `OutOfWhiskers`. The answer is computed under encryption from the target's next-defending seal (so a layout that doesn't match its manifest reads as empty) and is allowed to the contract and the asker only.
+  - `Sniffed(sniffId, asker, target, slot, question, answer)` tells the defender who asked what; they can't read the answer. Reads: `sniffRoom`, `sniffAnswer`, `sniffCount`.
+  - The per-seal count is per asker, per slot and per seal epoch (every rig of a slot bumps it), so a re-seal starts it over and deck rotation moves to another seal.
+  - Whiskers are a public counter per player (`whiskersOf`, `whiskerCap`, and three new `getPlayer` fields). Energy and whiskers share one regen helper; energy behaves as before.
+  - `revenge(tokenRaidId, encRouteCrew, proof)`: raids the original raider through their shutters at no energy cost, otherwise a normal raid (next slot, loot, their shutters reset, deck rotates, settles for trophies). Errors `NoRevenge`, `RevengeUsed`, `RevengeExpired`. The raid record gains `revenge` and `revengeUsed`; `RevengeTaken(tokenRaidId, raidId)` is emitted. A revenge raid earns no token back.
+  - Size: the game contract is 24,327 bytes (249 under the limit); upgrade payment and bank maths moved into the library. Cost: `sniff` 434,092 HCU (97.8% headroom), `revenge` 12,020,148 HCU (39.9%); `raid`, `raidCamp` and `rig` are unchanged.
+- **GameClient + MockGameClient:**
+  - `sniff(targetId, question)` → `SniffReceipt`, `getSniffs(targetId)`, `revenge(raidId, route, crew, onProgress?)`. `PlayerState` gains whiskers and `revenge` tokens; `TargetSummary` gains `sniffsLeft` (and, from the review, an optional `sniffable`); `DefenseReport` and `RaidResult` gain revenge fields.
+  - The mock uses the rules helpers throughout: whiskers regrow in game time, sniffs are counted per target per seal id (a re-rig, a new day's camps or deck rotation means a new seal), answers come from `answerSniff` on the effective layout, refusals use `sniffProblem`. Incoming raids now come from the three mock rivals and each earns a token; a revenge raid needs no energy, ignores shutters, is single use, expires after a game day and survives a reverted raid. P4 saves are filled in on load.
+- **FhevmGameClient on V2:** the `CHAIN_V2_PENDING` stubs are gone. Seal, raid, camp raid, revenge, sniff (user-decrypt as the asker), whiskers from `getPlayer`, revenge tokens from the event log, `sniffRoom` on target cards, v2 upgrade keys, sniffs and revenge in the log, and a clear refusal of a non-V2 address on connect. `deploy.ts` deploys the library and V2 by default (`SQUEAKEASY_CONTRACT=v1` for v1). Camps can't be sniffed on chain.
+- **UI:**
+  - **Sniff panel** on /raid (`ui/raid/SniffPanel.tsx`): whisker counter with cost preview, sniffs left on this seal, eight scout chips and the vault tag, locked choices `aria-disabled` with the rules' reason, the ask button, a live status line and an "Only you can read these" list.
+  - **Board hints** (`scene/sniffHints.ts`, `RouteBoard.setHints`): pack D's scout marker on each fork a scout walked and the sniff puff's yes/no tag over the top two doors, plus "sniff: …" cell labels. They repeat the player's own answers; nothing is recomputed.
+  - **Revenge slip** on the defense report (`ui/burrow/RevengeSlip.tsx`): pack D's stamp on a small lazy Pixi canvas, time left, a "Take revenge" link to `/raid?revenge=<raidId>`, and "Revenge taken" / "That grudge has gone cold". On /raid the link opens the crew step on that rival; the launch tile reads "free · revenge" and the result card says "Revenge served."
+  - **Gallery:** a "Sniff + revenge (P5)" section with the sniff panel and the revenge slip, each with play buttons.
+
+### Review (2026-11-24)
+Read the P5 code across the rules, the contract, the mock, the chain client and the UI against CLAUDE.md and PIVOT §2.5, §2.6, §2.9 and §3.2. Playwright and screenshots were not run.
+- **The asker alone reads an answer.** The contract allows the answer handle to itself and `msg.sender` only (contract test: the defender, a third party and public decryption are refused; the chain integration test repeats it for the defender). The chain client user-decrypts only `Sniffed` events where it is the asker; its decrypt cache is in memory and cleared on wallet change. Answers are never logged, never sent to `console`, and only kept in the asker's own mock save.
+- **Mock, contract and rules agree** on answers (48 random contract cases and the chain integration test against `answerSniff`; the mock calls `answerSniff`), costs (1 and 2), the cap (3 + `nose`), regen (240 game minutes, clock restarts from full), the per-seal limit and its reset, the revert/refusal order, and revenge (token on a rival raid, 1,440-minute window, single use, no energy, ignores shutters).
+- **Fixed in the review:**
+  - **Revenge raids earned a token back in the rules** but not on the contract. `issueRevenge` now takes `revenge?: boolean` and returns null for a revenge raid; the mock passes it. New test in `revenge.test.ts`.
+  - **The mock's sniff handle was derived from the answer** and shown in the log. A real handle reveals nothing, so it is now derived from the question. New test: two layouts with different answers give the same handle and log line.
+  - **Whiskers after a `nose` upgrade differed.** The mock restarted the clock when the upgrade finished with whiskers full; the contract and rules v2 `whiskersAt` keep the clock's phase, so the extra whisker can arrive at once. The mock now matches; the test compares it with `whiskersAt` step by step.
+  - **Chain mode showed a dead sniff panel on camps** ("No sniffs left on this seal"). `TargetSummary.sniffable` is false for chain camps and /raid hides the panel there. The mock still lets you sniff camps (see the questions).
+- **The UI shows answers as hints only.** The panel words answers with `describeSniff` / `describeSniffAnswer`, the board marks come from `sniffHints` over the player's own records, and no screen calls `answerSniff` or `resolveRaid`.
+- **Privacy rule holds otherwise.** Revenge raids use the normal raid path (replay data for the two players only, intel from `revealedCells`). The rules' sniff property test (a scout answer depends only on whether its own forks cover its lane; the vault answer only on the top two lanes) and the mock's receipt property test are green, and so are the walked-path privacy tests.
+- **v1 untouched:** no diff to `SqueakeasyGame.sol` or its ABI since P4; its 10 tests pass.
+
+### Tests
+- **`pnpm check`** passes: 124 rules tests, 35 contract tests (10 v1, 25 V2) and 806 web tests (1 skipped: the chain integration test, which needs `CHAIN_IT=1` and a fresh `deploy:local`).
+- **`pnpm --filter @squeakeasy/contracts test`**: 35 passing.
+- **`pnpm build`** passes, and so does the bundle check: no route loads pixi, gsap, howler, viem or the SDK up front (/raid first load 192.6 kB).
+- **Chain integration test** (`FhevmGameClient.it.test.ts`) passed during the chain step on two fresh local deployments: register → seal → bank → camp raid → raided while asleep → sniff → revenge → upgrade → log.
+- **Playwright was not run.** Specs to run locally:
+  - Default config: **p5-sniff-revenge** (new), **m7-a11y** (changed: revenge slip and two axe audits with the sniff panel), m5-raid, p4-raid, m5-smoke, m5-burrow, m7-keyboard (more Tab stops before the grid), m6-portrait (the sniff panel sits above the board on phones), m7-perf.
+  - `-c playwright.gallery.config.ts`: gallery (two new entries), p4-replay, m8-gate (connect now refuses a non-V2 address).
+  - `-c playwright.chain.config.ts`: **m8-chain** (rewritten for V2: sniff and revenge). Start `pnpm --filter @squeakeasy/contracts node` first; the web-server step runs `deploy:local`.
+  - After a run, `git checkout -- docs/shots` restores the old screenshots (P5 writes P5-raid-sniff, P5-burrow-revenge and P5-chain-sniff).
+
+### Open questions
+1. **Camp sniffs.** The mock lets you sniff camps; the contract only sniffs registered players, so chain mode hides the panel on camps. Add camp sniffs to the contract (249 bytes left), or refuse them in the mock too?
+2. **Sniffing through shutters.** Allowed in the rules, mock and contract. While shutters are down the defender can re-seal for free, which resets the asker's count but leaves their whiskers spent. Should shutters block sniffs?
+3. **`SNIFFS_PER_SEAL` counts whiskers** (2: the vault question or two scouts), as in the sim's round 4 and PIVOT §2.9. Confirm.
+4. **Repeat raids and tokens.** Each rival raid earns its own token, so one raider's repeat raids stack several. Keep that, or keep only the newest?
+5. **Contract size.** 249 bytes left and the library's `resolve` is at the edge of stack-too-deep. P6 or P7 contract work needs to move more into a library or slim `getPlayer` (about 1.7 KB).
+6. **Nose upgrade display gap on chain.** Just after a `nose` upgrade finishes, the client shows the new cap before the contract applies it (on the player's next transaction).
+7. **The defender's side of a sniff** (PIVOT §2.5: they see they were sniffed and what was asked) shows in the chain log only. Mock rivals never sniff you. Worth a line on /burrow for the demo?
+8. **Revenge entry points.** Revenge starts only from the defense report. Should the rival's card on /raid offer it too, and should target cards show sniffs left?
+9. **The revenge stamp's own Pixi canvas** is a second WebGL context on /burrow. Keep it or use a DOM stamp?
+10. **Sepolia needs a V2 deploy** before chain mode works there; the web app refuses the v1 address on connect. `deploy:sepolia` now deploys V2 by default, and the header comment of `deploy-sepolia.sh` still says SqueakeasyGame.
+11. **RPC load on Sepolia.** Revenge tokens and the log are rebuilt from the event log with a `getPlayer` per name lookup; may be slow with many events.
 
 ---
 
@@ -378,7 +448,7 @@ Round 4 (final) in detail:
   - Types: `Element`, `PieceKind`, `ForkPiece`, `Layout`, `Crew`, `Manifest`, `ForkEvent`, `SniffQuestion`, `RulesConfig`.
   - `resolveRaid(route, crew, layout, store, vault, kind?, cfg?)`. It handles the element triangle (Frost > Iron > Ember > Frost, plain neutral); guards patrol their lane and the next one, wrapping 3 → 0; the lead rotates F1/F4, F2/F5, F3/F6. `forkEvents` reads `clear` after the crew falls.
   - Manifests: `manifestOf`, `budgetOf`, `budgetFor`, `manifestProblem` (plaintext seal checks: forks, budget, unlocks), `effectiveLayout` (a layout that doesn't match its manifest defends nothing; the vault lane is kept), `unlockedKinds`, `unlockedElements` and `crewAllowed`.
-  - Sniffs: `answerSniff`, `isValidSniff` and `describeSniff`.
+  - Sniffs: `answerSniff`, `isValidSniff` and `describeSniff`. (P5 replaced the element family with the scout and added costs, packing and limits; see the P5 section.)
   - Packing (PIVOT §3.1): `packLayout` (`euint32`: 6 × (2 lane + 3 kind bits) + vault in bits 30–31), `packRoute` (route + crew, 20 bits), `packForkEvents` (12 bits) and `packManifest` (21 bits of calldata).
   - Derive: `reached`, `eventAt`, `damageAt`, `hitSource` (guard vs piece by damage) and `revealedCells`.
   - Constants: `src/v2/constants.ts` holds round 4's rules: damage 50, guards 35, budget 12, `hitDropsSlice` on, and the vault sniff at 2 whiskers (`WHISKERS_PER_VAULT_SNIFF`). HP 100, weak ×2 and costs 1/2/3 are as in PIVOT §2. There are also the v2 upgrade tracks (costs and times are placeholders until P6), whiskers, sniff limits and the revenge TTL.

@@ -27,6 +27,11 @@ describe('issueRevenge', () => {
     expect(issueRevenge({ ...raid, defender: 'whisk' })).toBeNull();
   });
 
+  it('a revenge raid earns no token back (the contract issues none either)', () => {
+    expect(issueRevenge({ ...raid, revenge: true })).toBeNull();
+    expect(issueRevenge({ ...raid, revenge: false })).toEqual(token);
+  });
+
   it('works with any id type', () => {
     const t = issueRevenge({ id: 3n, raider: 1n, defender: 2n, kind: 'rival', at: 0 });
     expect(t?.holder).toBe(2n);

@@ -784,6 +784,7 @@ export class FhevmGameClient implements GameClient {
         cleared: c.clearedByCaller,
         // The contract sniffs player burrows only.
         sniffsLeft: 0,
+        sniffable: false,
         sealedHandle: c.exists ? shortHandle(c.store) : '0x····…··',
       });
     });

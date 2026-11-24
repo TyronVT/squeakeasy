@@ -501,16 +501,18 @@ export default function RaidPage(): ReactElement {
             </div>
             <p className={styles.lede}>{ROUTE_LEDE}</p>
           </div>
-          <SniffPanel
-            target={live}
-            whiskers={state.whiskers}
-            whiskersMax={state.whiskersMax}
-            whiskersNextIn={state.whiskersNextIn}
-            answers={sniffs}
-            busy={busy}
-            onAsk={(q) => ask(target.id, q)}
-            className={styles.sniffPanel}
-          />
+          {live.sniffable !== false && (
+            <SniffPanel
+              target={live}
+              whiskers={state.whiskers}
+              whiskersMax={state.whiskersMax}
+              whiskersNextIn={state.whiskersNextIn}
+              answers={sniffs}
+              busy={busy}
+              onAsk={(q) => ask(target.id, q)}
+              className={styles.sniffPanel}
+            />
+          )}
           <HudPanel title="Your intel" titleAs="h2" accent={camp ? 'ops' : 'glow'} enter={1} className={styles.intelPanel}>
             {intel.length > 0 ? (
               <>

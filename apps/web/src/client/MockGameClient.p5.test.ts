@@ -8,8 +8,11 @@ import {
   SNIFFS_PER_SEAL,
   WHISKER_REGEN_MIN,
   WHISKERS_MAX,
+  whiskerCap,
+  whiskersAt,
   type Lane,
   type SniffQuestion,
+  type WhiskerState,
 } from '@squeakeasy/rules/v2';
 import { FAULT_KEY, MockGameClient, RAID_FAULT_MESSAGE, STORAGE_KEY, type MockWorld } from './MockGameClient';
 import { PLAIN_CREW } from './GameClient';
@@ -121,12 +124,29 @@ describe('MockGameClient sniffs and whiskers (P5)', () => {
     await c.advanceTime(600); // gold for the upgrade
     expect((await c.startUpgrade('nose')).ok).toBe(true);
     await c.advanceTime(60);
-    let s = await c.getState();
-    expect([s.whiskers, s.whiskersMax]).toEqual([WHISKERS_MAX, WHISKERS_MAX + 1]);
-    expect(s.whiskersNextIn).toBeGreaterThan(0);
-    await c.advanceTime(WHISKER_REGEN_MIN);
-    s = await c.getState();
+    const s = await c.getState();
+    expect(s.whiskersMax).toBe(WHISKERS_MAX + 1);
+    // Full since the start, so the clock (kept in phase, like the contract's) has already grown the extra one.
     expect([s.whiskers, s.whiskersNextIn]).toEqual([WHISKERS_MAX + 1, null]);
+  });
+
+  it('after a nose upgrade whiskers follow rules v2 whiskersAt from the last spend, like the contract', async () => {
+    const c = mk();
+    const t = await rival(c);
+    const t0 = c.world.t;
+    await c.sniff(t.id, scout(0)); // 3 → 2 from full: the regen clock starts at t0
+    // The contract never settles whiskers when an upgrade finishes; its count at the new cap runs from t0.
+    const model: WhiskerState = { whiskers: WHISKERS_MAX - 1, since: t0 };
+    await c.advanceTime(250); // whiskers back to the old cap
+    expect((await c.startUpgrade('nose')).ok).toBe(true);
+    for (const step of [60, 100, WHISKER_REGEN_MIN, WHISKER_REGEN_MIN]) {
+      await c.advanceTime(step);
+      const s = await c.getState();
+      const now = c.world.t;
+      const want = whiskersAt(model, now, whiskerCap(1));
+      expect([s.whiskers, s.whiskersNextIn], `at +${now - t0}`).toEqual([want.whiskers, want.nextAt === null ? null : want.nextAt - now]);
+    }
+    expect((await c.getState()).whiskers).toBe(WHISKERS_MAX + 1);
   });
 
   it('a different seal has its own limit: deck rotation and a rival re-rig reset it', async () => {
@@ -191,6 +211,31 @@ describe('MockGameClient sniffs and whiskers (P5)', () => {
       compared++;
     }
     expect(compared).toBe(25);
+  });
+
+  it('privacy: the log line and the answer handle do not depend on the answer at all', async () => {
+    const rand = seeded(11);
+    const q = scout(2, 3);
+    let compared = 0;
+    for (let i = 0; i < 400 && compared < 10; i++) {
+      const a = randomRig(rand, { kinds: 3, budget: 3 }, 'random');
+      const b = randomRig(rand, { kinds: 3, budget: 3 }, 'random');
+      if (answerSniff(a.layout, q) === answerSniff(b.layout, q)) continue;
+      const ask = async (layout: typeof a.layout) => {
+        const storage = memStorage();
+        mk(storage);
+        const w = JSON.parse(storage.getItem(STORAGE_KEY)!) as MockWorld;
+        const t = w.targets.find((x) => x.name === 'nyx.eth')!;
+        t.deck[t.next] = { ...t.deck[t.next]!, layout, manifest: manifestOf(layout) };
+        storage.setItem(STORAGE_KEY, JSON.stringify(w));
+        const c = mk(storage);
+        const receipt = await c.sniff(t.id, q);
+        return { handle: receipt.handle, log: (await c.getLog())[0] };
+      };
+      expect(await ask(a.layout)).toEqual(await ask(b.layout));
+      compared++;
+    }
+    expect(compared).toBe(10);
   });
 
   it('a layout that does not match its manifest defends nothing, and sniffs read it as empty', async () => {

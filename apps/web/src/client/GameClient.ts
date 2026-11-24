@@ -148,6 +148,11 @@ export interface TargetSummary {
    * (`SNIFFS_PER_SEAL` per seal; a re-rig starts the count again).
    */
   sniffsLeft: number;
+  /**
+   * False when this target can't be sniffed at all (on chain, camps keep no seal to sniff), so the sniff
+   * panel is not offered. Absent means it can be.
+   */
+  sniffable?: boolean;
   /** Fake handle of their (encrypted) gold. Balances are never shown. */
   sealedHandle: string;
 }

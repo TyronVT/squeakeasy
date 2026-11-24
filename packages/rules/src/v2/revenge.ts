@@ -1,13 +1,25 @@
 // Revenge raids (PIVOT §2.6). A rival raid gives its defender one token against that raider, valid
-// REVENGE_TTL_MIN game minutes and single use. A revenge raid costs no energy and ignores the rival's shutters.
+// REVENGE_TTL_MIN game minutes and single use. A revenge raid costs no energy and ignores the rival's shutters,
+// and earns no token back (as in SqueakeasyGameV2): otherwise two players could trade free, shutter-ignoring
+// raids forever.
 import { RAID_ENERGY_COST, REVENGE_ENERGY_COST, REVENGE_TTL_MIN } from './constants';
 import type { RevengeToken, TargetKind } from './types';
 
 export type RevengeStatus = 'ready' | 'used' | 'expired';
 
-/** The token a raid earns its defender, or null when it earns none (camps have no defender to avenge). */
-export function issueRevenge<Id>(raid: { id: Id; raider: Id; defender: Id; kind: TargetKind; at: number }): RevengeToken<Id> | null {
-  if (raid.kind !== 'rival' || raid.raider === raid.defender) return null;
+/**
+ * The token a raid earns its defender, or null when it earns none: camps have no defender to avenge, and a
+ * revenge raid (`revenge: true`) earns nothing back.
+ */
+export function issueRevenge<Id>(raid: {
+  id: Id;
+  raider: Id;
+  defender: Id;
+  kind: TargetKind;
+  at: number;
+  revenge?: boolean;
+}): RevengeToken<Id> | null {
+  if (raid.kind !== 'rival' || raid.raider === raid.defender || raid.revenge === true) return null;
   return { raidId: raid.id, holder: raid.defender, rival: raid.raider, issuedAt: raid.at, usedAt: null };
 }
 
