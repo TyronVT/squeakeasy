@@ -83,7 +83,7 @@ Not in this checklist but still open from before the pivot: the M5–M6 decision
 
 ## Owner decisions applied (2026-11-24)
 
-The owner decided the open questions from [Next steps](#next-steps) (numbers are the old list's). Everything not listed keeps its current behaviour. Two agents did the work in parallel (rules + contract, and `apps/web`), and a third pass wired the web app to the rules helpers and checked that rules, mock and contract agree. **Nothing is committed**; Playwright and screenshots were not run (the owner's call for this container).
+The owner decided the open questions from [Next steps](#next-steps) (numbers are the old list's). Everything not listed keeps its current behaviour. Two agents did the work in parallel (rules + contract, and `apps/web`), and a third pass wired the web app to the rules helpers and checked that rules, mock and contract agree. Committed in `7180d16`. Playwright and screenshots were not run (the owner's call for this container).
 
 | # | Decision | What changed |
 |---|---|---|
