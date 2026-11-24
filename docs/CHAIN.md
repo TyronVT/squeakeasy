@@ -77,8 +77,10 @@ v2 also records the `library` address). The web app refuses a v1 address.
 
 You run this, on your own machine (never in a cloud or automated session). You need:
 
-- a **deployer wallet** with Sepolia ETH. Use a throwaway wallet. The deploy is three transactions, about
-  16.5M gas in all (library 2.95M, game 5.39M, camp draw 8.1M on the local stack);
+- a **deployer wallet** with Sepolia ETH. Use a throwaway wallet. The deploy is three transactions. On the
+  local stack they take about 16.5M gas in all (library 2.95M, game 5.39M, camp draw 8.1M); Sepolia estimates
+  far more for contract creation (library about 21M, game about 38.5M, measured 2026-11-24). The script prices
+  them from the chain's base fee (a few wei on Sepolia), so a small balance is enough;
 - a **Sepolia RPC**: `ALCHEMY_API_KEY=…` in `apps/web/.env.local` (an Alchemy app with Ethereum Sepolia
   enabled), or `SEPOLIA_RPC_URL=…` in your shell for any other provider.
 
