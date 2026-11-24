@@ -99,7 +99,7 @@ test.describe('keyboard only, desktop 1280 x 800', () => {
       if (sessionStorage.getItem('kbd-e2e')) return;
       sessionStorage.setItem('kbd-e2e', '1');
       localStorage.clear();
-      localStorage.setItem('squeakeasy.onboarded', '1'); // e2e/onboarded.ts
+      localStorage.setItem('squeakeasy.onboarded', '2'); // e2e/onboarded.ts
     });
 
     // ---- Home: the first Tab lands on "Skip to content", ink on paper, on screen.

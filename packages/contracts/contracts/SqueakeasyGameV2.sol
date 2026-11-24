@@ -33,6 +33,8 @@ import { SqueakeasyV2Logic } from "./SqueakeasyV2Logic.sol";
 /// - Revenge (PIVOT §2.6; rules v2 revenge.ts): a rival raid gives its defender a token against that raider,
 ///   valid REVENGE_TTL_MIN game minutes. `revenge(raidId, route)` raids that raider ignoring their shutters,
 ///   at no energy cost, once. A revenge raid earns no token back (else two players could trade free raids).
+///   Only the newest token per (defender, raider) pair is valid: a newer raid by that raider replaces it.
+/// - Shutters stop sniffs as well as raids (`Shielded`); only a revenge raid goes through them.
 ///
 /// Privacy (SPEC §9.4, §12; PIVOT §3.2), unchanged from v1:
 /// - A sealed layout is readable by nobody but its owner (and the defender's own raid reports).
@@ -109,6 +111,8 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     function upgradeCost(uint8 key, uint8 level) public pure returns (uint32) {
         uint32 l = uint32(level) + 1;
         if (key == K_CAP) return 200 * l;
+        // The `kinds` level that unlocks guards (its last) costs 1,500 (rules v2 GUARD_UNLOCK_COST).
+        if (key == K_KINDS && l == 3) return 1500;
         if (key == K_PROD || key == K_KINDS || key == K_CREW) return 300 * l;
         if (key == K_SLOT) return 800;
         if (key == K_BUDGET || key == K_NOSE) return 250 * l;
@@ -258,6 +262,9 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     euint8[] private _sniffAnswers;
     /// asker => target => slot => tally.
     mapping(address => mapping(address => SniffTally[4])) private _sniffTally;
+    /// defender => raider => id of the raider's newest token-earning raid on the defender: the only revenge
+    /// token of that pair still valid (rules v2 `revengeSuperseded`).
+    mapping(address => mapping(address => uint256)) private _newestToken;
 
     // ---------------------------------------------------------------------------------------------
     // Events
@@ -327,9 +334,10 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     error SniffLimit();
     error OutOfWhiskers();
     /// Revenge (rules v2 `revengeProblem`, in its order): not the defender of a rival, non-revenge raid; already
-    /// used; expired.
+    /// used; a newer raid by the same raider replaced this token; expired.
     error NoRevenge();
     error RevengeUsed();
+    error RevengeSuperseded();
     error RevengeExpired();
 
     constructor(uint32 secondsPerMinute_) {
@@ -691,6 +699,7 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     /// Revenge: the defender of rival raid `tokenRaidId` raids that raider back, within REVENGE_TTL_MIN game
     /// minutes, once. It ignores the raider's shutters and costs no energy (rules v2 `useRevenge`,
     /// `shuttersBlock`, `raidEnergyCost`). Otherwise a normal raid: the target's next slot, loot, shutters.
+    /// Only the pair's newest token works: an older one reverts RevengeSuperseded (rules v2 `revengeSuperseded`).
     function revenge(uint256 tokenRaidId, externalEuint32 encRouteCrew, bytes calldata inputProof)
         external
         onlyRegistered
@@ -701,6 +710,7 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         // Camps have no defender (address 0), so this also refuses them.
         if (t.defender != msg.sender || t.revenge) revert NoRevenge();
         if (t.revengeUsed) revert RevengeUsed();
+        if (_newestToken[msg.sender][t.raider] != tokenRaidId) revert RevengeSuperseded();
         if (_minutes(t.at) >= REVENGE_TTL_MIN) revert RevengeExpired();
         t.revengeUsed = true;
         raidId = _raidRival(t.raider, encRouteCrew, inputProof, true);
@@ -736,6 +746,8 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         Raid storage r = _raids[raidId];
         r.layout = s.layout;
         r.revenge = isRevenge;
+        // A token-earning raid replaces the pair's older token (rules v2 `addRevenge`); a revenge raid earns none.
+        if (!isRevenge) _newestToken[target][msg.sender] = raidId;
         FHE.allow(s.layout, target);
     }
 
@@ -803,13 +815,15 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     // ---------------------------------------------------------------------------------------------
 
     /// Ask `target`'s next-defending seal a question (rules v2 `packSniff`). Reverts BadSniff, SelfSniff,
-    /// NotRegistered, SniffLimit or OutOfWhiskers. The answer handle (`sniffAnswer`, `Sniffed`) is readable by
-    /// the asker alone: not the defender, not the public.
+    /// NotRegistered, Shielded (the target's shutters are down: no sniffs, rules v2 `shuttersBlockSniff`),
+    /// SniffLimit or OutOfWhiskers. The answer handle (`sniffAnswer`, `Sniffed`) is readable by the asker alone:
+    /// not the defender, not the public.
     function sniff(address target, uint8 question) external onlyRegistered returns (uint256 sniffId) {
         uint8 cost = SqueakeasyV2Logic.sniffCost(question);
         if (target == msg.sender) revert SelfSniff();
         Player storage d = _players[target];
         if (!d.registered) revert NotRegistered();
+        if (block.timestamp < d.shieldUntil) revert Shielded();
         uint8 slot = d.next;
         Seal storage s = d.deck[slot];
         SniffTally storage t = _sniffTally[msg.sender][target][slot];

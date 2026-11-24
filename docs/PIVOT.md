@@ -74,7 +74,7 @@ A raid by a rival gives the defender one **revenge token** against that rival, v
 |---|---|
 | `trap`, `hp` | **Removed.** Damage and HP are constants. |
 | `cap`, `prod`, `slot` | Unchanged. |
-| `kinds` (new) | Unlocks pieces: L0 spike + ember grate, L1 + axe, L2 + frost vent, L3 guards. |
+| `kinds` (new) | Unlocks pieces: L0 spike + ember grate, L1 + axe, L2 + frost vent, L3 guards (the guards level costs 1,500 gold, §2.9). |
 | `crew` (new) | Unlocks crew elements: L0 plain + ember, L1 + iron, L2 + frost. |
 | `budget` (new) | +1 rig point per level, 3 levels (10 → 13). |
 | `nose` (new) | +1 whisker per level, 2 levels (3 → 5). |
@@ -91,7 +91,8 @@ These override §2.1–2.7 where they differ. Values are in `packages/rules/src/
 - **Whiskers:** a scout costs 1, the vault question costs **2**. With 2 sniffs' worth per seal, a raider asks the vault question or two scouts.
 - **Privacy rule (§3.2):** a sniff answer is a deliberate, paid reveal to the asker only. The rule becomes: nothing decryptable by the raider reveals a lane the route did not walk, or any fork after the crew fell, **except what the raider's own sniff answers say**.
 - **Vault share (P6 balance re-run, round 5):** a vaulted raid takes **a quarter** of the vault (`VAULT_LOOT_DIV` 4), not half (SPEC §4's `floor(vault / 2)`, which still holds for rules v1). The contract keeps a shift (`shr 2`).
-- **Shipped details (P5–P6):** whiskers regrow one per 240 game minutes (`WHISKER_REGEN_MIN`). A revenge token lasts 1,440 game minutes (24 h at the default clock) and is single use, and a revenge raid earns no token back. On chain, camps cannot be sniffed (the contract sniffs player burrows only; the mock still allows it), and a crew element the raider has not unlocked fights as plain instead of reverting, since the crew is secret.
+- **Shipped details (P5–P6):** whiskers regrow one per 240 game minutes (`WHISKER_REGEN_MIN`). A revenge token lasts 1,440 game minutes (24 h at the default clock) and is single use, and a revenge raid earns no token back. Camps cannot be sniffed (the contract sniffs player burrows only; since 2026-11-24 the mock refuses them too), and a crew element the raider has not unlocked fights as plain instead of reverting, since the crew is secret.
+- **Owner decisions (2026-11-24):** shutters stop sniffs as well as raids, with no revenge exception (rules `sniffProblem` with `shieldUntil`, contract `Shielded`). Only the newest revenge token per (defender, raider) pair works: a newer raid by the same raider replaces the older token and starts a fresh 24 h clock (rules `newestRevenge`, `revengeProblem` with the token list, contract `RevengeSuperseded`); a revenge raid replaces nothing. The `kinds` level that unlocks guards costs **1,500 gold** (`GUARD_UNLOCK_COST`; the other levels keep the 300-per-level step). The defender sees who sniffed them and what was asked on /burrow (§2.5), and revenge can start from the rival's card on /raid as well as from the defense report.
 - **Settled in P6:** G5 (repeat-raid snowball) and G6 (vault rate after sniffing) failed narrowly on round 4 (+28.7%, 36.1%). Budget, piece costs, damage, guard damage and the weak multiplier moved them by a point or two at most, while the vault's weight moved both. Round 5 (round 4 plus the quarter vault share) passes G1–G6 at 20,000 raids per pair: G5 +21.8%, G6 sniff2 vault rate 28.8% (blind 1.72 stars). G1's second whisker drops from +10.9% to +6.6% (gate ≥ 5%). With the deck rotating, a second raid meets the next slot, and the repeat gain is about 0% if the raider raids it fresh (reported beside G5 as `repeat-deck`; `docs/balance/report.md`).
 
 ## 3. What changes

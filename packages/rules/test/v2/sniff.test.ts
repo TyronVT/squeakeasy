@@ -18,6 +18,7 @@ import {
   scoutMask,
   sealSniffRoom,
   sniffCost,
+  shuttersBlockSniff,
   sniffProblem,
   unpackSniff,
   type ForkPiece,
@@ -136,6 +137,21 @@ describe('sniffs per seal', () => {
 
   it('rejects a question the contract would not take', () => {
     expect(sniffProblem({ family: 'scout', lane: 0, from: 2 }, { whiskers: 3, spentOnSeal: 0 })).toMatch(/nowhere/);
+  });
+
+  it('waits while the target\'s shutters are down (no revenge exception), in the contract\'s order', () => {
+    expect(shuttersBlockSniff(2000, 1999)).toBe(true);
+    expect(shuttersBlockSniff(2000, 2000)).toBe(false);
+    expect(shuttersBlockSniff(0, 1500)).toBe(false);
+    const up = { whiskers: 5, spentOnSeal: 0, shieldUntil: 2000, now: 1500 };
+    expect(sniffProblem(scout(0, 0), up)).toMatch(/shutters/);
+    expect(sniffProblem(VAULT, up)).toMatch(/shutters/);
+    expect(sniffProblem(scout(0, 0), { ...up, now: 2000 })).toBeNull();
+    // Contract order: a bad question first, then the shutters, then the seal's room and the whiskers.
+    expect(sniffProblem({ family: 'scout', lane: 0, from: 2 }, up)).toMatch(/nowhere/);
+    expect(sniffProblem(scout(0, 0), { ...up, spentOnSeal: 2, whiskers: 0 })).toMatch(/shutters/);
+    // Without shutters given, the check is skipped (older callers).
+    expect(sniffProblem(scout(0, 0), { whiskers: 5, spentOnSeal: 0 })).toBeNull();
   });
 });
 

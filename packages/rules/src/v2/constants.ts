@@ -119,15 +119,27 @@ export const KIND_UNLOCKS: readonly (readonly PlacedKind[])[] = [
 export const CREW_UNLOCKS: readonly (readonly Element[])[] = [['plain', 'ember'], ['iron'], ['frost']];
 
 /**
+ * Gold for the `kinds` level that unlocks guards (its last one, level index `UPGRADES.kinds.max - 1`): guards are
+ * the strongest unlock, so they cost more than the track's 300-per-level step (owner's call, P7 open question 5).
+ */
+export const GUARD_UNLOCK_COST = 1500;
+
+/**
  * v2 upgrade tracks (PIVOT §2.7). `trap` and `hp` are gone: damage and HP are constants.
- * The new tracks reuse the gold tracks' per-level steps. The balance sim does not model upgrades, so
- * P6 kept these costs and times untuned; the contract (`upgradeCost`, `upgradeMinutes`) and the mock match them.
+ * The new tracks reuse the gold tracks' per-level steps, except the guards level of `kinds`
+ * (`GUARD_UNLOCK_COST`). The balance sim does not model upgrades, so P6 kept the other costs and the times
+ * untuned; the contract (`upgradeCost`, `upgradeMinutes`) and the mock match them.
  */
 export const UPGRADES = {
   cap: { name: 'Pantry size', max: 4, cost: (l: number) => 200 * (l + 1), minutes: (l: number) => 90 * (l + 1) },
   prod: { name: 'Gold mine', max: 4, cost: (l: number) => 300 * (l + 1), minutes: (l: number) => 120 * (l + 1) },
   slot: { name: 'Fourth layout slot', max: 1, cost: () => 800, minutes: () => 180 },
-  kinds: { name: 'Trap kinds', max: KIND_UNLOCKS.length - 1, cost: (l: number) => 300 * (l + 1), minutes: (l: number) => 90 * (l + 1) },
+  kinds: {
+    name: 'Trap kinds',
+    max: KIND_UNLOCKS.length - 1,
+    cost: (l: number) => (l === KIND_UNLOCKS.length - 2 ? GUARD_UNLOCK_COST : 300 * (l + 1)),
+    minutes: (l: number) => 90 * (l + 1),
+  },
   crew: { name: 'Crew elements', max: CREW_UNLOCKS.length - 1, cost: (l: number) => 300 * (l + 1), minutes: (l: number) => 90 * (l + 1) },
   budget: { name: 'Rig budget', max: 3, cost: (l: number) => 250 * (l + 1), minutes: (l: number) => 60 * (l + 1) },
   nose: { name: 'Keen nose', max: 2, cost: (l: number) => 250 * (l + 1), minutes: (l: number) => 60 * (l + 1) },

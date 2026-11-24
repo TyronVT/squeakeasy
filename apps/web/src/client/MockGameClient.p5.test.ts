@@ -52,8 +52,12 @@ describe('MockGameClient sniffs and whiskers (P5)', () => {
   it('starts with a full set of whiskers and two sniffs per target', async () => {
     const c = mk();
     const s = await c.getState();
-    expect(s).toMatchObject({ whiskers: WHISKERS_MAX, whiskersMax: WHISKERS_MAX, whiskersNextIn: null, revenge: [] });
-    for (const t of await c.listTargets()) expect(t.sniffsLeft).toBe(SNIFFS_PER_SEAL);
+    expect(s).toMatchObject({ whiskers: WHISKERS_MAX, whiskersMax: WHISKERS_MAX, whiskersNextIn: null, revenge: [], sniffsOnYou: [] });
+    for (const t of await c.listTargets()) {
+      // Camps keep no seal to sniff (P7 open question 7).
+      if (t.kind === 'camp') expect(t).toMatchObject({ sniffsLeft: 0, sniffable: false });
+      else expect(t.sniffsLeft).toBe(SNIFFS_PER_SEAL);
+    }
     expect(await c.getSniffs((await rival(c)).id)).toEqual([]);
   });
 

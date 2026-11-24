@@ -1234,3 +1234,20 @@
   .transport { grid-template-columns: minmax(0, 1fr) auto; }
   .transport .subs { grid-column: 1 / -1; max-width: none; }
 }
+
+/* ---- "you were sniffed" (P7): rivals' recent questions about your burrow ---- */
+.sniffed { margin-top: 12px; }
+.sniffedList { display: grid; gap: 6px; margin: 4px 0 8px; padding: 0; list-style: none; }
+.sniffedItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 4px 0 6px;
+  border-bottom: 1.5px dashed color-mix(in srgb, currentColor 28%, transparent);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.sniffedItem:last-child { border-bottom: 0; }
+.sniffedGlyph { flex: none; margin-top: 1px; }
+.sniffedWhen { white-space: nowrap; font-size: 0.82rem; color: var(--fg-soft, var(--text-soft)); }

@@ -6,6 +6,7 @@ import { network } from 'hardhat';
 import { STORE_CAP } from '@squeakeasy/rules';
 import {
   ELEMENTS,
+  GUARD_UNLOCK_COST,
   PIECE_COST,
   PLACED_KINDS,
   REVENGE_TTL_MIN,
@@ -29,6 +30,7 @@ import {
   packSniff,
   resolveRaid,
   sealSniffRoom,
+  shuttersBlockSniff,
   sniffCost,
   spendWhiskers,
   unlockedElements,
@@ -292,6 +294,9 @@ describe('SqueakeasyGameV2', function () {
   it('pure rules: fork tables, upgrade costs and times, piece costs match rules v2', async function () {
     const { game } = await deploy();
     expect(Number(await game.UPGRADE_KEYS())).to.eq(UPGRADE_KEYS.length);
+    // Guards are pricier: the kinds level that unlocks them (its last) costs 1,500 gold on both sides.
+    expect(Number(await game.upgradeCost(KEY.kinds, UPGRADES.kinds.max - 1))).to.eq(GUARD_UNLOCK_COST).and.to.eq(1500);
+    expect(Number(await game.upgradeCost(KEY.kinds, 1))).to.eq(600);
     for (const k of UPGRADE_KEYS) {
       const u = UPGRADES[k];
       expect(Number(await game.upgradeMax(KEY[k])), k).to.eq(u.max);
@@ -1240,9 +1245,44 @@ describe('SqueakeasyGameV2', function () {
     await raid(game, addr, dave!, bob, [0, 0, 0, 0, 0, 0, 0], ['plain', 'plain', 'plain']);
     expect(Number((await game.getPlayer(bob.address)).next)).to.eq(1);
     expect(await room(alice)).to.eq(SNIFFS_PER_SEAL);
-    await time.increase(WHISKER_REGEN_MIN);
+    // The raid also put bob's shutters down: no sniffs until they lift (and a whisker grows back meanwhile).
+    await expect(game.connect(alice).sniff(bob.address, packSniff(scout))).to.be.revertedWithCustomError(game, 'Shielded');
+    await time.increaseTo(Number((await game.getPlayer(bob.address)).shieldUntil));
     const second = await sniff(game, alice, bob, scout);
     expect(Number(second.ev.slot)).to.eq(1);
+  });
+
+  it('shutters: no sniffs while the target\'s shutters are down (rules v2 shuttersBlockSniff), in sniffProblem order', async function () {
+    this.timeout(300_000);
+    const { game, addr } = await deploy(1);
+    for (const [s, n] of [[alice, 'alice'], [bob, 'bob'], [carol, 'carol']] as const) await (await game.connect(s).register(n)).wait();
+    const scout: SniffQuestion = { family: 'scout', lane: 2, from: 3 };
+    // Before any raid bob's shutters are up: sniffs go through.
+    await game.connect(alice).sniff.staticCall(bob.address, packSniff(scout));
+    const receipt = await raid(game, addr, carol, bob, [0, 0, 0, 0, 0, 0, 0], ['plain', 'plain', 'plain']);
+    const shieldUntil = Number((await game.getPlayer(bob.address)).shieldUntil);
+    expect(shieldUntil).to.eq((await blockTime(receipt)) + 240);
+    const whiskersBefore = await game.whiskersOf(alice.address);
+    const roomBefore = Number(await game.sniffRoom(alice.address, bob.address));
+    // Every question waits, the raider who lowered them included (no revenge exception for sniffs).
+    for (const [who, q] of [[alice, scout], [alice, { family: 'vaultUpper' }], [carol, scout]] as const) {
+      expect(shuttersBlockSniff(shieldUntil, (await time.latest()) + 1)).to.eq(true);
+      await expect(game.connect(who).sniff(bob.address, packSniff(q))).to.be.revertedWithCustomError(game, 'Shielded');
+    }
+    // Order: a bad question, a self-sniff and an unregistered target are refused before the shutters.
+    await expect(game.connect(alice).sniff(bob.address, 0)).to.be.revertedWithCustomError(game, 'BadSniff');
+    await expect(game.connect(bob).sniff(bob.address, 1)).to.be.revertedWithCustomError(game, 'SelfSniff');
+    // Nothing was spent.
+    expect(await game.whiskersOf(alice.address)).to.deep.eq(whiskersBefore);
+    expect(Number(await game.sniffRoom(alice.address, bob.address))).to.eq(roomBefore);
+    // The last second of the shutters still refuses (the next block lands one second after increaseTo's); the
+    // second they lift, the sniff goes through.
+    await time.increaseTo(shieldUntil - 2);
+    await expect(game.connect(alice).sniff(bob.address, packSniff(scout))).to.be.revertedWithCustomError(game, 'Shielded');
+    await time.increaseTo(shieldUntil - 1);
+    const lifted = await sniff(game, alice, bob, scout);
+    expect(await blockTime(lifted.receipt)).to.eq(shieldUntil);
+    expect(shuttersBlockSniff(shieldUntil, shieldUntil)).to.eq(false);
   });
 
   describe('revenge: one free raid back, through the shutters, within REVENGE_TTL_MIN', function () {
@@ -1351,6 +1391,50 @@ describe('SqueakeasyGameV2', function () {
       await time.increaseTo(tokenAt + ttl - 1);
       const e2 = await enc();
       await expect(game.connect(bob).revenge(tokenId, ...e2)).to.be.revertedWithCustomError(game, 'RevengeExpired');
+      await armed.restore();
+    });
+
+    it('only the newest token of a (defender, raider) pair works: a newer raid supersedes the older token', async function () {
+      this.timeout(300_000);
+      const ttl = REVENGE_TTL_MIN * SPM_R;
+      const walk: Route = [0, 1, 2, 3, 0, 1, 2];
+      await armed.restore();
+      // Alice raids bob again once his shutters lift: a new token for bob, and the old one stops working.
+      await time.increaseTo(Number((await game.getPlayer(bob.address)).shieldUntil));
+      const again = await raid(game, addr, alice, bob, walk, ['plain', 'plain', 'plain']);
+      const newId = await lastRaidId(game);
+      const newAt = await blockTime(again);
+      expect(newId).to.be.greaterThan(tokenId);
+      await expect(game.connect(bob).revenge(tokenId, ...(await enc32(addr, bob, 0)))).to.be.revertedWithCustomError(game, 'RevengeSuperseded');
+      // Other pairs keep theirs: alice still holds her token against carol (raid 1, carol raided her).
+      const carolsRaid = await game.getRaid(1n);
+      expect([carolsRaid.raider, carolsRaid.defender]).to.deep.eq([carol.address, alice.address]);
+      await game.connect(alice).revenge.staticCall(1n, ...(await enc32(addr, alice, 0)));
+      // Once the old token would have expired too, it still says superseded (rules v2 revengeProblem order) ...
+      await time.increaseTo(tokenAt + ttl);
+      await expect(game.connect(bob).revenge(tokenId, ...(await enc32(addr, bob, 0)))).to.be.revertedWithCustomError(game, 'RevengeSuperseded');
+      // ... while the new token's clock started at the new raid: it works to its last second.
+      await time.increaseTo(newAt + ttl - 2);
+      const receipt = (await (await game.connect(bob).revenge(newId, ...(await enc32(addr, bob, 0)))).wait())!;
+      await measure('revenge', receipt.hash, receipt.gasUsed);
+      expect([(await game.getRaid(newId)).revengeUsed, (await game.getRaid(tokenId)).revengeUsed]).to.deep.eq([true, false]);
+      await armed.restore();
+    });
+
+    it('a used token says RevengeUsed, not superseded; a revenge raid supersedes nothing', async function () {
+      this.timeout(300_000);
+      const walk: Route = [0, 1, 2, 3, 0, 1, 2];
+      await armed.restore();
+      // Bob takes his revenge; that revenge raid earns alice nothing and replaces none of her tokens (her token
+      // against carol, raid 1, is a different pair and still works).
+      await (await game.connect(bob).revenge(tokenId, ...(await enc32(addr, bob, 0)))).wait();
+      await game.connect(alice).revenge.staticCall(1n, ...(await enc32(addr, alice, 0)));
+      // Alice raids bob again: the used token reports used; the new one works.
+      await time.increaseTo(Number((await game.getPlayer(bob.address)).shieldUntil));
+      await raid(game, addr, alice, bob, walk, ['plain', 'plain', 'plain']);
+      const newId = await lastRaidId(game);
+      await expect(game.connect(bob).revenge(tokenId, ...(await enc32(addr, bob, 0)))).to.be.revertedWithCustomError(game, 'RevengeUsed');
+      await game.connect(bob).revenge.staticCall(newId, ...(await enc32(addr, bob, 0)));
       await armed.restore();
     });
   });

@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url';
 
 /**
  * SPEC §13 M5 and PIVOT §6 P4: walk the whole loop on MockGameClient (rules v2), as a judge would:
- * rig pieces within the budget and seal → bank → raid (read a target's manifest, pick a crew, pick a
- * route) → replay (a counter or weak-hit beat plays) → result → loot → upgrade; sleep → raided report.
+ * rig pieces within the budget and seal → bank → raid a rival (read its manifest, pick a crew, pick a
+ * route) → replay (a counter beat plays: the owner's call on P7 open question 16, since camps hold
+ * nothing a level-0 crew counters) → result → loot → upgrade; sleep → raided report.
  * Runs on the production build.
  */
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
@@ -17,8 +18,16 @@ interface Fork {
   lane: number;
 }
 interface MockWorldLite {
+  t: number;
   levels: Record<string, number>;
-  targets: { id: string; name: string; kind: 'rival' | 'camp'; next: number; deck: { layout: { forks: Fork[]; vault: number }; manifest: Record<Kind, number> }[] }[];
+  targets: {
+    id: string;
+    name: string;
+    kind: 'rival' | 'camp';
+    next: number;
+    shieldUntil: number;
+    deck: { layout: { forks: Fork[]; vault: number }; manifest: Record<Kind, number> }[];
+  }[];
 }
 
 /** PIECES names and elements (packages/rules v2 constants), restated so the walk can plan a route. */
@@ -31,8 +40,8 @@ const PIECE: Record<Exclude<Kind, 'empty'>, { name: string; element: 'plain' | '
   guardIron: { name: 'Iron guard', element: 'iron', guard: true },
   guardFrost: { name: 'Frost guard', element: 'frost', guard: true },
 };
-/** An ember lead counters frost and is weak to iron (BEATS: ember beats frost, iron beats ember). */
-const EMBER_MEETS: Partial<Record<string, 'counter' | 'weak'>> = { frost: 'counter', iron: 'weak' };
+/** An ember lead counters frost (BEATS: ember beats frost). Ember is unlocked from crew level 0. */
+const EMBER_COUNTERS = 'frost';
 const covers = (f: Fork, lane: number) => f.kind !== 'empty' && (f.lane === lane || (PIECE[f.kind].guard && (f.lane + 1) % 4 === lane));
 
 function watchConsole(page: Page): string[] {
@@ -59,27 +68,26 @@ async function pickTool(page: Page, name: RegExp, tool: string): Promise<void> {
 }
 
 /**
- * The raid plan: a bandit camp whose next layout holds a piece an ember lead counters or is weak to,
- * the fork it sits on, and a route that dodges every piece before it and then walks into it. The test
- * plays a perfect scout by reading the mock's hidden layout; the page itself only shows the manifest.
+ * The raid plan: a rival (shutters up) whose next layout holds a frost piece, which an ember lead
+ * counters, the fork it sits on, and a route that dodges every piece before it and then walks into it.
+ * The test plays a perfect scout by reading the mock's hidden layout; the page itself only shows the
+ * manifest. In the default world that is 0xmarites (frost guards).
  */
 function planRaid(w: MockWorldLite) {
-  for (const meet of ['counter', 'weak'] as const) {
-    for (const t of w.targets.filter((x) => x.kind === 'camp')) {
-      const { layout, manifest } = t.deck[t.next]!;
-      const col = layout.forks.findIndex((f) => f.kind !== 'empty' && EMBER_MEETS[PIECE[f.kind].element] === meet);
-      if (col < 0) continue;
-      const piece = layout.forks[col]!;
-      const clear = (f: Fork) => [0, 1, 2, 3].find((l) => !covers(f, l))!;
-      const route = layout.forks.map((f, j) => (j === col ? piece.lane : clear(f)));
-      route.push(layout.vault);
-      return { target: t, manifest, col, piece, meet, route };
-    }
+  for (const t of w.targets.filter((x) => x.kind === 'rival' && x.shieldUntil <= w.t)) {
+    const { layout, manifest } = t.deck[t.next]!;
+    const col = layout.forks.findIndex((f) => f.kind !== 'empty' && PIECE[f.kind].element === EMBER_COUNTERS);
+    if (col < 0) continue;
+    const piece = layout.forks[col]!;
+    const clear = (f: Fork) => [0, 1, 2, 3].find((l) => !covers(f, l))!;
+    const route = layout.forks.map((f, j) => (j === col ? piece.lane : clear(f)));
+    route.push(layout.vault);
+    return { target: t, manifest, col, piece, route };
   }
   return null;
 }
 
-test('the whole loop: rig pieces, seal, bank, raid with a crew, a matchup beat, loot, upgrade, sleep, raided report', async ({ page }) => {
+test('the whole loop: rig pieces, seal, bank, raid a rival with a crew, a counter beat, loot, upgrade, sleep, raided report', async ({ page }) => {
   test.setTimeout(300_000);
   const problems = watchConsole(page);
 
@@ -127,21 +135,22 @@ test('the whole loop: rig pieces, seal, bank, raid with a crew, a matchup beat, 
   await expect(toast(page)).toContainText(/vault/i);
   await expect(page.getByTestId('hud-vault')).not.toHaveText(vaultBefore);
 
-  // 3. Raid a bandit camp: read its manifest on the card and in the case file, give the mouse that
-  //    leads the planned fork an ember, pick the route; 4. watch the matchup beat play, then skip; 5. loot.
+  // 3. Raid a rival: read its manifest on the card and in the case file, give the mouse that leads the
+  //    planned fork an ember, pick the route; 4. watch the counter beat play, then skip; 5. loot.
   await page.getByRole('link', { name: /^Raid/ }).click();
   await expect(page).toHaveURL(/\/raid$/);
   await expect(page.getByTestId('target-card').first()).toBeVisible({ timeout: 60_000 });
   const w = await page.evaluate((k) => JSON.parse(window.localStorage.getItem(k) ?? 'null') as MockWorldLite | null, STORAGE_KEY);
   expect(w, 'mock world persisted').not.toBeNull();
   const plan = planRaid(w!);
-  expect(plan, 'a camp with a piece an ember lead counters or is weak to').not.toBeNull();
-  const { target, manifest, col, piece, meet, route } = plan!;
+  expect(plan, 'a rival with a frost piece an ember lead counters').not.toBeNull();
+  const { target, manifest, col, piece, route } = plan!;
   const held = (Object.entries(manifest) as [Exclude<Kind, 'empty'>, number][]).filter(([, n]) => n > 0);
-  const camp = page.locator(`[data-testid="target-card"][data-target="${target.id}"]`);
-  for (const [kind, n] of held) await expect(camp.getByTestId('target-manifest').locator(`[data-kind="${kind}"]`)).toContainText(`×${n}`);
-  await expect(camp.getByTestId('target-manifest')).toContainText(PIECE[piece.kind as Exclude<Kind, 'empty'>].name);
-  await camp.getByRole('button', { name: 'Raid · 1 energy' }).click();
+  const rival = page.locator(`[data-testid="target-card"][data-target="${target.id}"]`);
+  await expect(rival).toHaveAttribute('data-kind', 'rival');
+  for (const [kind, n] of held) await expect(rival.getByTestId('target-manifest').locator(`[data-kind="${kind}"]`)).toContainText(`×${n}`);
+  await expect(rival.getByTestId('target-manifest')).toContainText(PIECE[piece.kind as Exclude<Kind, 'empty'>].name);
+  await rival.getByRole('button', { name: 'Raid · 1 energy' }).click();
 
   await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
   const file = page.getByTestId('crew-manifest');
@@ -164,12 +173,10 @@ test('the whole loop: rig pieces, seal, bank, raid with a crew, a matchup beat, 
   await page.getByRole('button', { name: 'Launch raid · 1 energy' }).click();
   await expect(page.getByTestId('raid-stepper')).toBeVisible();
 
-  // The replay reaches the planned fork and plays the matchup (the log narrates each beat as it starts).
+  // The replay reaches the planned fork and plays the counter (the log narrates each beat as it starts).
   const skip = page.getByRole('button', { name: 'Skip', exact: true });
   await expect(skip).toBeEnabled({ timeout: 30_000 });
-  const guard = PIECE[piece.kind as Exclude<Kind, 'empty'>].guard;
-  const said = meet === 'counter' ? 'countered!' : guard ? 'an? \\w+ guard pounced! .*double damage' : 'weak hit!';
-  const beat = new RegExp(`^Fork ${col + 1}, lane ${piece.lane + 1}: ${said}`);
+  const beat = new RegExp(`^Fork ${col + 1}, lane ${piece.lane + 1}: countered!`);
   await expect(page.getByTestId('replay-log').getByRole('listitem').filter({ hasText: beat })).toHaveCount(1, { timeout: 120_000 });
   await page.screenshot({ path: shot('M5-smoke-replay') });
   const result = page.getByTestId('result-card');
@@ -183,10 +190,11 @@ test('the whole loop: rig pieces, seal, bank, raid with a crew, a matchup beat, 
       { timeout: 60_000, intervals: [1_000] },
     )
     .toBe(true);
-  await expect(page.getByTestId('result-matchups')).toContainText(meet === 'counter' ? /Your crew countered/ : /weak hit stung double/i);
+  await expect(page.getByTestId('result-matchups')).toContainText(/Your crew countered/);
   await page.screenshot({ path: shot('M5-smoke-result'), fullPage: true });
   await page.getByRole('button', { name: 'Find another target' }).click();
-  await expect(camp.getByRole('button')).toHaveText('Cleared today');
+  // A raided rival drops its shutters.
+  await expect(rival.getByRole('button', { name: /^Shutters down/ })).toBeDisabled();
 
   // 6. Upgrade: start one, skip time until the builder finishes.
   await page.getByRole('link', { name: 'Upgrades' }).click();
@@ -216,7 +224,7 @@ test('the whole loop: rig pieces, seal, bank, raid with a crew, a matchup beat, 
   await page.screenshot({ path: shot('M5-smoke-home-done'), fullPage: true });
   await page.getByRole('link', { name: 'Chain log' }).click();
   const log = page.getByTestId('chain-log');
-  for (const call of ['rig(', 'toVault(', 'raid(Bandit camp', 'startUpgrade(', 'finishUpgrade(', 'raid(you, encRoute) by']) {
+  for (const call of ['rig(', 'toVault(', `raid(${target.name}, encRoute`, 'startUpgrade(', 'finishUpgrade(', 'raid(you, encRoute) by']) {
     await expect(log).toContainText(call);
   }
 

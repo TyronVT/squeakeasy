@@ -106,11 +106,30 @@ export function sealSniffRoom(spentOnSeal: number): number {
 }
 
 /**
- * Why a raider cannot ask `q` right now, as a player-facing line, or null if they can.
- * `whiskers` are the raider's settled whiskers; `spentOnSeal` the whiskers they already spent on this seal.
+ * Do the target's shutters stop a sniff? Shutters are up while `now < shieldUntil` (as for raids), and they stop
+ * every sniff: unlike a raid, there is no revenge exception. The contract reverts `Shielded`.
  */
-export function sniffProblem(q: unknown, s: { whiskers: number; spentOnSeal: number }): string | null {
+export function shuttersBlockSniff(shieldUntil: number, now: number): boolean {
+  return now < shieldUntil;
+}
+
+/** `sniffProblem`'s line for a shuttered target (clients reuse it for the contract's `Shielded` on a sniff). */
+export const SNIFF_SHUTTERED = 'Their shutters are down. No sniffing till they lift.';
+
+/**
+ * Why a raider cannot ask `q` right now, as a player-facing line, or null if they can, in the contract's order
+ * (BadSniff, Shielded, SniffLimit, OutOfWhiskers).
+ * `whiskers` are the raider's settled whiskers; `spentOnSeal` the whiskers they already spent on this seal.
+ * `shieldUntil` and `now` (game minutes, both or neither) are the target's shutters: a sniff waits until they lift.
+ */
+export function sniffProblem(
+  q: unknown,
+  s: { whiskers: number; spentOnSeal: number; shieldUntil?: number; now?: number },
+): string | null {
   if (!isValidSniff(q)) return 'That scout has nowhere to go.';
+  if (s.shieldUntil !== undefined && s.now !== undefined && shuttersBlockSniff(s.shieldUntil, s.now)) {
+    return SNIFF_SHUTTERED;
+  }
   const cost = sniffCost(q);
   const room = sealSniffRoom(s.spentOnSeal);
   if (room === 0) return 'You have sniffed this burrow enough until it reseals.';

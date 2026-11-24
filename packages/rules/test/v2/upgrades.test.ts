@@ -6,6 +6,7 @@ import {
   budgetFor,
   CREW_UNLOCKS,
   crewAllowed,
+  GUARD_UNLOCK_COST,
   KIND_UNLOCKS,
   PLACED_KINDS,
   RIG_BUDGET,
@@ -32,6 +33,16 @@ describe('v2 upgrade tracks', () => {
     expect([...unlockedKinds(UPGRADES.kinds.max)].sort()).toEqual([...PLACED_KINDS].sort());
     // Every piece is unlocked exactly once.
     expect(KIND_UNLOCKS.flat()).toHaveLength(PLACED_KINDS.length);
+  });
+
+  it('kinds: the level that unlocks guards costs GUARD_UNLOCK_COST (1,500 gold); the others keep 300 a level', () => {
+    expect(GUARD_UNLOCK_COST).toBe(1500);
+    const last = UPGRADES.kinds.max - 1;
+    expect(KIND_UNLOCKS[last + 1]).toEqual(['guardEmber', 'guardIron', 'guardFrost']);
+    expect(UPGRADES.kinds.cost(last)).toBe(1500);
+    expect([0, 1, 2].map((l) => UPGRADES.kinds.cost(l))).toEqual([300, 600, 1500]);
+    // Times keep the track's step.
+    expect(UPGRADES.kinds.minutes(last)).toBe(270);
   });
 
   it('crew: plain + ember, then iron, then frost', () => {

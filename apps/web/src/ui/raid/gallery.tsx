@@ -5,12 +5,17 @@
 // Listed in /dev/gallery through `domGalleryEntries` in `dev/gallery/registry.ts`.
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { answerSniff, emptyManifest, REVENGE_TTL_MIN, SNIFFS_PER_SEAL, sniffCost, WHISKERS_MAX, type Layout, type SniffQuestion } from '@squeakeasy/rules/v2';
-import type { RevengeEntry, SniffRecord, TargetSummary } from '@/client/GameClient';
+import type { PlayerState, RevengeEntry, SniffOnYou, SniffRecord, TargetSummary } from '@/client/GameClient';
 import type { DomGalleryEntry } from '@/dev/gallery/types';
 import { RevengeSlip } from '@/ui/burrow/RevengeSlip';
+import { SniffedNote } from '@/ui/burrow/SniffedNote';
 import { SniffPanel } from './SniffPanel';
+import { sniffClosedReason } from './sniffCopy';
+import { TargetList } from './TargetList';
+import styles from './raid.module.css';
 
 const SECTION = 'Sniff + revenge (P5)';
+const SECTION_P7 = 'Sniff + revenge, freeze calls (P7)';
 
 /** The sealed layout the demo panel answers from (a gallery stand-in for the contract). */
 const SAMPLE: Layout = {
@@ -45,9 +50,24 @@ interface Demo {
   /** Bumped to remount the slip (replays the stamp). */
   stampKey: number;
   status: RevengeEntry['status'];
+  /** P7 cards: rivals' sniffs on you, the target card's grudge and shutters, the closed sniff note. */
+  sniffedBy: SniffOnYou[];
+  grudge: boolean;
+  shuttered: boolean;
+  closed: 'camp' | 'shutters';
 }
 
-const INITIAL: Demo = { whiskers: WHISKERS_MAX, spent: 0, answers: [], stampKey: 0, status: 'ready' };
+const INITIAL: Demo = {
+  whiskers: WHISKERS_MAX,
+  spent: 0,
+  answers: [],
+  stampKey: 0,
+  status: 'ready',
+  sniffedBy: [],
+  grudge: true,
+  shuttered: true,
+  closed: 'shutters',
+};
 let demo: Demo = INITIAL;
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => {
@@ -106,6 +126,48 @@ function RevengeDemo(): ReactElement {
   );
 }
 
+/** Gallery clock: Day 1 · 14:00. */
+const NOW = 840;
+
+function sniffOnYou(s: Demo, question: SniffQuestion): Demo {
+  const at = NOW - 10 + s.sniffedBy.length;
+  return { ...s, sniffedBy: [{ byId: 'p1', byName: 'nyx.eth', question, at, slot: 0 }, ...s.sniffedBy].slice(0, 5) };
+}
+
+function SniffedDemo(): ReactElement {
+  const s = useDemo();
+  return (
+    <div style={{ width: 360, maxWidth: '100%' }}>
+      {s.sniffedBy.length ? <SniffedNote sniffs={s.sniffedBy} enter={false} /> : <p>Nobody has sniffed you lately. Press a button.</p>}
+    </div>
+  );
+}
+
+function grudgeEntry(): RevengeEntry {
+  return { raidId: 'gallery-card', rivalId: TARGET.id, rivalName: TARGET.name, issuedAt: 480, expiresAt: 480 + REVENGE_TTL_MIN, usedAt: null, status: 'ready', minutesLeft: 1080 };
+}
+
+function CardDemo(): ReactElement {
+  const s = useDemo();
+  const state = { trophies: 150, energy: 3, now: NOW, revenge: s.grudge ? [grudgeEntry()] : [] } as unknown as PlayerState;
+  const target: TargetSummary = { ...TARGET, shieldUntil: s.shuttered ? NOW + 200 : 0 };
+  return (
+    <div style={{ width: 340, maxWidth: '100%' }}>
+      <TargetList state={state} targets={[target]} intel={new Set()} busy={false} onRaid={() => undefined} onRevenge={() => undefined} />
+    </div>
+  );
+}
+
+function ClosedDemo(): ReactElement {
+  const s = useDemo();
+  const target: TargetSummary = s.closed === 'camp' ? { ...TARGET, kind: 'camp', sniffable: false } : { ...TARGET, shieldUntil: NOW + 225 };
+  return (
+    <div style={{ width: 380, maxWidth: '100%' }}>
+      <p className={styles.sniffClosed}>{sniffClosedReason(target, NOW)}</p>
+    </div>
+  );
+}
+
 export const p5GalleryEntries: DomGalleryEntry[] = [
   {
     id: 'p5-sniff-panel',
@@ -132,6 +194,43 @@ export const p5GalleryEntries: DomGalleryEntry[] = [
       { label: 'Stamp it', run: () => update((d) => ({ ...d, status: 'ready', stampKey: d.stampKey + 1 })) },
       { label: 'Used', run: () => update((d) => ({ ...d, status: 'used' })) },
       { label: 'Gone cold', run: () => update((d) => ({ ...d, status: 'expired' })) },
+    ],
+  },
+  {
+    id: 'p7-sniffed-note',
+    section: SECTION_P7,
+    label: '"Noses at your door" on /burrow (rivals’ sniffs on you)',
+    width: 380,
+    height: 340,
+    render: () => <SniffedDemo />,
+    actions: [
+      { label: 'Rival scouts', run: () => update((d) => sniffOnYou(d, { family: 'scout', lane: 2, from: 3 })) },
+      { label: 'Rival asks the vault', run: () => update((d) => sniffOnYou(d, { family: 'vaultUpper' })) },
+      { label: 'Clear', run: () => update((d) => ({ ...d, sniffedBy: [] })) },
+    ],
+  },
+  {
+    id: 'p7-target-revenge',
+    section: SECTION_P7,
+    label: 'Rival card with a grudge (revenge from /raid)',
+    width: 360,
+    height: 760,
+    render: () => <CardDemo />,
+    actions: [
+      { label: 'Grudge on / off', run: () => update((d) => ({ ...d, grudge: !d.grudge })) },
+      { label: 'Shutters on / off', run: () => update((d) => ({ ...d, shuttered: !d.shuttered })) },
+    ],
+  },
+  {
+    id: 'p7-sniff-closed',
+    section: SECTION_P7,
+    label: 'No sniffing here (camp, shutters down)',
+    width: 400,
+    height: 120,
+    render: () => <ClosedDemo />,
+    actions: [
+      { label: 'Shutters down', run: () => update((d) => ({ ...d, closed: 'shutters' })) },
+      { label: 'Camp', run: () => update((d) => ({ ...d, closed: 'camp' })) },
     ],
   },
 ];

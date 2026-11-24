@@ -5,10 +5,28 @@ import { fileURLToPath } from 'node:url';
 /**
  * /raid end to end on the mock client (SPEC §6, §13 M5). Each test gets a fresh browser context,
  * so it starts from a fresh mock world (localStorage is empty).
+ * The mock runs at 'sepolia' latency (12 s a stage, as in Settings), so a slow browser can't race past a
+ * stage before the stepper shows it (owner's call, P7 open question 19). A raid takes about 48 s.
  * Run: `PW_DEV=1 npx playwright test e2e/m5-raid.spec.ts` (or against a production build).
  */
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
 const STORAGE_KEY = 'squeakeasy.mock.v2';
+/** Mock stage delay at 'sepolia' latency is 12 s (STAGE_DELAY_MS): four stages, plus room for a slow machine. */
+const RAID_MS = 90_000;
+
+// Settings → latency 'sepolia' on every page load (the settings JSON is merged, not replaced).
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const k = 'squeakeasy.settings';
+    let v: Record<string, unknown> = {};
+    try {
+      v = (JSON.parse(localStorage.getItem(k) ?? '{}') as Record<string, unknown> | null) ?? {};
+    } catch {
+      v = {};
+    }
+    localStorage.setItem(k, JSON.stringify({ ...v, latency: 'sepolia' }));
+  });
+});
 /** MockGameClient's fault switch: `raid` makes the next raid() revert after `submitted`. */
 const FAULT_KEY = 'squeakeasy.mock.fault';
 
@@ -106,7 +124,7 @@ async function skipToResult(page: Page): Promise<void> {
 async function pickRandomAndLaunch(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Random route' }).click();
   await page.getByRole('button', { name: 'Launch raid · 1 energy' }).click();
-  await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible({ timeout: RAID_MS });
 }
 
 async function noOverflow(page: Page): Promise<void> {
@@ -147,7 +165,7 @@ test.describe('/raid', () => {
   });
 
   test('raid a rival: keyboard + click route, stepper, replay, skip, result', async ({ page }) => {
-    test.setTimeout(210_000);
+    test.setTimeout(300_000);
     const problems = watchConsole(page);
     await openList(page);
     await startRaid(page, 'p1');
@@ -213,7 +231,7 @@ test.describe('/raid', () => {
 
     // Replay plays.
     const progress = page.getByRole('progressbar', { name: 'Replay progress' });
-    await expect(progress).toBeVisible({ timeout: 30_000 });
+    await expect(progress).toBeVisible({ timeout: RAID_MS });
     expect(await page.evaluate(() => (window as unknown as { __stagesSeen: string[] }).__stagesSeen)).toEqual([
       'encrypting',
       'submitted',
@@ -265,7 +283,7 @@ test.describe('/raid', () => {
   });
 
   test('raid a bandit camp (reduced motion): cleared today, energy drops', async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     const problems = watchConsole(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openList(page);
@@ -303,7 +321,7 @@ test.describe('/raid', () => {
   });
 
   test('a raid that fails mid-transaction: toast, back to the list, nothing spent', async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     const problems = watchConsole(page);
     await openList(page);
     const hud = page.getByTestId('hud');
@@ -317,7 +335,8 @@ test.describe('/raid', () => {
     await expect(page.getByTestId('raid-stepper')).toBeVisible();
 
     const toast = page.getByTestId('toast');
-    await expect(toast).toHaveText(/The raid transaction reverted\. Nothing was spent\./, { timeout: 15_000 });
+    // Two stages (about 24 s at 'sepolia' latency), then the revert.
+    await expect(toast).toHaveText(/The raid transaction reverted\. Nothing was spent\./, { timeout: 45_000 });
     await expect(toast).toHaveAttribute('data-tone', 'bad');
     await expect(page.getByRole('heading', { name: 'Pick a target' })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __stagesSeen: string[] }).__stagesSeen)).toEqual(['encrypting', 'submitted']);
@@ -341,7 +360,7 @@ test.describe('/raid on a phone', () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
   test('stacks with no horizontal scroll, controls ≥ 44 px', async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     const problems = watchConsole(page);
     await openList(page);
     await noOverflow(page);

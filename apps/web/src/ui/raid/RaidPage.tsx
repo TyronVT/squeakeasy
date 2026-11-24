@@ -31,6 +31,7 @@ import { crewSpoken, fitCrew } from './crewCopy';
 import { RaidBackdrop, SealingVeil } from './RaidBackdrop';
 import { findRevenge, launchCost, revengeParam } from './revengeFlow';
 import { SniffPanel } from './SniffPanel';
+import { sniffClosedReason } from './sniffCopy';
 import type { RaidReplaySource } from './RaidScene';
 import RaidSceneLazy from './RaidSceneLazy';
 import { StageStepper } from './StageStepper';
@@ -427,7 +428,14 @@ export default function RaidPage(): ReactElement {
     return frame(
       'Pick a target',
       'Raid · stage select',
-      <TargetList state={state} targets={targets} intel={intelIds} busy={busy} onRaid={(t) => void startRaid(t)} />,
+      <TargetList
+        state={state}
+        targets={targets}
+        intel={intelIds}
+        busy={busy}
+        onRaid={(t) => void startRaid(t)}
+        onRevenge={(t, entry) => void startRaid(t, entry)}
+      />,
     );
   }
 
@@ -435,6 +443,8 @@ export default function RaidPage(): ReactElement {
   const kicker = revenge ? 'Revenge raid · free, shutters or not' : camp ? 'Bandit camp · new every day' : 'Rival burrow';
   // The target as the store has it now (sniffs left change after each sniff).
   const live = targets.find((t) => t.id === target.id) ?? target;
+  // Camps keep no seal to sniff, and shutters keep every nose out (a revenge raid still walks in).
+  const sniffClosed = sniffClosedReason(live, state.now);
 
   if (view.kind === 'crew') {
     return frame(
@@ -501,7 +511,11 @@ export default function RaidPage(): ReactElement {
             </div>
             <p className={styles.lede}>{ROUTE_LEDE}</p>
           </div>
-          {live.sniffable !== false && (
+          {sniffClosed ? (
+            <p className={styles.sniffClosed} data-testid="sniff-closed">
+              {sniffClosed}
+            </p>
+          ) : (
             <SniffPanel
               target={live}
               whiskers={state.whiskers}

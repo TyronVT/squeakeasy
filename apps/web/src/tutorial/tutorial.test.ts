@@ -47,7 +47,8 @@ import {
   WHISKERS,
   type Draft,
 } from './sandbox';
-import { ONBOARDING_GATE_SCRIPT, safeNext } from './onboarded';
+import { ONBOARDED as E2E_ONBOARDED } from '../../e2e/onboarded';
+import { ONBOARDED_KEY, ONBOARDED_VERSION, ONBOARDING_GATE_SCRIPT, safeNext } from './onboarded';
 
 /** Every way to rig all six forks from a new player's pieces (spikes and ember grates), with a spread of lanes and vaults. */
 const fullRigs = function* (): Generator<Layout> {
@@ -268,5 +269,27 @@ describe('onboarding gate', () => {
 
   it('the head script is valid JavaScript', () => {
     expect(() => new Function(ONBOARDING_GATE_SCRIPT)).not.toThrow();
+  });
+
+  /** Run the head script against a fake location and storage; returns where it sent the player, or null. */
+  const gate = (path: string, flag: string | null): string | null => {
+    let to: string | null = null;
+    const location = { pathname: path, search: '', hash: '', replace: (u: string) => void (to = u) };
+    const localStorage = { getItem: (k: string) => (k === ONBOARDED_KEY ? flag : null) };
+    new Function('location', 'localStorage', ONBOARDING_GATE_SCRIPT)(location, localStorage);
+    return to;
+  };
+
+  it('sends v1-tutorial finishers through the new tutorial once (P7 open question 21)', () => {
+    expect(ONBOARDED_VERSION).toBe('2');
+    expect(gate('/raid', '1')).toBe('/tutorial?next=%2Fraid');
+    expect(gate('/raid', null)).toBe('/tutorial?next=%2Fraid');
+    expect(gate('/raid', ONBOARDED_VERSION)).toBeNull();
+    expect(gate('/tutorial', '1')).toBeNull();
+    expect(gate('/dev/gallery', null)).toBeNull();
+  });
+
+  it('the e2e configs seed the current flag (e2e/onboarded.ts)', () => {
+    expect(E2E_ONBOARDED).toEqual({ name: ONBOARDED_KEY, value: ONBOARDED_VERSION });
   });
 });

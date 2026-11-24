@@ -27,7 +27,6 @@ import {
   ELEMENTS,
   FORKS,
   fullWhiskers,
-  isValidSniff,
   issueRevenge,
   LANES,
   manifestProblem,
@@ -42,6 +41,7 @@ import {
   revengeMinutesLeft,
   revengeProblem,
   revengeStatus,
+  SCOUT_STARTS,
   sealSniffRoom,
   settleWhiskers,
   shuttersBlock,
@@ -70,6 +70,7 @@ import {
 } from '@squeakeasy/rules/v2';
 import {
   CHECKLIST,
+  NO_CAMP_SNIFF,
   STAGE_DELAY_MS,
   type ChainLogEntry,
   type ChecklistKey,
@@ -84,12 +85,14 @@ import {
   type RaidResult,
   type RaidStage,
   type RevengeEntry,
+  type SniffOnYou,
   type SniffReceipt,
   type SniffRecord,
   type TargetSummary,
   type TxReceipt,
 } from './GameClient';
 import { cloneLayout, manifestText, randomRig, type LayoutLevels, type LayoutStyle } from './layouts';
+import { newestRevengeFirst, recentSniffs } from './recent';
 import { fakeHandle, shortHandle } from './handles';
 
 /** v2 since P4 (rules v2 layouts, manifests and crews). A v1 save is dropped on load. */
@@ -111,6 +114,8 @@ const START_MINUTE = 480; // Day 1 · 08:00
 const REVENGE_KEEP_MIN = DAY_MIN;
 /** At most this many revenge tokens are kept. */
 const REVENGE_KEEP = 8;
+/** Chance that a rival sniffs your burrow before raiding it (always before the first raid on you, for the demo). */
+const RIVAL_SNIFF_CHANCE = 0.6;
 
 /** One sealed layout of a mock rival or camp. */
 interface MockRig {
@@ -144,6 +149,15 @@ interface MockTarget {
   vault: number;
   shieldUntil: GameMinutes;
   cleared: boolean;
+}
+
+/** A rival's sniff on the player's burrow (P7: the defender's side of a sniff). */
+interface MockSniffOnYou {
+  /** The rival's target id. */
+  by: string;
+  question: SniffQuestion;
+  at: GameMinutes;
+  slot: number;
 }
 
 /** Everything the mock persists. Bump `v` on breaking changes (old saves are dropped). */
@@ -183,6 +197,13 @@ export interface MockWorld {
   /** Counters for raid ids and seal ids. */
   raidSeq: number;
   sealSeq: number;
+  /**
+   * A second RNG state for rivals' sniffs on you, so adding them left the main stream (layouts, routes,
+   * outcomes) exactly as it was.
+   */
+  srng: number;
+  /** Rivals' sniffs on the player, newest first (pruned to `SNIFFED_KEEP_MIN` / `SNIFFED_KEEP`). */
+  sniffedBy: MockSniffOnYou[];
 }
 
 export interface MockOptions {
@@ -214,6 +235,14 @@ function nextRandom(w: { rng: number }): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+/** A step of the side stream (rivals' sniffs on you). */
+function nextSideRandom(w: { srng: number }): number {
+  const s = { rng: w.srng };
+  const r = nextRandom(s);
+  w.srng = s.rng;
+  return r;
+}
+
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 /** Give a freshly rigged layout its seal id. */
@@ -238,6 +267,8 @@ function migrate(w: MockWorld): MockWorld {
   if (typeof o.sniffs !== 'object' || o.sniffs === null) w.sniffs = {};
   if (!Array.isArray(o.revenge)) w.revenge = [];
   if (o.reportRaidId === undefined) w.reportRaidId = null;
+  if (typeof o.srng !== 'number') w.srng = (w.rng ^ 0x51ff1e) >>> 0;
+  if (!Array.isArray(o.sniffedBy)) w.sniffedBy = [];
   return w;
 }
 
@@ -285,6 +316,8 @@ export function createWorld(seed = 0x5eed): MockWorld {
     reportRaidId: null,
     raidSeq: 0,
     sealSeq: 0,
+    srng: (seed ^ 0x51ff1e) >>> 0,
+    sniffedBy: [],
   } satisfies Omit<MockWorld, 'rng'>);
   const rival = (
     id: string,
@@ -495,12 +528,36 @@ export class MockGameClient implements GameClient {
     };
   }
 
-  /** Drop used and expired tokens a day after they stopped working; keep the newest few. */
+  /** The tokens still in play, newest first: the newest per rival (rules v2 `newestRevenge`, P7 open question 9). */
+  private liveRevenge(): RevengeToken<string>[] {
+    return newestRevengeFirst(this.w.revenge, (tok) => tok);
+  }
+
+  /**
+   * Drop tokens a day after they stopped working and keep the newest few. A token a newer raid by the same
+   * rival replaced stopped working at that raid; it stays stored (hidden from `getState`) so `revenge` can
+   * refuse it with the rules' reason, as the contract does (`RevengeSuperseded`), instead of "no revenge".
+   */
   private pruneRevenge(): void {
     const w = this.w;
-    w.revenge = w.revenge
-      .filter((tok) => w.t < (tok.usedAt ?? revengeExpiresAt(tok)) + REVENGE_KEEP_MIN || tok.raidId === w.reportRaidId)
-      .slice(0, REVENGE_KEEP);
+    const all = w.revenge; // newest first
+    const live = new Set(this.liveRevenge());
+    const stoppedAt = (tok: RevengeToken<string>, i: number): number => {
+      const own = tok.usedAt ?? revengeExpiresAt(tok);
+      if (live.has(tok)) return own;
+      // Replaced: by the nearest newer token from the same rival (earlier in this newest-first list).
+      const newer = all.slice(0, i).reverse().find((u) => u.rival === tok.rival);
+      return newer ? Math.min(own, newer.issuedAt) : own;
+    };
+    let shown = 0;
+    let replaced = 0;
+    const kept = all.filter(
+      (tok, i) =>
+        (w.t < stoppedAt(tok, i) + REVENGE_KEEP_MIN || tok.raidId === w.reportRaidId) &&
+        (live.has(tok) ? shown++ < REVENGE_KEEP : replaced++ < REVENGE_KEEP),
+    );
+    // A replaced token never outlives the token that replaced it (else it would count as the newest again).
+    w.revenge = kept.filter((tok) => live.has(tok) || kept.some((u) => live.has(u) && u.rival === tok.rival));
   }
 
   /** The player's `kinds` and `budget` levels (what an auto-filled layout may hold). */
@@ -539,7 +596,16 @@ export class MockGameClient implements GameClient {
       whiskers: whisk.whiskers,
       whiskersMax: this.whiskerCap(),
       whiskersNextIn: whisk.nextIn,
-      revenge: w.revenge.map((tok) => this.revengeEntry(tok)),
+      revenge: this.liveRevenge().map((tok) => this.revengeEntry(tok)),
+      sniffsOnYou: recentSniffs(w.sniffedBy, w.t).map(
+        (s): SniffOnYou => ({
+          byId: s.by,
+          byName: w.targets.find((t) => t.id === s.by)?.name ?? s.by,
+          question: s.question,
+          at: s.at,
+          slot: s.slot,
+        }),
+      ),
       trophies: w.trophies,
       league: `${leagueFor(w.trophies)} league`,
       shieldUntil: w.shieldUntil,
@@ -572,7 +638,8 @@ export class MockGameClient implements GameClient {
       deckSize: t.deck.length,
       shieldUntil: t.shieldUntil,
       cleared: t.cleared,
-      sniffsLeft: sealSniffRoom(this.w.sniffs[this.sniffKey(t)]?.spent ?? 0),
+      // Camps keep no seal to sniff (as on chain): no panel, no sniffs.
+      ...(t.kind === 'camp' ? { sniffsLeft: 0, sniffable: false } : { sniffsLeft: sealSniffRoom(this.w.sniffs[this.sniffKey(t)]?.spent ?? 0) }),
       sealedHandle: shortHandle(fakeHandle(`${t.id}:${t.store}:${t.vault}`, 'gold')),
     }));
   }
@@ -587,7 +654,7 @@ export class MockGameClient implements GameClient {
 
   async getSniffs(targetId: string): Promise<SniffRecord[]> {
     const t = this.w.targets.find((x) => x.id === targetId);
-    return t ? clone(this.w.sniffs[this.sniffKey(t)]?.asked ?? []) : [];
+    return t && t.kind !== 'camp' ? clone(this.w.sniffs[this.sniffKey(t)]?.asked ?? []) : [];
   }
 
   async markReportSeen(): Promise<void> {
@@ -645,6 +712,7 @@ export class MockGameClient implements GameClient {
       this.pruneSniffs();
     }
     this.pruneRevenge();
+    w.sniffedBy = recentSniffs(w.sniffedBy, w.t);
   }
 
   async sleep(): Promise<DefenseReport | null> {
@@ -674,6 +742,8 @@ export class MockGameClient implements GameClient {
     const rival = rivals[Math.floor(nextRandom(w) * rivals.length)]!;
     const attacker = rival.name;
     const slot = w.next;
+    // They may case the joint first: the questions are public (you see them on /burrow), the answers aren't.
+    this.rivalSniffs(rival, slot);
     const sl = w.deck[slot]!;
     const autoFilled = !sl.saved;
     // An unsealed slot auto-fills with a random layout that is valid at your levels.
@@ -703,6 +773,8 @@ export class MockGameClient implements GameClient {
     const raidId = `r${++w.raidSeq}`;
     // Mock rivals never take revenge on you, so this raid always earns a token (a revenge raid would not).
     const token = issueRevenge({ id: raidId, raider: rival.id, defender: ME, kind: 'rival', at: w.t, revenge: false });
+    // Only the newest token per rival counts: this one replaces any older one from the same rival (rules v2
+    // `newestRevenge`); the older stays stored, hidden, until pruned, so `revenge` can say why it no longer works.
     if (token) w.revenge.unshift(token);
     w.reportRaidId = raidId;
     this.pruneRevenge();
@@ -717,6 +789,43 @@ export class MockGameClient implements GameClient {
       `${attacker} + you`,
     );
     return clone({ ...report, revenge: token ? this.revengeEntry(token) : null });
+  }
+
+  /**
+   * A rival sniffs your burrow before raiding it (always before the first raid on you, then now and then):
+   * one scout or the vault question, sometimes a second scout, on the slot that defends next. Uses the side
+   * RNG stream. Nobody here computes the answer: only the asker could read it.
+   */
+  private rivalSniffs(rival: MockTarget, slot: number): void {
+    const w = this.w;
+    const rand = () => nextSideRandom(w);
+    if (w.raidSeq > 0 && rand() >= RIVAL_SNIFF_CHANCE) return;
+    const scout = (): SniffQuestion => ({
+      family: 'scout',
+      lane: Math.floor(rand() * LANES) as Lane,
+      from: SCOUT_STARTS[Math.floor(rand() * SCOUT_STARTS.length)]!,
+    });
+    const asked: SniffQuestion[] = [];
+    if (rand() < 0.25) asked.push({ family: 'vaultUpper' });
+    else {
+      const first = scout();
+      asked.push(first);
+      // Sometimes a second scout, never the same one twice (two scouts use up the seal's two sniffs).
+      const second = rand() < 0.3 ? scout() : null;
+      if (second && JSON.stringify(second) !== JSON.stringify(first)) asked.push(second);
+    }
+    for (const q of asked) {
+      w.sniffedBy.unshift({ by: rival.id, question: q, at: w.t, slot });
+      const cost = sniffCost(q);
+      pushLog(
+        w,
+        `sniff(you, 0x${packSniff(q).toString(16).padStart(2, '0')}) by ${rival.name}`,
+        `${describeSniff(q)} · ${cost} ${cost === 1 ? 'whisker' : 'whiskers'} · the question is public`,
+        `answer ${h(w, 'sniff', `you:${packSniff(q)}`)}`,
+        `${rival.name} (only the asker)`,
+      );
+    }
+    w.sniffedBy = recentSniffs(w.sniffedBy, w.t);
   }
 
   // ---------------------------------------------------------------------------
@@ -808,12 +917,19 @@ export class MockGameClient implements GameClient {
     const w = this.w;
     const t = w.targets.find((x) => x.id === targetId);
     if (!t) throw new Error('That burrow is gone');
-    if (!isValidSniff(question)) throw new Error('That scout has nowhere to go.');
-    if (t.cleared) throw new Error('That camp is already cleared. Nothing left to sniff out.');
+    // Camps keep no seal to sniff, as on chain (owner's call, P7 open question 7).
+    if (t.kind === 'camp') throw new Error(NO_CAMP_SNIFF);
     const key = this.sniffKey(t);
     const entry = w.sniffs[key] ?? { spent: 0, asked: [] };
     const cap = this.whiskerCap();
-    const problem = sniffProblem(question, { whiskers: this.whiskersNow().whiskers, spentOnSeal: entry.spent });
+    // Rules v2 `sniffProblem`, in the contract's order: a bad question, the target's shutters (they stop every
+    // sniff, a revenge raid's too: P7 open question 8), the seal's limit, whiskers.
+    const problem = sniffProblem(question, {
+      whiskers: this.whiskersNow().whiskers,
+      spentOnSeal: entry.spent,
+      shieldUntil: t.shieldUntil,
+      now: w.t,
+    });
     if (problem) throw new Error(problem);
     const q = clone(question);
     const cost = sniffCost(q);
@@ -870,7 +986,8 @@ export class MockGameClient implements GameClient {
     const w = this.w;
     const tok = w.revenge.find((x) => x.raidId === raidId);
     if (!tok) throw new Error('No revenge on that raid. Only a rival raid on you earns one.');
-    const problem = revengeProblem(tok, ME, tok.rival, w.t);
+    // Rules v2 order: used, replaced by a newer raid from the same rival, expired (rules keep tokens oldest first).
+    const problem = revengeProblem(tok, ME, tok.rival, w.t, [...w.revenge].reverse());
     if (problem) throw new Error(problem);
     const blocker = this.raidBlocker(tok.rival, true);
     if (blocker) throw new Error(blocker);
@@ -909,7 +1026,7 @@ export class MockGameClient implements GameClient {
     if (token) {
       // Single use: the token is spent with the transaction (rules v2 `useRevenge`).
       const i = w.revenge.indexOf(token);
-      if (i >= 0) w.revenge[i] = spendRevenge(token, ME, t.id, w.t);
+      if (i >= 0) w.revenge[i] = spendRevenge(token, ME, t.id, w.t, [...w.revenge].reverse());
     }
     w.phase = 'raid';
     this.save();

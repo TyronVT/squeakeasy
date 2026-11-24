@@ -45,6 +45,7 @@ import {
 import { useWide, WIDE_MQ } from './editor/useWide';
 import { BankPanel } from './BankPanel';
 import { ReportCard } from './ReportCard';
+import { SniffedNote } from './SniffedNote';
 import { ResultSplash } from './ResultSplash';
 import StageLazy from './StageLazy';
 import { SlotTabs } from './SlotTabs';
@@ -852,6 +853,8 @@ export default function Burrow(): ReactElement {
               />
             ) : null}
           </div>
+
+          {state ? <SniffedNote sniffs={state.sniffsOnYou} /> : null}
 
           {state ? <BankPanel state={state} observer={observer} busy={busy} enter={2} /> : null}
 

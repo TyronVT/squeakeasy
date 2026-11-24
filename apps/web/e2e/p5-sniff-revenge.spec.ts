@@ -7,7 +7,8 @@ import { isConsoleProblem } from './console';
  * P5 (docs/PIVOT.md §2.5, §2.6, §2.9) on the mock client: the sniff panel on /raid (a scout, the
  * vault question at 2 whiskers, the per-seal limit, answers pinned on the route board) and a revenge
  * raid from the defense report through crew → route → replay, with no energy spent. Fresh world per
- * test (empty localStorage).
+ * test (empty localStorage). P7 (the owner's calls on open questions 7, 8, 10, 11): no sniff panel on camps or
+ * behind shutters, revenge from the rival's card, and the "Noses at your door" note on /burrow.
  * Run: `PW_DEV=1 npx playwright test e2e/p5-sniff-revenge.spec.ts` (or against a production build).
  */
 const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
@@ -46,6 +47,14 @@ async function axe(page: Page): Promise<string[]> {
 }
 
 const card = (page: Page, id: string) => page.locator(`[data-testid="target-card"][data-target="${id}"]`);
+
+/** Skip the replay and wait for the result card. */
+async function skipToResult(page: Page): Promise<void> {
+  const skip = page.getByRole('button', { name: 'Skip', exact: true });
+  await expect(skip).toBeEnabled({ timeout: 30_000 });
+  await skip.click();
+  await expect(page.getByTestId('result-card')).toBeVisible({ timeout: 30_000 });
+}
 
 /** /raid → a target's crew step → the route (default crew). */
 async function openRoute(page: Page, id: string): Promise<void> {
@@ -159,6 +168,72 @@ test.describe('P5 sniff + revenge', () => {
     await expect(after).toBeVisible({ timeout: 60_000 });
     await expect(after.getByRole('heading', { level: 3 })).toHaveText('Revenge taken');
     await expect(after.getByRole('link', { name: 'Take revenge' })).toHaveCount(0);
+    expect(problems).toEqual([]);
+  });
+
+  test('P7: rivals sniff you, no sniffing camps or shuttered burrows, revenge from the rival’s card', async ({ page }) => {
+    test.setTimeout(180_000);
+    const problems = watchConsole(page);
+    // A rival raids you, and cased the joint first (mock rivals always sniff before the first raid on you).
+    await page.goto('/burrow');
+    await expect(page.getByRole('button', { name: 'Simulate an incoming raid' })).toBeVisible({ timeout: 60_000 });
+    await page.getByRole('button', { name: 'Simulate an incoming raid' }).click();
+    const slip = page.getByTestId('report-card').getByTestId('revenge-slip');
+    await expect(slip).toBeVisible();
+    const rival = ((await slip.getByRole('heading', { level: 3 }).textContent()) ?? '').replace('Revenge on ', '');
+    const noses = page.getByTestId('sniffed-note');
+    await expect(noses).toBeVisible();
+    await expect(noses.getByRole('heading', { name: 'Noses at your door' })).toBeVisible();
+    await expect(noses.getByTestId('sniffed-item').first()).toContainText(rival);
+    await expect(noses.getByTestId('sniffed-item').first()).toContainText(/sent a scout down lane \d, F[14]–F[36], on layout \d|asked if layout \d's vault is in the top two lanes/);
+    await expect(noses).toContainText('The answer went to them alone.');
+    expect(await axe(page), 'burrow with the sniffed note').toEqual([]);
+    await page.screenshot({ path: shot('P7-burrow-sniffed') });
+
+    // /raid: the rival's card offers revenge; a camp's route has no sniff panel, only a short note.
+    await page.goto('/raid');
+    await expect(page.getByRole('heading', { name: 'Pick a target' })).toBeVisible({ timeout: 60_000 });
+    const rivalCard = page.getByTestId('target-card').filter({ has: page.getByRole('heading', { name: rival, exact: true }) });
+    await expect(rivalCard.getByTestId('target-revenge')).toContainText(/left to hit back, on the house/);
+    await expect(page.getByTestId('target-revenge')).toHaveCount(1);
+    expect(await axe(page), 'target list with a grudge').toEqual([]);
+    await card(page, 'c1A').getByRole('button', { name: 'Raid · 1 energy' }).click();
+    await page.getByRole('button', { name: 'Pick a route' }).click();
+    await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
+    await expect(page.getByTestId('sniff-closed')).toHaveText('Camps keep no seal to sniff. Save your whiskers for a rival.');
+    await expect(page.getByTestId('sniff-panel')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+
+    // Raid the rival the normal way: their shutters drop.
+    await rivalCard.getByRole('button', { name: 'Raid · 1 energy' }).click();
+    await page.getByRole('button', { name: 'Pick a route' }).click();
+    await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
+    await expect(page.getByTestId('sniff-panel')).toBeVisible();
+    await page.getByRole('button', { name: 'Random route' }).click();
+    await page.getByRole('button', { name: 'Launch raid · 1 energy' }).click();
+    await skipToResult(page);
+    await page.getByRole('button', { name: 'Find another target' }).click();
+
+    // Shutters down: no normal raid, but the grudge still opens a free revenge raid, and no nose gets in.
+    await expect(rivalCard.getByRole('button', { name: /^Shutters down/ })).toBeDisabled();
+    await expect(rivalCard.getByTestId('target-revenge-go')).toBeEnabled();
+    await rivalCard.getByTestId('target-revenge-go').click();
+    await expect(page.getByRole('heading', { name: `Raiding ${rival}` })).toBeVisible();
+    await expect(page.getByTestId('revenge-note')).toContainText(`${rival} raided you`);
+    await page.getByRole('button', { name: 'Pick a route' }).click();
+    await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
+    await expect(page.getByTestId('sniff-closed')).toContainText(/^Their shutters are down, so noses stay out for \d/);
+    await expect(page.getByTestId('sniff-panel')).toHaveCount(0);
+    expect(await axe(page), 'revenge route behind shutters').toEqual([]);
+    await page.screenshot({ path: shot('P7-raid-shutters-no-sniff') });
+    await page.getByRole('button', { name: 'Random route' }).click();
+    await page.getByRole('button', { name: 'Launch raid · free · revenge' }).click();
+    await skipToResult(page);
+    await expect(page.getByTestId('revenge-done')).toBeVisible();
+    await page.getByRole('button', { name: 'Find another target' }).click();
+    // Used up: the card offers it no more.
+    await expect(page.getByTestId('target-revenge')).toHaveCount(0);
     expect(problems).toEqual([]);
   });
 

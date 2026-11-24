@@ -1,9 +1,10 @@
-// First-run flag for the tutorial. Bump ONBOARDED_VERSION to send everyone through a new tutorial.
+// First-run flag for the tutorial. Bump ONBOARDED_VERSION to send everyone through a new tutorial ('2':
+// the rules v2 Heist school, so v1-tutorial finishers see it once).
 // Storage can be blocked (private mode, site data off): reads then count as "onboarded" so the
 // redirect can never loop, and writes fail silently.
 
 export const ONBOARDED_KEY = 'squeakeasy.onboarded';
-export const ONBOARDED_VERSION = '1';
+export const ONBOARDED_VERSION = '2';
 export const TUTORIAL_PATH = '/tutorial';
 
 export function isOnboarded(): boolean {

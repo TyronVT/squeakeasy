@@ -7,11 +7,12 @@
 import { useState, type CSSProperties, type ReactElement } from 'react';
 import { budgetOf, CREW_HP, GUARD_DAMAGE, PIECE_DAMAGE, pieceCount } from '@squeakeasy/rules/v2';
 import { css } from '@/art/tokens';
-import type { PlayerState, TargetSummary } from '@/client/GameClient';
+import type { PlayerState, RevengeEntry, TargetSummary } from '@/client/GameClient';
 import { BoltIcon, PadlockIcon, PlayIcon, TrophyIcon } from '@/ui/icons';
 import { HudButton } from '@/ui/kit';
 import { ManifestRow } from '@/ui/v2';
 import { manifestLine, plural, targetAction, trophyBand } from './raidCopy';
+import { revengeCardLine, revengeOn } from './revengeFlow';
 import styles from './raid.module.css';
 
 export interface TargetListProps {
@@ -21,6 +22,8 @@ export interface TargetListProps {
   intel: ReadonlySet<string>;
   busy: boolean;
   onRaid(t: TargetSummary): void;
+  /** Hit back at a rival who raided you (their card offers it while your newest grudge on them is ready). */
+  onRevenge(t: TargetSummary, entry: RevengeEntry): void;
 }
 
 const O = css('outline');
@@ -68,7 +71,7 @@ function stampFor(label: string): string | null {
 }
 
 /** "Pick a target" (prototype `targetList`): balances stay sealed, so you choose on trophies and the manifest. */
-export function TargetList({ state, targets, intel, busy, onRaid }: TargetListProps): ReactElement {
+export function TargetList({ state, targets, intel, busy, onRaid, onRevenge }: TargetListProps): ReactElement {
   const { lo, hi } = trophyBand(state.trophies);
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -107,6 +110,9 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
           const points = budgetOf(t.manifest);
           const pieces = pieceCount(t.manifest);
           const pick = () => setSelected(t.id);
+          // Revenge ignores shutters and costs no energy, so it stays open when the raid button doesn't.
+          const grudge = camp ? null : revengeOn(t.id, state.revenge);
+          const grudgeId = `target-${t.id}-grudge`;
           return (
             <li
               key={t.id}
@@ -116,7 +122,8 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
               data-target={t.id}
               data-kind={camp ? 'camp' : 'rival'}
               data-selected={selected === t.id ? '' : undefined}
-              data-locked={action.disabled ? '' : undefined}
+              data-locked={action.disabled && !grudge ? '' : undefined}
+              data-revenge={grudge ? '' : undefined}
               style={{ '--i': i } as CSSProperties}
               onPointerEnter={(e) => {
                 if (e.pointerType === 'mouse') pick();
@@ -219,6 +226,26 @@ export function TargetList({ state, targets, intel, busy, onRaid }: TargetListPr
                 >
                   {action.label}
                 </HudButton>
+                {grudge ? (
+                  <div className={styles.cardGrudge} data-testid="target-revenge">
+                    <p id={grudgeId} className={styles.cardGrudgeLine}>
+                      {revengeCardLine(grudge)}
+                    </p>
+                    <HudButton
+                      variant="danger"
+                      size="md"
+                      block
+                      sound="confirm"
+                      icon={<PlayIcon />}
+                      disabled={busy}
+                      onClick={() => onRevenge(t, grudge)}
+                      aria-describedby={`${titleId} ${grudgeId}`}
+                      testId="target-revenge-go"
+                    >
+                      Take revenge · free
+                    </HudButton>
+                  </div>
+                ) : null}
               </div>
             </li>
           );

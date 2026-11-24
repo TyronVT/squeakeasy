@@ -3,12 +3,15 @@ import {
   RAID_ENERGY_COST,
   REVENGE_ENERGY_COST,
   REVENGE_TTL_MIN,
+  addRevenge,
   issueRevenge,
+  newestRevenge,
   raidEnergyCost,
   revengeExpiresAt,
   revengeMinutesLeft,
   revengeProblem,
   revengeStatus,
+  revengeSuperseded,
   shuttersBlock,
   useRevenge,
   type RevengeToken,
@@ -80,5 +83,54 @@ describe('revenge raids', () => {
     expect(shuttersBlock(2000, 1500, true)).toBe(false);
     expect(shuttersBlock(2000, 2000, false)).toBe(false);
     expect(shuttersBlock(0, 1500, false)).toBe(false);
+  });
+});
+
+describe('only the newest token per (defender, raider) pair counts', () => {
+  const again = issueRevenge({ ...raid, id: 'raid-9', at: 1300 }) as RevengeToken;
+  const other = issueRevenge({ ...raid, id: 'raid-8', raider: 'pip', at: 1200 }) as RevengeToken;
+  const theirs = issueRevenge({ ...raid, id: 'raid-10', defender: 'pip', at: 1250 }) as RevengeToken;
+
+  it('a newer raid by the same raider replaces the older token', () => {
+    const tokens = [token, other, again];
+    expect(revengeSuperseded(token, tokens)).toBe(true);
+    expect(revengeSuperseded(again, tokens)).toBe(false);
+    expect(newestRevenge(tokens)).toEqual([other, again]);
+  });
+
+  it('other raiders and other defenders keep their own tokens', () => {
+    const tokens = [token, other, theirs];
+    expect(newestRevenge(tokens)).toEqual(tokens);
+    expect(revengeSuperseded(other, [other, again])).toBe(false);
+  });
+
+  it('a tie on the minute goes to the later token in the list (issue order)', () => {
+    const tie = issueRevenge({ ...raid, id: 'raid-11', at: 1000 }) as RevengeToken;
+    expect(newestRevenge([token, tie])).toEqual([tie]);
+    expect(newestRevenge([tie, token])).toEqual([token]);
+  });
+
+  it('addRevenge drops the older token of the pair, and adds nothing for null', () => {
+    expect(addRevenge([token, other], again)).toEqual([other, again]);
+    expect(addRevenge([token], null)).toEqual([token]);
+    expect(addRevenge([token], token)).toEqual([token]);
+    // A revenge raid earns no token, so it replaces nothing.
+    expect(addRevenge([token], issueRevenge({ ...raid, id: 'raid-12', at: 1400, revenge: true }))).toEqual([token]);
+  });
+
+  it('the superseded token is refused; the newer one works and its clock starts again', () => {
+    const tokens = addRevenge([token], again);
+    expect(revengeProblem(token, 'bramble', 'whisk', 1400, [token, again])).toMatch(/newer grudge/);
+    expect(() => useRevenge(token, 'bramble', 'whisk', 1400, [token, again])).toThrow(/newer grudge/);
+    expect(revengeProblem(again, 'bramble', 'whisk', 1000 + REVENGE_TTL_MIN, tokens)).toBeNull();
+    // Without the list the check is skipped (older callers).
+    expect(revengeProblem(token, 'bramble', 'whisk', 1400)).toBeNull();
+  });
+
+  it('checks in the contract order: holder and target, used, superseded, expired', () => {
+    const used = useRevenge(token, 'bramble', 'whisk', 1100);
+    expect(revengeProblem(used, 'bramble', 'whisk', 1400, [used, again])).toMatch(/already/);
+    expect(revengeProblem(token, 'bramble', 'whisk', 1000 + REVENGE_TTL_MIN, [token, again])).toMatch(/newer grudge/);
+    expect(revengeProblem(token, 'whisk', 'bramble', 1400, [token, again])).toMatch(/someone else/);
   });
 });

@@ -45,12 +45,14 @@ import {
   FORKS,
   isValidSniff,
   manifestProblem,
+  newestRevenge,
   packLayout,
   packManifest,
   packRoute,
   packSniff,
   revealedCells,
   REVENGE_TTL_MIN,
+  revengeSuperseded,
   sniffCost,
   sniffProblem,
   SNIFFS_PER_SEAL,
@@ -69,6 +71,7 @@ import {
   type Layout,
   type Manifest,
   type RaidOutcome,
+  type RevengeToken,
   type Route,
   type SniffQuestion,
   type Stars,
@@ -76,6 +79,11 @@ import {
 } from '@squeakeasy/rules/v2';
 import {
   CHECKLIST,
+  NO_CAMP_SNIFF,
+  REVENGE_SUPERSEDED,
+  SHUTTERED_SNIFF,
+  SNIFFED_KEEP,
+  SNIFFED_KEEP_MIN,
   type ChainLogEntry,
   type ChainSession,
   type ChecklistKey,
@@ -88,6 +96,7 @@ import {
   type RaidResult,
   type RaidStage,
   type RevengeEntry,
+  type SniffOnYou,
   type SniffReceipt,
   type SniffRecord,
   type TargetSummary,
@@ -196,6 +205,8 @@ const REVERTS: Record<string, string> = {
   NoRevenge: 'No revenge on that raid. Only a rival raid on you earns one.',
   RevengeUsed: 'You already took your revenge.',
   RevengeExpired: 'Too late: that grudge has gone cold.',
+  // Only the newest token per rival counts (owner's call, P7 open question 9).
+  RevengeSuperseded: REVENGE_SUPERSEDED,
 };
 
 /** Turn any thrown value into a short, player-facing message. */
@@ -618,6 +629,7 @@ export class FhevmGameClient implements GameClient {
 
     const revenge = await this.revengeEntries(evs, now.ts);
     const report = await this.latestReport(evs, revenge);
+    const sniffsOnYou = await this.sniffsOnMe(evs, now.minutes);
     const seen = storageGet(`squeakeasy.reportSeen.${me}`);
     const whiskersMax = whiskerCap(levels.nose);
     const whiskers = Math.min(Number(p.whiskers), whiskersMax);
@@ -635,6 +647,7 @@ export class FhevmGameClient implements GameClient {
       whiskersMax,
       whiskersNextIn: whiskers >= whiskersMax ? null : this.minutesUntil(Number(p.whiskersNextAt), now.ts),
       revenge,
+      sniffsOnYou,
       trophies: Number(p.trophies),
       league: `${leagueFor(Number(p.trophies))} league`,
       shieldUntil: this.minutesAt(Number(p.shieldUntil)),
@@ -665,26 +678,54 @@ export class FhevmGameClient implements GameClient {
   }
 
   /**
+   * Rivals' recent sniffs on this player's burrow, newest first, from the contract's `Sniffed` events: what
+   * was asked (public calldata), by whom and when. The answers are sealed to the askers, so none are read.
+   */
+  private async sniffsOnMe(evs: readonly GameEvent[], nowMinutes: number): Promise<SniffOnYou[]> {
+    const me = this.me;
+    const out: SniffOnYou[] = [];
+    for (const e of [...evs].reverse()) {
+      if (out.length >= SNIFFED_KEEP) break;
+      if (e.eventName !== 'Sniffed') continue;
+      const a = e.args as { asker: Address; target: Address; slot: number | bigint; question: number | bigint };
+      if (!sameAddr(a.target, me) || sameAddr(a.asker, me)) continue;
+      const at = await this.blockMinutes(e.blockNumber);
+      if (nowMinutes - at >= SNIFFED_KEEP_MIN) break;
+      let question: SniffQuestion;
+      try {
+        question = unpackSniff(Number(a.question));
+      } catch {
+        continue; // the contract only accepts valid questions
+      }
+      out.push({ byId: a.asker, byName: await this.nameOf(a.asker), question, at, slot: Number(a.slot) });
+    }
+    return out;
+  }
+
+  /**
    * Revenge tokens this player holds, newest first: one per rival raid on them that was not itself a revenge
    * raid (the contract issues no token for those). Used when a `RevengeTaken` names it. Read from events
-   * alone: a raid's `at` is its block's timestamp.
+   * alone: a raid's `at` is its block's timestamp. Only the newest token per rival is listed: a newer raid by
+   * the same rival replaces the older one (rules v2 `newestRevenge`; `all` lists the replaced ones too).
    */
-  private async revengeEntries(evs: readonly GameEvent[], nowTs: number, keep: string | null = null): Promise<RevengeEntry[]> {
+  private async revengeEntries(evs: readonly GameEvent[], nowTs: number, keep: string | null = null, all = false): Promise<RevengeEntry[]> {
     const me = this.me;
     const usedBy = new Map<string, GameEvent>();
-    const revengeRaids = new Set<string>();
+    const revengeRaids = this.revengeRaidIds(evs);
     for (const e of evs) {
       if (e.eventName !== 'RevengeTaken') continue;
       const a = e.args as { tokenRaidId: bigint; raidId: bigint };
       usedBy.set(String(a.tokenRaidId), e);
-      revengeRaids.add(String(a.raidId));
     }
+    const live = new Set(newestRevenge(this.tokensInRaidOrder(evs, revengeRaids)).map((t) => t.raidId));
     const out: RevengeEntry[] = [];
     for (const e of [...evs].reverse()) {
       if (e.eventName !== 'Raided') continue;
       const a = e.args as { raidId: bigint; raider: Address; defender: Address; camp: boolean };
       const id = String(a.raidId);
       if (a.camp || !sameAddr(a.defender, me) || revengeRaids.has(id)) continue;
+      // A newer raid by this rival replaced this token.
+      if (!all && !live.has(id)) continue;
       const atTs = await this.blockTs(e.blockNumber);
       const used = usedBy.get(id);
       const clock = revengeClock(atTs, nowTs, this.spm, !!used);
@@ -705,6 +746,32 @@ export class FhevmGameClient implements GameClient {
         minutesLeft: clock.minutesLeft,
       });
       if (out.length >= REVENGE_KEEP) break;
+    }
+    return out;
+  }
+
+  /** Ids of raids that were themselves revenge raids (they earn no token). */
+  private revengeRaidIds(evs: readonly GameEvent[]): Set<string> {
+    const ids = new Set<string>();
+    for (const e of evs) if (e.eventName === 'RevengeTaken') ids.add(String((e.args as { raidId: bigint }).raidId));
+    return ids;
+  }
+
+  /**
+   * Every revenge token this player was issued, as rules v2 tokens, oldest first: one per rival raid on them that
+   * was not a revenge raid. Only their order matters here (for `newestRevenge` / `revengeSuperseded`), so
+   * `issuedAt` is the raid id, which the contract hands out in order and compares in its own `RevengeSuperseded`
+   * check; that also spares a block lookup per raid. Never show these `issuedAt`s as times.
+   */
+  private tokensInRaidOrder(evs: readonly GameEvent[], revengeRaids = this.revengeRaidIds(evs)): RevengeToken<string>[] {
+    const me = this.me.toLowerCase();
+    const out: RevengeToken<string>[] = [];
+    for (const e of evs) {
+      if (e.eventName !== 'Raided') continue;
+      const a = e.args as { raidId: bigint; raider: Address; defender: Address; camp: boolean };
+      const id = String(a.raidId);
+      if (a.camp || !sameAddr(a.defender, me) || revengeRaids.has(id)) continue;
+      out.push({ raidId: id, holder: me, rival: a.raider.toLowerCase(), issuedAt: Number(a.raidId), usedAt: null });
     }
     return out;
   }
@@ -1052,16 +1119,24 @@ export class FhevmGameClient implements GameClient {
   }
 
   async sniff(targetId: string, question: SniffQuestion): Promise<SniffReceipt> {
-    if (targetId.startsWith('camp:')) throw new Error('Camps keep no seal to sniff on chain. Try a rival burrow.');
+    if (targetId.startsWith('camp:')) throw new Error(NO_CAMP_SNIFF);
     if (!isValidSniff(question)) throw new Error('That scout has nowhere to go.');
     const me = this.me;
     const target = targetId as Address;
-    const [p, room] = await Promise.all([this.readPlayer(me), this.sniffRoom(target)]);
-    // The rules' wording for whatever the contract would refuse (it checks the same things, in this order).
-    const problem = sniffProblem(question, { whiskers: Number(p.whiskers), spentOnSeal: SNIFFS_PER_SEAL - room });
+    const [p, room, tp, now] = await Promise.all([this.readPlayer(me), this.sniffRoom(target), this.readPlayer(target), this.now()]);
+    // The rules' wording for whatever the contract would refuse (it checks the same things, in this order:
+    // BadSniff, Shielded, SniffLimit, OutOfWhiskers). Shutters stop every sniff (P7 open question 8); both
+    // `shieldUntil` and `now` are chain seconds here, which is all the comparison needs.
+    const problem = sniffProblem(question, {
+      whiskers: Number(p.whiskers),
+      spentOnSeal: SNIFFS_PER_SEAL - room,
+      shieldUntil: Number(tp.shieldUntil),
+      now: now.ts,
+    });
     if (problem) throw new Error(problem);
     const r = await this.send('sniff', [target, packSniff(question)]);
-    if (!r.ok) throw new Error(r.error);
+    // Shutters that came down after the check above: `Shielded` on a sniff gets the sniff's line, not the raid's.
+    if (!r.ok) throw new Error(r.error === REVERTS.Shielded ? SHUTTERED_SNIFF : r.error);
     const ev = parseEventLogs({ abi, logs: r.logs ?? [], eventName: 'Sniffed' })[0];
     if (!ev) throw new Error('The sniff went through but no Sniffed event was found.');
     const handle = ev.args.answer as Hex;
@@ -1103,10 +1178,17 @@ export class FhevmGameClient implements GameClient {
     } catch {
       throw new Error(REVERTS.NoRevenge!);
     }
-    // Player-facing reasons first (the contract refuses the same: NoRevenge, RevengeUsed, RevengeExpired).
-    const tok = (await this.revengeEntries(await this.events(), (await this.now()).ts, raidId)).find((t) => t.raidId === raidId);
+    // Player-facing reasons first, in the contract's order (NoRevenge, RevengeUsed, RevengeSuperseded,
+    // RevengeExpired); the contract refuses the same. Only the newest token per rival counts (rules v2
+    // `revengeSuperseded`, on the tokens in raid order).
+    const evs = await this.events();
+    const tokens = await this.revengeEntries(evs, (await this.now()).ts, raidId, true);
+    const tok = tokens.find((t) => t.raidId === raidId);
     if (!tok) throw new Error(REVERTS.NoRevenge!);
     if (tok.status === 'used') throw new Error(REVERTS.RevengeUsed!);
+    const order = this.tokensInRaidOrder(evs);
+    const raw = order.find((t) => t.raidId === raidId);
+    if (raw && revengeSuperseded(raw, order)) throw new Error(REVENGE_SUPERSEDED);
     if (tok.status === 'expired') throw new Error(REVERTS.RevengeExpired!);
     const result = await this.runRaid(route, crew, onProgress, (handle, proof) => this.send('revenge', [id, handle, proof]));
     return { ...result, revenge: true };

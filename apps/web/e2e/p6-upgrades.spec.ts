@@ -27,7 +27,7 @@ async function openRich(page: Page): Promise<void> {
     if (sessionStorage.getItem('p6-upgrades-e2e')) return;
     sessionStorage.setItem('p6-upgrades-e2e', '1');
     localStorage.clear();
-    localStorage.setItem('squeakeasy.onboarded', '1'); // e2e/onboarded.ts
+    localStorage.setItem('squeakeasy.onboarded', '2'); // e2e/onboarded.ts
   });
   await page.goto('/upgrades');
   await expect(page.getByTestId('builder')).toBeVisible({ timeout: 60_000 });

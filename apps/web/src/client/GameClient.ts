@@ -99,9 +99,16 @@ export interface PlayerState {
   whiskersNextIn: number | null;
   /**
    * Revenge tokens this player holds (PIVOT §2.6), newest first: one per rival raid on them, valid
-   * `REVENGE_TTL_MIN` game minutes, single use. Used and expired ones stay listed for a while.
+   * `REVENGE_TTL_MIN` game minutes, single use. Only the newest per rival counts (a newer raid by the same
+   * rival replaces the older token), so a rival appears at most once. Used and expired ones stay listed
+   * for a while.
    */
   revenge: RevengeEntry[];
+  /**
+   * Recent sniffs rivals asked about this player's burrow, newest first (`SNIFFED_KEEP_MIN` game minutes,
+   * at most `SNIFFED_KEEP`). The questions are public; the answers went to the askers alone.
+   */
+  sniffsOnYou: SniffOnYou[];
   trophies: number;
   league: string;
   /** Shutters (shield) end; ≤ now means down. */
@@ -149,8 +156,8 @@ export interface TargetSummary {
    */
   sniffsLeft: number;
   /**
-   * False when this target can't be sniffed at all (on chain, camps keep no seal to sniff), so the sniff
-   * panel is not offered. Absent means it can be.
+   * False when this target can't be sniffed at all (camps keep no seal to sniff), so the sniff panel is not
+   * offered. Absent means it can be, shutters permitting: no sniff gets through while `shieldUntil` is ahead.
    */
   sniffable?: boolean;
   /** Fake handle of their (encrypted) gold. Balances are never shown. */
@@ -204,6 +211,34 @@ export interface SniffRecord {
   answer: SniffAnswer;
   at: GameMinutes;
 }
+
+/**
+ * A sniff a rival asked about your burrow (PIVOT §2.5). Everyone can see the question; only the asker can
+ * read the answer, so the defender never learns what it told them.
+ */
+export interface SniffOnYou {
+  /** The rival who asked: their target id and name. */
+  byId: string;
+  byName: string;
+  question: SniffQuestion;
+  at: GameMinutes;
+  /** Your layout slot it asked about (the one that defended next at the time). */
+  slot: number;
+}
+
+/** Sniffs on you stay listed this long (game minutes)... */
+export const SNIFFED_KEEP_MIN = 1440;
+/** ...and at most this many. */
+export const SNIFFED_KEEP = 5;
+
+/** Player-facing refusals both clients share. */
+export const NO_CAMP_SNIFF = 'Camps keep no seal to sniff. Try a rival burrow.';
+/**
+ * Rules v2's lines for a shuttered sniff (`sniffProblem`; the contract reverts `Shielded`) and a replaced revenge
+ * token (`revengeProblem`; the contract reverts `RevengeSuperseded`), re-exported so both clients and the UI say
+ * exactly what the rules say.
+ */
+export { SNIFF_SHUTTERED as SHUTTERED_SNIFF, REVENGE_SUPERSEDED } from '@squeakeasy/rules/v2';
 
 /** What `sniff()` hands back. */
 export interface SniffReceipt extends SniffRecord {
@@ -264,12 +299,13 @@ export interface GameClient {
   /**
    * Ask the layout that defends `targetId`'s next raid one question (PIVOT §2.5, §2.9). The question
    * is public; the answer is decrypted for the asker only. Spends whiskers (scout 1, vault 2) within
-   * the per-seal limit. Throws with a player-facing message (whiskers, the seal's limit, a revert).
+   * the per-seal limit. Refused on camps and while the target's shutters are down. Throws with a
+   * player-facing message (whiskers, the seal's limit, shutters, a revert).
    */
   sniff(targetId: string, question: SniffQuestion): Promise<SniffReceipt>;
   /**
-   * Hit back at the rival who raided you (PIVOT §2.6): the token from `raidId` must be yours, unused and
-   * unexpired. Costs no energy and ignores their shutters; otherwise a normal raid. Throws like `raid`.
+   * Hit back at the rival who raided you (PIVOT §2.6): the token from `raidId` must be yours, unused,
+   * unexpired and the newest from that rival. Costs no energy and ignores their shutters; otherwise a normal raid. Throws like `raid`.
    */
   revenge(raidId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
 

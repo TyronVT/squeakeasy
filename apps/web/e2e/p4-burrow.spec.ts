@@ -41,7 +41,7 @@ async function open(page: Page, edit?: { kinds?: number; slot0?: { forks: Fork[]
     if (sessionStorage.getItem('p4-burrow-e2e')) return;
     sessionStorage.setItem('p4-burrow-e2e', '1');
     localStorage.clear();
-    localStorage.setItem('squeakeasy.onboarded', '1'); // e2e/onboarded.ts
+    localStorage.setItem('squeakeasy.onboarded', '2'); // e2e/onboarded.ts
   });
   await page.goto('/burrow');
   await ready(page);

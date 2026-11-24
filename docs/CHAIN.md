@@ -194,8 +194,9 @@ Its ABI is exported as `@squeakeasy/contracts/v2` (`pnpm --filter @squeakeasy/co
 
 ### Sizes and costs (measured 2026-11-24, P7)
 
-Runtime bytecode against EIP-170's 24,576 bytes: `SqueakeasyGameV2` **24,336** (240 left; init code 25,215 of
-49,152), `SqueakeasyV2Logic` 13,396 (11,180 left), v1 `SqueakeasyGame` 20,679.
+Runtime bytecode against EIP-170's 24,576 bytes: `SqueakeasyGameV2` **24,473** (103 left; init code 25,352 of
+49,152; it was 24,336 before the owner's 2026-11-24 changes: no sniffs through shutters, newest revenge token
+only, guards level at 1,500 gold), `SqueakeasyV2Logic` 13,396 (11,180 left), v1 `SqueakeasyGame` 20,679.
 
 Per transaction on the local cleartext FHEVM stack (worst case over the contract suite; caps: 20,000,000 HCU
 global and 5,000,000 HCU depth per transaction, gate 80%; gas cap 16,777,216, EIP-7825):
@@ -207,7 +208,7 @@ global and 5,000,000 HCU depth per transaction, gate 80%; gas cap 16,777,216, EI
 | `raid` | 12,020,148 (60.1%) | 2,361,128 (47.2%) | 11.47M | 68% |
 | `raidCamp` | 12,232,148 (61.2%) | 2,361,128 (47.2%) | 11.00M | 66% |
 | `sniff` | 434,092 (2.2%) | 215,964 (4.3%) | 1.17M | 7% |
-| `revenge` | 12,020,148 (60.1%) | 2,361,128 (47.2%) | 10.68M (10.95M in the integration run) | 65% |
+| `revenge` | 12,444,148 (62.2%) | 2,361,128 (47.2%) | 10.78M (10.95M in the integration run before the newest-token check) | 64% |
 | `refreshCamps` | 7,249,568 (36.2%) | 529,064 (10.6%) | 8.37M | 50% |
 
 Everything fits. The tightest is gas on `raid`: Hardhat's estimate runs about 15-20% above gas used (13.2M in P2,
@@ -224,8 +225,8 @@ Sepolia ETH too: about 10.5M gas to register, 7.5M per seal and 11M per raid.
 |---|---|---|
 | `sealLayout(slot, layout, manifest)` | `rig(slot, encLayout, proof, manifest)` | `packLayout` → `euint32`; `packManifest` → plain `uint32`. `manifestProblem` is checked first, with the contract's wording. |
 | `raid(target, route, crew)` | `raid` / `raidCamp` | `packRoute(route, crew)` → `euint32`. A locked crew element is refused client-side (the contract would quietly fight it as plain). |
-| `revenge(raidId, route, crew)` | `revenge(raidId, encRouteCrew, proof)` | as `raid`; no energy, shutters ignored, single use |
-| `sniff(target, question)` | `sniff(target, question)` | `packSniff` → one byte; the answer handle from the `Sniffed` event is user-decrypted by the asker |
+| `revenge(raidId, route, crew)` | `revenge(raidId, encRouteCrew, proof)` | as `raid`; no energy, shutters ignored, single use, newest token per rival only. Used, replaced and expired tokens are refused client-side first (rules v2 `revengeSuperseded` on the tokens in raid order), in the contract's order. |
+| `sniff(target, question)` | `sniff(target, question)` | `packSniff` → one byte; the answer handle from the `Sniffed` event is user-decrypted by the asker. Camps and shuttered targets are refused client-side first (rules v2 `sniffProblem` with `shieldUntil`); a `Shielded` revert on a sniff gets the sniff's line. |
 | `startUpgrade(key)` | `startUpgrade(k)` + `confirmUpgrade` | `k` = index in rules v2 `UPGRADE_KEYS` (cap, prod, slot, kinds, crew, budget, nose) |
 
 Reads:
@@ -237,7 +238,7 @@ Reads:
   `settle`d for trophies right after the raid.
 - **Target cards**: a rival's manifest is `getPlayer().manifests[next]`; `sniffsLeft` is
   `sniffRoom(you, target)`. Camps show the chain's manifest once drawn (before that, the same templates
-  from `CAMP_MANIFESTS`). Camps cannot be sniffed on chain: the contract sniffs player burrows only.
+  from `CAMP_MANIFESTS`). Camps cannot be sniffed: the contract sniffs player burrows only (the mock refuses them too).
 - **Whiskers**: `getPlayer().whiskers` / `whiskersNextAt`; the cap follows the `nose` level shown.
 - **Your sniffs on a target** (`getSniffs`): your `Sniffed` events on the slot that defends them next, with
   no `Rigged` of that slot since (the contract's per-seal count works the same way).
@@ -245,11 +246,18 @@ Reads:
   raid (a `RevengeTaken` names those) earns one, issued at that block's timestamp; a `RevengeTaken` with its
   `tokenRaidId` marks it used. Expiry is checked like the contract does it: whole game minutes since the
   raid, `>= REVENGE_TTL_MIN` is expired. (`getRaid(raidId)` also has `revenge`, `revengeUsed` and `at`.)
+  Only the newest token per rival is listed: the contract keeps each (defender, raider) pair's newest
+  token-earning raid id privately and has no view for it, so the client takes the newest non-revenge `Raided`
+  per rival (rules v2 `newestRevenge`, ordered by raid id).
+- **Sniffs on you** (/burrow's "Noses at your door"): `Sniffed` events naming you as the target from the last
+  day, five at most: asker, question, slot and time (one block-time and one name lookup each). Never the answer.
 
 ### Sniff and revenge (P5)
 
 - `sniff(target, question)` takes the one-byte question from rules v2 `packSniff`. It spends whiskers (`whiskersOf`, `whiskerCap`, also in `getPlayer`) and asks the target's next-defending seal. The `Sniffed` event names the asker, target, slot, question and the answer handle. Only the asker may decrypt the answer (`sniffAnswer(id)`); the defender sees the question in the event, never the answer. `sniffRoom(asker, target)` says how many whiskers' worth are left on that seal.
-- `revenge(raidId, encRouteCrew, proof)` is the defender's free raid back on that raid's raider, through their shutters. It works for `REVENGE_TTL_MIN` game minutes after the raid, once. A revenge raid earns no token back.
+- `sniff` reverts `Shielded` while the target's shutters are down (`block.timestamp < shieldUntil`), before the seal's limit and whiskers are checked. There is no revenge exception for sniffs.
+- `revenge(raidId, encRouteCrew, proof)` is the defender's free raid back on that raid's raider, through their shutters. It works for `REVENGE_TTL_MIN` game minutes after the raid, once. A revenge raid earns no token back. Only the pair's newest token works: a newer token-earning raid by the same raider replaces the older token (`RevengeSuperseded`, checked after `RevengeUsed` and before `RevengeExpired`, so a replaced token says so even once it would have expired), and the new token's 24 h start at the newer raid.
+- Upgrade prices: `upgradeCost(kinds, 2)`, the level that unlocks guards, is 1,500 gold (rules v2 `GUARD_UNLOCK_COST`); every other level matches rules v2 `UPGRADES`.
 - The game contract is near the 24,576-byte limit (EIP-170). New ciphertext work belongs in `SqueakeasyV2Logic`.
 
 ## Secrets

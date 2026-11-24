@@ -133,6 +133,11 @@ export const squeakeasyGameV2Abi = [
   },
   {
     "inputs": [],
+    "name": "RevengeSuperseded",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "RevengeUsed",
     "type": "error"
   },

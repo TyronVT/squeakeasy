@@ -9,12 +9,13 @@ import {
   scoutForks,
   SNIFFS_PER_SEAL,
   sniffCost,
+  shuttersBlockSniff,
   sniffProblem,
   type Lane,
   type SniffAnswer,
   type SniffQuestion,
 } from '@squeakeasy/rules/v2';
-import { durationLabel } from '@/client';
+import { durationLabel, type GameMinutes, type TargetSummary } from '@/client';
 import type { HintMark } from '@/scene/sniffHints';
 
 /** Every scout the panel offers: lane 1–4 through F1–F3, then F4–F6. */
@@ -98,4 +99,15 @@ export function focusAfterSniff(askEnabled: boolean): 'ask' | 'notebook' {
 /** Spoken name of a choice for a button: "Is the vault in the top two lanes? 2 whiskers". */
 export function choiceSpoken(choice: SniffChoice): string {
   return `${describeSniff(choice.question)} ${whiskerWord(choice.cost)}`;
+}
+
+/**
+ * Why the sniff panel is shut on this target, as a short line for the route view, or null when it is open.
+ * Camps keep no seal to sniff (P7 open question 7); shutters stop every sniff, a revenge raid's included
+ * (P7 open question 8).
+ */
+export function sniffClosedReason(target: Pick<TargetSummary, 'kind' | 'sniffable' | 'shieldUntil'>, now: GameMinutes): string | null {
+  if (target.kind === 'camp' || target.sniffable === false) return 'Camps keep no seal to sniff. Save your whiskers for a rival.';
+  if (shuttersBlockSniff(target.shieldUntil, now)) return `Their shutters are down, so noses stay out for ${durationLabel(target.shieldUntil - now)}. Your crew can still walk in.`;
+  return null;
 }

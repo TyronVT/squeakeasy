@@ -97,15 +97,22 @@ function report(found: Found[]): void {
   expect(found.map((f) => `${f.state}: ${f.rule} ×${f.targets.length}: ${f.targets[0] ?? ''}`)).toEqual([]);
 }
 
-/** Fresh mock world per test (the first load only; reloads keep the world). */
+/**
+ * Fresh mock world per test (the first load only; reloads keep the world), at 'sepolia' mock latency
+ * (12 s a stage, as in Settings) so the audits never race the raid stepper (owner's call, P7 open question 19).
+ */
 async function fresh(page: Page): Promise<void> {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('a11y-e2e')) return;
     sessionStorage.setItem('a11y-e2e', '1');
     localStorage.clear();
-    localStorage.setItem('squeakeasy.onboarded', '1'); // e2e/onboarded.ts
+    localStorage.setItem('squeakeasy.onboarded', '2'); // e2e/onboarded.ts
+    localStorage.setItem('squeakeasy.settings', JSON.stringify({ latency: 'sepolia' }));
   });
 }
+
+/** A raid at 'sepolia' latency: four 12 s stages, plus room for a slow machine. */
+const RAID_MS = 90_000;
 
 const hudReady = (page: Page) => expect(page.getByTestId('hud-pantry')).not.toHaveText('…');
 const toastGone = (page: Page) => expect(page.getByTestId('toast')).toHaveCount(0, { timeout: 5000 });
@@ -157,6 +164,8 @@ async function walkAll(page: Page, found: Found[], phone: boolean): Promise<void
   await expect(page.getByTestId('report-card')).toBeVisible();
   // P5: a rival raid earns a revenge token; the report carries its slip (stamp, countdown, link).
   await expect(page.getByTestId('revenge-slip')).toBeVisible();
+  // P7: the raider sniffed first (mock rivals always do before the first raid on you): "Noses at your door".
+  await expect(page.getByTestId('sniffed-note')).toBeVisible();
   await audit(page, 'burrow report', found);
   await page.getByRole('button', { name: 'Watch the replay' }).click();
   await page.waitForFunction(() => window.__squeakeasyBurrow?.view === 'replay' && window.__squeakeasyBurrow.controller !== null, null, {
@@ -172,11 +181,25 @@ async function walkAll(page: Page, found: Found[], phone: boolean): Promise<void
   // ---- /raid: list, route mode, stage stepper, replay, result.
   await page.goto('/raid');
   await expect(page.getByRole('heading', { name: 'Pick a target' })).toBeVisible({ timeout: 60_000 });
+  // P7: the rival who raided you offers revenge on their card.
+  await expect(page.getByTestId('target-revenge')).toHaveCount(1);
   await audit(page, 'raid list', found);
+  // A camp: the crew step, then its route, where a short note stands in for the sniff panel (camps keep no seal).
   const camp = page.getByTestId('target-card').filter({ hasText: 'Bandit camp' }).first();
   await camp.getByRole('button', { name: 'Raid · 1 energy' }).click();
   await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
   await audit(page, 'raid crew', found);
+  await page.getByRole('button', { name: 'Pick a route' }).click();
+  await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
+  await expect(page.getByTestId('sniff-closed')).toBeVisible();
+  await expect(page.getByTestId('sniff-panel')).toHaveCount(0);
+  await audit(page, 'raid route, camp', found);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Pick a target' })).toBeVisible();
+  // A rival: route, sniff, launch.
+  await page.locator('[data-testid="target-card"][data-target="p2"]').getByRole('button', { name: 'Raid · 1 energy' }).click();
+  await expect(page.getByRole('heading', { name: 'Pick your crew' })).toBeVisible();
   await page.getByRole('button', { name: 'Pick a route' }).click();
   await expect(page.locator('[data-testid="raid-stage"] button[data-col]')).toHaveCount(28, { timeout: 60_000 });
   await page.getByRole('button', { name: 'Random route' }).click();
@@ -186,15 +209,15 @@ async function walkAll(page: Page, found: Found[], phone: boolean): Promise<void
   await sniff.getByRole('button', { name: /^Scout Lane 1, forks 1 to 3$/ }).click();
   await audit(page, 'raid route, scout picked', found);
   await sniff.getByTestId('sniff-ask').click();
-  await expect(sniff.getByTestId('sniff-answer')).toHaveCount(1, { timeout: 30_000 });
+  await expect(sniff.getByTestId('sniff-answer')).toHaveCount(1, { timeout: 45_000 });
   await audit(page, 'raid route, sniffed', found);
   await page.getByRole('button', { name: 'Launch raid · 1 energy' }).click();
   await expect(page.getByTestId('raid-stepper')).toBeVisible();
-  // The fast mock runs the four stages in ~2.4 s: audit straight away.
+  // At 'sepolia' latency the stepper stays up about 48 s: audit straight away all the same.
   await audit(page, 'raid stepper', found, 0);
   await expect(page.getByTestId('raid-stepper'), 'the stepper outlived the audit').toBeVisible();
   const skip = page.getByRole('button', { name: 'Skip', exact: true });
-  await expect(skip).toBeEnabled({ timeout: 30_000 });
+  await expect(skip).toBeEnabled({ timeout: RAID_MS });
   await page.waitForTimeout(1500);
   await audit(page, 'raid replay', found);
   const result = page.getByTestId('result-card');
@@ -272,7 +295,7 @@ for (const theme of ['dark', 'light'] as const) {
   test.describe(`axe: desktop 1280 x 800, ${theme}`, () => {
     test.use({ viewport: { width: 1280, height: 800 }, colorScheme: theme });
     test('every page and state: no WCAG 2.2 AA violations, landmarks and headings in order, 44 px controls', async ({ page }) => {
-      test.setTimeout(300_000);
+      test.setTimeout(420_000);
       await fresh(page);
       await expectTheme(page, theme);
       const found: Found[] = [];
@@ -284,7 +307,7 @@ for (const theme of ['dark', 'light'] as const) {
   test.describe(`axe: phone 360 x 740, ${theme}`, () => {
     test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: theme });
     test('every page and state: no WCAG 2.2 AA violations, landmarks and headings in order, 44 px controls', async ({ page }) => {
-      test.setTimeout(300_000);
+      test.setTimeout(420_000);
       await fresh(page);
       await expectTheme(page, theme);
       const found: Found[] = [];
@@ -329,7 +352,7 @@ test.describe('reduced motion', () => {
   }
 
   test('no CSS animation keeps running on any page; the replay still finishes', async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await fresh(page);
 
@@ -374,7 +397,7 @@ test.describe('reduced motion', () => {
     expect(await moving(page), 'raid stepper').toEqual([]);
 
     // The replay plays through on its own, at the normal pace (no Skip).
-    await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible({ timeout: RAID_MS });
     await settledStill(page, 'raid replay');
     await expect(page.getByTestId('result-card')).toBeVisible({ timeout: 90_000 });
     await expect(page.getByRole('button', { name: 'Restart' })).toBeVisible();

@@ -50,6 +50,18 @@ describe('upgrade parity: mock = rules (= contract, via the contract suite)', ()
     });
   }
 
+  it('the kinds level that unlocks guards costs the mock 1,500 gold (owner’s call, P7 open question 5)', async () => {
+    const c = rich();
+    for (let l = 0; l < UPGRADES.kinds.max; l++) {
+      const before = await c.getState();
+      expect((await c.startUpgrade('kinds')).ok).toBe(true);
+      const s = await c.getState();
+      expect(before.store + before.vault - (s.store + s.vault)).toBe([300, 600, 1500][l]);
+      await c.advanceTime(UPGRADES.kinds.minutes(l));
+    }
+    expect((await c.getState()).unlockedKinds).toContain('guardFrost');
+  });
+
   it('finishing a level changes what the player can do', async () => {
     const c = rich();
     const buy = async (key: UpgradeKey) => {
