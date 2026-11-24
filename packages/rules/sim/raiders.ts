@@ -264,7 +264,7 @@ export interface RaiderBot {
   name: string;
   about: string;
   /** One raid (or for `repeat`, the second raid; the first is reported in `first`). */
-  raid(ctx: RaidCtx): { main: RaidSample; first?: RaidSample; worstCrew?: RaidSample };
+  raid(ctx: RaidCtx): { main: RaidSample; first?: RaidSample; worstCrew?: RaidSample; fresh?: RaidSample };
 }
 
 export interface RaidCtx {
@@ -315,6 +315,36 @@ export const repeatBot: RaiderBot = {
     const second = c.defender.rerig ? c.defender.rerig(c.rand, c.cfg, c.layout, route, crew) : c.layout;
     const plan = c.brain.repeatPlan(c.rand, m, { route, crew, outcome: o1 });
     return { main: sample(go(c, plan.route, plan.crew, second)), first: sample(o1) };
+  },
+};
+
+/**
+ * Variant of `repeat` for the game's deck rotation (BASE_DECK slots): each raid on a burrow meets the next
+ * slot, so the second raid meets a second layout the same defender bot built. The raider sees that slot's
+ * manifest. `main`: it plans on the first raid's result as if unchanged when the manifest matches, else it
+ * raids as `manifest`. `fresh`: it ignores the first raid and raids the new slot as `manifest` (the slot
+ * index is public, so a raider can know the layout changed). Reported beside G5, never used by a gate.
+ */
+export const repeatDeckBot: RaiderBot = {
+  name: 'repeat-deck',
+  about: 'As `repeat`, but the second raid meets the next slot of a 3-slot deck the same defender built (as the game rotates). Reuses the first raid only if that slot shows the same manifest; also scored raiding the new slot fresh, as `manifest`. Reported beside G5, not a gate.',
+  raid(c) {
+    const m = manifestOf(c.layout);
+    const key = manifestKey(c.layout);
+    const crew = c.brain.manifestDecision(m, key).best;
+    const route = randomRoute(c.rand);
+    const o1 = go(c, route, crew);
+    // Slot 2 of the deck (slot 3 is only met by a third raid).
+    const next = c.defender.make(c.rand, c.cfg);
+    const nextKey = manifestKey(next);
+    const fresh = { route: randomRoute(c.rand), crew: c.brain.manifestDecision(manifestOf(next), nextKey).best };
+    const plan = nextKey === key ? c.brain.repeatPlan(c.rand, m, { route, crew, outcome: o1 }) : fresh;
+    const freshOutcome = go(c, fresh.route, fresh.crew, next);
+    return {
+      main: sample(plan === fresh ? freshOutcome : go(c, plan.route, plan.crew, next)),
+      first: sample(o1),
+      fresh: sample(freshOutcome),
+    };
   },
 };
 

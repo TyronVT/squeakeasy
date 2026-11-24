@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { covers, leadAt, matchup, type Element, type PieceKind } from '../../src/v2';
+import { DEFAULT_RULES, covers, leadAt, matchup, type Element, type PieceKind } from '../../src/v2';
 import { C, P, PLAIN, R, bare, lay, only, T, raid } from './helpers';
 
 const walk1 = R(1, 1, 1, 1, 1, 1, 3);
@@ -55,6 +55,13 @@ describe('resolveRaid v2', () => {
     expect(o.vaultLoot).toBe(450);
     expect(o.stars).toBe(3);
     expect(o.trophyDelta).toBe(30);
+  });
+
+  it('shipped rules take a quarter of the vault (P6), rounded down', () => {
+    const o = raid(walk1, PLAIN, bare(3), 1600, 901, 'rival', DEFAULT_RULES);
+    expect(DEFAULT_RULES.vaultLootDiv).toBe(4);
+    expect(o.vaulted).toBe(true);
+    expect(o.vaultLoot).toBe(225);
   });
 
   it('wrong back door: no vault, 2 stars', () => {

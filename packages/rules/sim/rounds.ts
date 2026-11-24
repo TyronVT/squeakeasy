@@ -1,6 +1,7 @@
 // Rules tried by the simulation. Round 0 is PIVOT §2 as written; rounds 1–2 are the two constant-tuning
 // rounds PIVOT §5 allows. Rounds 3–4 are rule changes the owner asked for after P1's first gate
-// (hits cost gold, the vault question costs both whiskers). The verdict is decided on the last round.
+// (hits cost gold, the vault question costs both whiskers). Round 5 is P6's balance re-run (G5 and G6
+// failed narrowly on round 4). The verdict is decided on the last round.
 import { PIECE_COST, type RulesConfig } from '../src/v2';
 
 export interface Round {
@@ -11,7 +12,7 @@ export interface Round {
   vaultCost: number;
 }
 
-const pivot: RulesConfig = { crewHp: 100, pieceDamage: 40, guardDamage: 30, weakMultiplier: 2, cost: { ...PIECE_COST }, baseBudget: 10, hitDropsSlice: false };
+const pivot: RulesConfig = { crewHp: 100, pieceDamage: 40, guardDamage: 30, weakMultiplier: 2, cost: { ...PIECE_COST }, baseBudget: 10, hitDropsSlice: false, vaultLootDiv: 2 };
 
 export const ROUNDS: Round[] = [
   { name: 'round 0', why: 'PIVOT §2 starting values', cfg: pivot, vaultCost: 1 },
@@ -37,6 +38,12 @@ export const ROUNDS: Round[] = [
     name: 'round 4',
     why: 'round 3 plus: the vault question costs both whiskers, so a raider picks the vault or two fork questions',
     cfg: { ...pivot, pieceDamage: 50, guardDamage: 35, baseBudget: 12, hitDropsSlice: true },
+    vaultCost: 2,
+  },
+  {
+    name: 'round 5',
+    why: 'round 4 plus: a vaulted raid takes a quarter of the vault, not half: G5 and G6 were mostly the vault\u2019s weight (budget, costs and damage barely moved them)',
+    cfg: { ...pivot, pieceDamage: 50, guardDamage: 35, baseBudget: 12, hitDropsSlice: true, vaultLootDiv: 4 },
     vaultCost: 2,
   },
 ];

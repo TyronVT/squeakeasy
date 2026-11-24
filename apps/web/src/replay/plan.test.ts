@@ -202,8 +202,8 @@ describe('narrate', () => {
     expect(lines[0]).toBe("Your crew slips into nyx.eth's burrow.");
     expect(lines).toContain('Fork 1, lane 1: trap. Crew HP 50 of 100.');
     expect(lines).toContain('Fork 2, lane 1: clear. +200 gold.');
-    expect(lines).toContain('Gate: vault found, 450 gold.');
-    expect(lines.at(-1)).toBe('Raid over: 3 stars, 1,250 gold nicked.');
+    expect(lines).toContain('Gate: vault found, 225 gold.');
+    expect(lines.at(-1)).toBe('Raid over: 3 stars, 1,025 gold nicked.');
   });
 
   it('defender lines name the attacker', () => {

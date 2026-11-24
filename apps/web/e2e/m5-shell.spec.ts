@@ -81,6 +81,7 @@ test('upgrade: builder bar runs, +1h finishes it, the home checklist ticks', asy
   await expect(page.getByTestId('builder')).toContainText('Your builder is free');
 
   const cap = page.locator('[data-track="cap"]');
+  await expect(cap.getByTestId('upgrade-effect')).toHaveText('+1,000 gold of pantry room');
   await expect(cap).toContainText('2,000 → 3,000 gold in the pantry');
   await expect(cap).toContainText('200 gold');
   await expect(cap).toContainText('1h 30m');
@@ -99,7 +100,7 @@ test('upgrade: builder bar runs, +1h finishes it, the home checklist ticks', asy
 
   await page.getByRole('button', { name: '+1h' }).click();
   await expect(page.getByTestId('builder')).toContainText('Your builder is free');
-  await expect(page.getByTestId('toast')).toContainText('Upgrade finished');
+  await expect(page.getByTestId('toast')).toContainText('Upgrade finished: your pantry holds 3,000 gold.');
   await expect(cap).toContainText('Level 2 of 5');
   await expect(page.getByTestId('hud')).toContainText('holds 3,000');
 

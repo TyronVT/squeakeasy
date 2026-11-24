@@ -22,6 +22,7 @@ import {
   type TxReceipt,
 } from '@/client';
 import { parseThemeSetting, SETTINGS_KEY, type ThemeSetting } from '@/ui/kit/themeCore';
+import { upgradeFinishedNote } from '@/ui/upgrades/effects';
 
 /** SPEC §11 `lowPower`: auto (switch on when frames get slow), always full, always low. */
 export type GraphicsMode = 'auto' | 'full' | 'low';
@@ -311,8 +312,9 @@ export const useGame = create<GameStore>((set, get) => {
       return run(async () => {
         const before = get().state?.builder ?? null;
         await getClient().advanceTime?.(minutes);
-        const after = (await getClient().getState()).builder;
-        if (before && !after) get().say('Upgrade finished', 'good');
+        const after = await getClient().getState();
+        // Say what the build changed ("…the swinging axe is in your rig kit"), not just that it ended.
+        if (before && !after.builder) get().say(upgradeFinishedNote(before.key, after.levels[before.key]), 'good');
       });
     },
 

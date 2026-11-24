@@ -2,13 +2,32 @@
 // FhevmGameClient.it.test.ts (CHAIN_IT=1).
 import { describe, expect, it } from 'vitest';
 import { budgetFor, budgetOf, manifestProblem, pieceCount, REVENGE_TTL_MIN, UPGRADE_KEYS } from '@squeakeasy/rules/v2';
-import { CAMP_MANIFESTS, revengeClock, v2Levels } from './FhevmGameClient';
+import { CAMP_MANIFESTS, revengeClock, settledLevels, v2Levels } from './FhevmGameClient';
 
 describe('v2Levels', () => {
   it('reads the contract levels in rules v2 UPGRADE_KEYS order', () => {
     expect(v2Levels([1, 2, 0, 3, 2, 1, 2])).toEqual({ cap: 1, prod: 2, slot: 0, kinds: 3, crew: 2, budget: 1, nose: 2 });
     expect(Object.keys(v2Levels([]))).toEqual(UPGRADE_KEYS);
     expect(Object.values(v2Levels([]))).toEqual(UPGRADE_KEYS.map(() => 0));
+  });
+});
+
+describe('settledLevels', () => {
+  const zero = [0, 0, 0, 0, 0, 0, 0];
+  const kinds = UPGRADE_KEYS.indexOf('kinds');
+  it('counts a build past its finish time, the way rig, raid and sniff will apply it', () => {
+    const building = { levels: zero, builderState: 2, builderKey: kinds, builderDone: 1000n };
+    expect(settledLevels(building, 999)).toEqual({ levels: v2Levels(zero), finished: null });
+    expect(settledLevels(building, 1000)).toEqual({ levels: { ...v2Levels(zero), kinds: 1 }, finished: 'kinds' });
+  });
+  it('ignores an idle builder or one still waiting for its paid bit', () => {
+    for (const builderState of [0, 1]) {
+      expect(settledLevels({ levels: zero, builderState, builderKey: kinds, builderDone: 0n }, 5000).finished).toBeNull();
+    }
+  });
+  it('never goes past the track maximum', () => {
+    const maxed = [0, 0, 0, 3, 0, 0, 0];
+    expect(settledLevels({ levels: maxed, builderState: 2, builderKey: kinds, builderDone: 10n }, 20).levels.kinds).toBe(3);
   });
 });
 

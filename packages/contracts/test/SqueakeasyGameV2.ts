@@ -13,6 +13,7 @@ import {
   SNIFFS_PER_SEAL,
   UPGRADES,
   UPGRADE_KEYS,
+  VAULT_LOOT_DIV,
   WHISKERS_MAX,
   WHISKER_REGEN_MIN,
   answerSniff,
@@ -220,8 +221,11 @@ function expectParity(got: Awaited<ReturnType<typeof readOutcome>>, want: RaidOu
   expect(got.stars, `${label} stars`).to.eq(want.stars);
 }
 
-/** Buy one level of `key` through the real two-transaction flow, waiting for gold and the build. */
-async function levelUp(game: Game, who: Signer, key: number, spm: number) {
+/**
+ * Buy one level of `key` through the real two-transaction flow, waiting for gold and the build. With
+ * `poke` false the finished build is left for the player's next transaction to apply.
+ */
+async function levelUp(game: Game, who: Signer, key: number, spm: number, poke = true) {
   const level = Number((await game.getPlayer(who.address)).levels[key]);
   for (let tries = 0; ; tries++) {
     expect(tries, 'upgrade never paid').to.be.lessThan(5);
@@ -233,7 +237,11 @@ async function levelUp(game: Game, who: Signer, key: number, spm: number) {
     await (await game.connect(who).confirmUpgrade(a.abiEncodedCleartexts, a.decryptionProof)).wait();
     if (paid.clearValue) break;
   }
+  // The build timer the contract set is the rules' time for this level (and the mock's: it reads the same table).
+  const b = await game.getPlayer(who.address);
+  expect(Number(b.builderDone - b.builderStart), `${UPGRADE_KEYS[key]} ${level} build time`).to.eq(UPGRADES[UPGRADE_KEYS[key]!].minutes(level) * spm);
   await time.increase(Number(await game.upgradeMinutes(key, level)) * spm);
+  if (!poke) return;
   await (await game.poke(who.address)).wait();
   expect(Number((await game.getPlayer(who.address)).levels[key])).to.eq(level + 1);
 }
@@ -912,7 +920,7 @@ describe('SqueakeasyGameV2', function () {
         expect(got.r.camp).to.eq(true);
         expect(Number(got.r.manifest)).to.eq(Number(c.manifest));
         // The camp vault is sealed from everyone; derive it back from the loot, then check everything else.
-        const want = resolveRaid(route, crew, layout, store, got.vaultLoot * 2, 'camp');
+        const want = resolveRaid(route, crew, layout, store, got.vaultLoot * VAULT_LOOT_DIV, 'camp');
         expect(got.hpAfter).to.deep.eq(want.hpAfter);
         expect(got.forkEvents).to.deep.eq(want.forkEvents);
         expect(got.storeLoot).to.eq(want.storeLoot);
@@ -979,6 +987,22 @@ describe('SqueakeasyGameV2', function () {
     await time.increase(600 * SPM);
     await (await game.connect(alice).startUpgrade(KEY.cap)).wait();
     await expect(game.connect(alice).startUpgrade(KEY.prod)).to.be.revertedWithCustomError(game, 'BuilderBusy');
+  });
+
+  it('rig applies a finished build first: a new slot or piece works without a poke', async function () {
+    const { game, addr } = await deploy();
+    await (await game.connect(alice).register('alice')).wait();
+    const empty = packLayout({ forks: Array.from({ length: 6 }, () => ({ kind: 'empty' as const, lane: 0 as Lane })), vault: 2 });
+    // (Budget is checked on the same line as kinds, after the same `_finishBuild`.)
+    await levelUp(game, alice, KEY.slot, SPM, false);
+    expect(Number((await game.getPlayer(alice.address)).levels[KEY.slot])).to.eq(0); // not applied yet
+    await rig(game, addr, alice, 3, empty, emptyManifest());
+    expect(Number((await game.getPlayer(alice.address)).levels[KEY.slot])).to.eq(1);
+    const axe = { ...emptyManifest(), axe: 1 };
+    await expect(rig(game, addr, alice, 0, 0, axe)).to.be.revertedWithCustomError(game, 'KindLocked');
+    await levelUp(game, alice, KEY.kinds, SPM, false);
+    await rig(game, addr, alice, 0, 0, axe);
+    expect((await game.getPlayer(alice.address)).levels.map(Number)).to.deep.eq([0, 0, 1, 1, 0, 0, 0]);
   });
 
   it('bank: clamps to the balance (never reverts on a secret) and to the pantry cap', async function () {

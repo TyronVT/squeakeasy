@@ -14,6 +14,7 @@ import {
   manifestBot,
   perfectBot,
   repeatBot,
+  repeatDeckBot,
   sniffBot,
   type RaidSample,
   type RaiderBot,
@@ -68,6 +69,8 @@ export interface PairResult {
   main: Stat;
   first?: Stat;
   worstCrew?: Stat;
+  /** `repeat-deck` only: the second raid scored as a fresh `manifest` raid on the new slot. */
+  fresh?: Stat;
 }
 
 export interface RoundResult {
@@ -93,16 +96,19 @@ export function runPair(round: Round, raider: RaiderBot, defender: DefenderBot, 
   const main = new Acc();
   const first = new Acc();
   const worst = new Acc();
+  const fresh = new Acc();
   for (let i = 0; i < raids; i++) {
     const layout = defender.make(rand, round.cfg);
     const r = raider.raid({ rand, brain, cfg: round.cfg, stakes: STAKES, layout, defender });
     main.add(r.main);
     if (r.first) first.add(r.first);
     if (r.worstCrew) worst.add(r.worstCrew);
+    if (r.fresh) fresh.add(r.fresh);
   }
   const out: PairResult = { raider: raider.name, defender: defender.name, main: main.stat() };
   if (first.n) out.first = first.stat();
   if (worst.n) out.worstCrew = worst.stat();
+  if (fresh.n) out.fresh = fresh.stat();
   return out;
 }
 
@@ -126,7 +132,7 @@ function crewTable(round: Round, raids: number): RoundResult['crewTable'] {
 function raidersFor(): RaiderBot[] {
   const bots: RaiderBot[] = [blind, manifestBot];
   for (const v of [...SNIFF_VARIANTS, ...EXPLORATORY_VARIANTS]) bots.push(sniffBot(v, 1), sniffBot(v, 2));
-  bots.push(repeatBot, perfectBot);
+  bots.push(repeatBot, repeatDeckBot, perfectBot);
   return bots;
 }
 

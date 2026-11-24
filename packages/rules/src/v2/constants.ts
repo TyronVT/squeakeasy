@@ -1,10 +1,11 @@
 // Rules v2 constants (docs/PIVOT.md §2). These are the rules of the last simulation round
-// (docs/balance/report.md, round 4): damage 50, guards 35, budget 12, a hit costs that fork's pantry
-// slice, and the vault sniff costs 2 whiskers. PIVOT §2's starting values were damage 40, guards 30,
-// budget 10, hits keep their slice, every sniff costs 1.
+// (docs/balance/report.md, round 5): damage 50, guards 35, budget 12, a hit costs that fork's pantry
+// slice, the vault sniff costs 2 whiskers (all from round 4), and a vaulted raid takes a quarter of the
+// vault (round 5, P6). PIVOT §2's starting values were damage 40, guards 30, budget 10, hits keep their
+// slice, every sniff costs 1, half the vault.
 import type { Element, HazardElement, PieceKind, PlacedKind, RulesConfig } from './types';
 
-export { COLUMNS, FORKS, GATE, LANES, STORE_SLICE_DIV, TROPHY, VAULT_LOOT_DIV } from '../constants';
+export { COLUMNS, FORKS, GATE, LANES, STORE_SLICE_DIV, TROPHY } from '../constants';
 
 /** Element by 2-bit code: 0 plain, 1 ember, 2 iron, 3 frost. */
 export const ELEMENTS = ['plain', 'ember', 'iron', 'frost'] as const satisfies readonly Element[];
@@ -50,6 +51,13 @@ export const RIG_BUDGET = 12;
 /** +1 rig point per `budget` level. */
 export const BUDGET_PER_LEVEL = 1;
 
+/**
+ * A vaulted raid takes floor(vault / VAULT_LOOT_DIV). v1 takes half (`../constants`); v2 takes a quarter
+ * since P6's balance re-run (round 5): the repeat-raid snowball and the vault rate after sniffing were
+ * mostly the vault's weight. A power of two, so the contract keeps a shift.
+ */
+export const VAULT_LOOT_DIV = 4;
+
 export const PIECE_COST: Record<PlacedKind, number> = {
   spike: 1,
   grate: 2,
@@ -68,6 +76,7 @@ export const DEFAULT_RULES: Readonly<RulesConfig> = Object.freeze({
   cost: PIECE_COST,
   baseBudget: RIG_BUDGET,
   hitDropsSlice: true,
+  vaultLootDiv: VAULT_LOOT_DIV,
 });
 
 /** Sniff currency: whiskers, a public counter. Cap before the `nose` upgrade. */

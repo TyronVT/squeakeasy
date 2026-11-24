@@ -14,15 +14,15 @@ pnpm --filter @squeakeasy/rules exec tsx sim/run.ts --rounds "round 0" --save /t
 pnpm --filter @squeakeasy/rules exec tsx sim/run.ts --from /tmp/r0.json,/tmp/r1.json,/tmp/r2.json
 ```
 
-Rounds 0–2 in `docs/balance/` were run before rounds 3–4 existed and are reported from their saved results; re-running them gives the same numbers plus the S variants.
+All rounds in `docs/balance/` were re-run together in P6 (round 5 added, plus the `repeat-deck` raider), one process per round with `--save`, then reported with `--from`. `--from` reads `--save` files, not `docs/balance/results.json`.
 
 Results are deterministic: every decision is seeded from its own key, so parallel and serial runs give the same report.
 
 | File | What |
 |---|---|
-| `rounds.ts` | Rules per round: round 0 = PIVOT §2; rounds 1–2 tune constants; rounds 3–4 change rules (hits cost gold; the vault question costs 2 whiskers) |
+| `rounds.ts` | Rules per round: round 0 = PIVOT §2; rounds 1–2 tune constants; rounds 3–4 change rules (hits cost gold; the vault question costs 2 whiskers); round 5 (P6) takes a quarter of the vault instead of half |
 | `defenders.ts` | Defender bots |
-| `raiders.ts` | Raider bots and their decisions (cached per manifest and sniff answers) |
+| `raiders.ts` | Raider bots and their decisions (cached per manifest and sniff answers). `repeat-deck` is G5 with the deck rotating (the second raid meets the next slot); reported beside G5, never a gate |
 | `belief.ts` | Exact posterior over piece positions given the manifest, sniffs and a raid's result |
 | `plan.ts` | Fast loot evaluator (checked against `resolveRaid` in `test/v2/sim.test.ts`) and the crew/route planner |
 | `questions.ts` | Sniff questions: the shipped scout S and vault question B (answered by the rules' `answerSniff`), PIVOT's dropped element family A (kept here for the report), and the exploratory lane family C |

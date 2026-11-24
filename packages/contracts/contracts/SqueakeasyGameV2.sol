@@ -527,6 +527,8 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
         onlyRegistered
     {
         Player storage p = _players[msg.sender];
+        // A finished `slot`, `kinds` or `budget` build counts here even if nobody poked it yet.
+        _finishBuild(msg.sender);
         if (slot >= deckSize(msg.sender)) revert BadSlot();
         SqueakeasyV2Logic.checkManifest(manifest, p.levels[K_KINDS], p.levels[K_BUDGET]);
         bool accrued = _accrue(msg.sender);

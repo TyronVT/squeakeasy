@@ -1,6 +1,6 @@
 import { DEFENDERS } from './defenders';
 import type { Stakes } from './plan';
-import { EXPLORATORY_VARIANTS, SNIFF_VARIANTS, blind, manifestBot, perfectBot, repeatBot, sniffBot, type SniffVariant } from './raiders';
+import { EXPLORATORY_VARIANTS, SNIFF_VARIANTS, blind, manifestBot, perfectBot, repeatBot, repeatDeckBot, sniffBot, type SniffVariant } from './raiders';
 import type { PairResult, RoundResult } from './run';
 
 export interface Gate {
@@ -89,7 +89,10 @@ export function decideGates(r: RoundResult): Gates {
   const counts = new Map<string, number>();
   for (const c of tops) counts.set(c, (counts.get(c) ?? 0) + 1);
   const [topCrew, topCount] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
-  const raiders = [...new Set(r.pairs.map((p) => p.raider))].filter((x) => x !== 'perfect' && !variantsOf(r, true).some((v) => x.endsWith(`-${v}`)));
+  // Reported-only raiders (`repeat-deck`, added in P6) stay out of the gate, so its definition does not move.
+  const raiders = [...new Set(r.pairs.map((p) => p.raider))].filter(
+    (x) => x !== 'perfect' && x !== repeatDeckBot.name && !variantsOf(r, true).some((v) => x.endsWith(`-${v}`)),
+  );
   const bestDef = raiders.map((x) => {
     const ps = pairs(r, x);
     return ps.reduce((a, b) => (b.main.loot < a.main.loot ? b : a)).defender;
@@ -144,6 +147,27 @@ export function decideGates(r: RoundResult): Gates {
   return { gates, variant: chosen.v, variantPasses: passing.length > 0 };
 }
 
+/** G5's numbers for the deck-rotation variant (`repeat-deck`), or null for rounds run before P6 added it. */
+interface DeckVariant {
+  first: number;
+  second: number;
+  gain: number;
+  fresh: number;
+  freshGain: number;
+}
+
+export function deckVariant(r: RoundResult): DeckVariant | null {
+  const ps = pairs(r, repeatDeckBot.name).filter((p) => p.defender !== 'adaptive');
+  if (!ps.length) return null;
+  const first = mean(ps.map((p) => p.first?.loot ?? 0));
+  const second = mean(ps.map((p) => p.main.loot));
+  const fresh = mean(ps.map((p) => p.fresh?.loot ?? 0));
+  return { first, second, gain: second / first - 1, fresh, freshGain: fresh / first - 1 };
+}
+
+const deckLine = (d: DeckVariant): string =>
+  `G5 beside the gate, with the deck rotating (\`repeat-deck\`, reported only): the second raid meets the next of 3 slots the same defender built. First ${f0(d.first)} → second ${f0(d.second)} gold (${pct(d.gain)}) reusing the first raid when the manifest matches; ${f0(d.fresh)} (${pct(d.freshGain)}) raiding the new slot fresh. Same defenders as G5 (\`adaptive\` left out).`;
+
 /** Markdown table; a column is right-aligned when every cell in it is a number (with %, + or −). */
 function table(head: string[], rows: string[][]): string {
   const line = (cells: string[]): string => `| ${cells.join(' | ')} |`;
@@ -161,6 +185,8 @@ function cfgRows(r: RoundResult): string[][] {
     ['Costs', Object.entries(c.cost).map(([k, v]) => `${k} ${v}`).join(', ')],
     ['Rig budget', String(c.baseBudget)],
     ['A hit costs that fork\u2019s pantry slice', c.hitDropsSlice ? 'yes' : 'no'],
+    // Results saved before P6 have no vaultLootDiv: they took half.
+    ['A vaulted raid takes', (c.vaultLootDiv ?? 2) === 2 ? 'half the vault' : `1/${c.vaultLootDiv} of the vault`],
     ['Vault question costs', `${r.vaultCost ?? 1} whisker${(r.vaultCost ?? 1) > 1 ? 's' : ''} (others 1; 2 per seal)`],
   ];
 }
@@ -173,10 +199,12 @@ function roundSection(r: RoundResult, g: Gates, stakes: Stakes): string {
   out.push(table(['Constant', 'Value'], cfgRows(r)), '');
   out.push('### Gates', '');
   out.push(table(['#', 'Question', 'Pass when', 'Measured', 'Result'], g.gates.map((x) => [x.id, x.question, x.rule, x.measured, x.pass ? '✅ pass' : '❌ fail'])), '');
+  const deck = deckVariant(r);
+  if (deck) out.push(deckLine(deck), '');
 
   out.push('### Mean loot (gold) by raider × defender', '');
   out.push(
-    `Store ${stakes.store}, vault ${stakes.vault}: at most ${(stakes.store / 8) * 6} from the pantry plus ${stakes.vault / 2} from the vault. ${r.raids.toLocaleString('en')} raids per cell.`,
+    `Store ${stakes.store}, vault ${stakes.vault}: at most ${(stakes.store / 8) * 6} from the pantry plus ${Math.floor(stakes.vault / (r.cfg.vaultLootDiv ?? 2))} from the vault. ${r.raids.toLocaleString('en')} raids per cell.`,
     '',
   );
   out.push(
@@ -188,7 +216,7 @@ function roundSection(r: RoundResult, g: Gates, stakes: Stakes): string {
   );
 
   out.push('### Other metrics (mean over defender bots)', '');
-  const key = ['blind', 'manifest', `sniff1-${g.variant}`, `sniff2-${g.variant}`, 'repeat', 'perfect'];
+  const key = ['blind', 'manifest', `sniff1-${g.variant}`, `sniff2-${g.variant}`, 'repeat', ...(deck ? [repeatDeckBot.name] : []), 'perfect'];
   out.push(
     table(
       ['Raider', 'Stars', 'Pantry loot', 'Vault rate', 'Crew survives F6'],
@@ -255,13 +283,39 @@ function roundSection(r: RoundResult, g: Gates, stakes: Stakes): string {
   );
 
   out.push('### Repeat raids', '');
-  out.push(
-    table(
-      ['Defender', 'First raid', 'Second raid', 'Change'],
-      pairs(r, 'repeat').map((p) => [p.defender, f0(p.first?.loot ?? 0), f0(p.main.loot), pct(p.main.loot / (p.first?.loot ?? 1) - 1)]),
-    ),
-    '',
-  );
+  if (deck) {
+    out.push(
+      'Same layout: G5\u2019s `repeat`. Next slot: `repeat-deck`, whose second raid meets the next slot of a 3-slot deck (the game rotates the deck every raid), reusing the first raid when the manifest matches, or fresh (as `manifest`, ignoring the first raid). A fourth raid would meet the first slot again, so the same-layout column still applies to a raider who comes back once round the deck.',
+      '',
+    );
+    out.push(
+      table(
+        ['Defender', 'First raid', 'Second raid, same layout', 'Change', 'Next slot, reusing', 'Change', 'Next slot, fresh', 'Change'],
+        pairs(r, 'repeat').map((p) => {
+          const d = pair(r, repeatDeckBot.name, p.defender);
+          return [
+            p.defender,
+            f0(p.first?.loot ?? 0),
+            f0(p.main.loot),
+            pct(p.main.loot / (p.first?.loot ?? 1) - 1),
+            f0(d.main.loot),
+            pct(d.main.loot / (d.first?.loot ?? 1) - 1),
+            f0(d.fresh?.loot ?? 0),
+            pct((d.fresh?.loot ?? 0) / (d.first?.loot ?? 1) - 1),
+          ];
+        }),
+      ),
+      '',
+    );
+  } else {
+    out.push(
+      table(
+        ['Defender', 'First raid', 'Second raid', 'Change'],
+        pairs(r, 'repeat').map((p) => [p.defender, f0(p.first?.loot ?? 0), f0(p.main.loot), pct(p.main.loot / (p.first?.loot ?? 1) - 1)]),
+      ),
+      '',
+    );
+  }
 
   out.push('### New players: L0 crew (plain, ember) against full burrows', '');
   out.push(
@@ -285,7 +339,7 @@ export function writeReport(results: RoundResult[], stakes: Stakes): string {
   const final = all[all.length - 1] as { r: RoundResult; g: Gates };
   const g12 = final.g.gates.filter((x) => x.id === 'G1' || x.id === 'G2').every((x) => x.pass);
   const out: string[] = [];
-  out.push('# Balance report: Crews & Kinds (P1)', '');
+  out.push('# Balance report: Crews & Kinds (P1, re-run in P6)', '');
   out.push('Generated by `pnpm --filter @squeakeasy/rules sim`. Do not edit by hand; edit `packages/rules/sim/` and re-run.', '');
   out.push('## Verdict', '');
   const failed = final.g.gates.filter((x) => !x.pass).map((x) => x.id);
@@ -297,6 +351,8 @@ export function writeReport(results: RoundResult[], stakes: Stakes): string {
     `Failing on ${final.r.round}: ${failed.length ? failed.join(', ') : 'none'}. The go / no-go decision is the owner's.`,
     '',
   );
+  const finalDeck = deckVariant(final.r);
+  if (finalDeck) out.push(deckLine(finalDeck), '');
   out.push(table(['Round', ...final.g.gates.map((x) => x.id)], all.map(({ r, g }) => [r.round, ...g.gates.map((x) => (x.pass ? '✅' : '❌'))])), '');
   out.push(
     final.g.variantPasses
@@ -308,7 +364,7 @@ export function writeReport(results: RoundResult[], stakes: Stakes): string {
   out.push(
     table(
       ['Raider', 'Plays'],
-      [blind, manifestBot, sniffBot('A6', 1), sniffBot('A6', 2), repeatBot, perfectBot].map((b) => [b.name.replace('-A6', '-*'), b.about.replace('(A6)', '(per family variant)')]),
+      [blind, manifestBot, sniffBot('A6', 1), sniffBot('A6', 2), repeatBot, repeatDeckBot, perfectBot].map((b) => [b.name.replace('-A6', '-*'), b.about.replace('(A6)', '(per family variant)')]),
     ),
     '',
   );
@@ -323,10 +379,12 @@ export function writeReport(results: RoundResult[], stakes: Stakes): string {
     '- Bots show whether decisions matter mathematically, not whether they feel good.',
     '- Nothing here measures chain compute cost; that is P2.',
     '- Raider bots plan on sampled beliefs (1,000 layouts for crew choice, 400 for sniff and route plans, 160 for the repeat raid), so plans are near-optimal, not optimal.',
-    '- "Loot" is pantry plus vault gold at fixed stakes (pantry 1600, vault 1600). A vault-heavy or pantry-heavy economy would weigh the vault sniff differently.',
+    '- "Loot" is pantry plus vault gold at fixed stakes (pantry 1600, vault 1600). A vault-heavy or pantry-heavy economy would weigh the vault sniff differently, and so does the share a vaulted raid takes (half until round 4, a quarter from round 5).',
+    '- A raid walks every fork it survives, and each fork holds one piece, so a survived raid shows a safe lane at every fork. That pantry snowball is structural: in P6 exploration, budget, costs and damage moved G5 by a point or two; the vault\u2019s share moved it most.',
     '- A scout answers about cells the route may never walk. That is deliberate (a sniff is a paid question), but the privacy rule in PIVOT §3.2 would need an explicit "except what a sniff answers" clause.',
     '- Sniff bots spend whiskers greedily by expected loot. When the vault question costs 2, they weigh it against the best cheap question plus its best follow-up.',
     '- The repeat raider plans as if the layout were unchanged. Against `adaptive` that belief is stale on purpose: it measures what re-rigging costs a raider who keeps coming back.',
+    '- `repeat-deck` assumes every deck slot is built by the same bot, independently. A real defender may fill slots alike or differently; it cannot hide which slot is next, and the next slot\u2019s manifest is public.',
     '- Sniff questions are chosen by expected loot after the answer, using a quick planner over the eight best crews for the manifest.',
     '',
   );

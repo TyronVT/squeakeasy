@@ -1,4 +1,4 @@
-import { COLUMNS, FORKS, GATE, LANES, STORE_SLICE_DIV, VAULT_LOOT_DIV } from '../constants';
+import { COLUMNS, FORKS, GATE, LANES, STORE_SLICE_DIV } from '../constants';
 import { isLane, raiderTrophyDelta, starsFor } from '../resolveRaid';
 import { BEATS, DEFAULT_RULES, ELEMENTS, PIECES, PIECE_KINDS } from './constants';
 import type {
@@ -128,7 +128,7 @@ export function resolveRaid(
   }
 
   const vaulted = hp > 0 && route[GATE] === layout.vault;
-  const vaultLoot = vaulted ? Math.floor(vault / VAULT_LOOT_DIV) : 0;
+  const vaultLoot = vaulted ? Math.floor(vault / cfg.vaultLootDiv) : 0;
   const forksSurvived = hpAfter.filter((h) => h > 0).length;
   const stars = starsFor(vaulted, forksSurvived);
 

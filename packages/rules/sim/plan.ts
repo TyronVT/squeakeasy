@@ -8,7 +8,6 @@ import {
   LANES as LANES_,
   PIECE_KINDS as PIECE_KINDS_,
   STORE_SLICE_DIV as STORE_SLICE_DIV_,
-  VAULT_LOOT_DIV as VAULT_LOOT_DIV_,
   covers,
   forkResult,
   type Crew,
@@ -27,7 +26,6 @@ const GATE = GATE_;
 const LANES = LANES_;
 const PIECE_KINDS = PIECE_KINDS_;
 const STORE_SLICE_DIV = STORE_SLICE_DIV_;
-const VAULT_LOOT_DIV = VAULT_LOOT_DIV_;
 import { randInt, type Rand } from './rng';
 
 export interface Stakes {
@@ -89,7 +87,7 @@ export function evalCtx(cfg: RulesConfig, stakes: Stakes): EvalCtx {
     hp: cfg.crewHp,
     dmg,
     slice: Math.floor(stakes.store / STORE_SLICE_DIV),
-    vaultLoot: Math.floor(stakes.vault / VAULT_LOOT_DIV),
+    vaultLoot: Math.floor(stakes.vault / cfg.vaultLootDiv),
     hitDrops: cfg.hitDropsSlice,
   };
 }

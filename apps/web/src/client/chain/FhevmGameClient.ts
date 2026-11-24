@@ -61,6 +61,7 @@ import {
   unpackRoute,
   unpackSniff,
   UPGRADE_KEYS,
+  UPGRADES,
   whiskerCap,
   type Crew,
   type Lane,
@@ -119,6 +120,28 @@ const REVENGE_KEEP = 8;
 /** v2 levels (contract order = rules v2 `UPGRADE_KEYS`: cap, prod, slot, kinds, crew, budget, nose). */
 export function v2Levels(levels: readonly (number | bigint)[]): Record<UpgradeKey, number> {
   return Object.fromEntries(UPGRADE_KEYS.map((k, i) => [k, Number(levels[i] ?? 0)])) as Record<UpgradeKey, number>;
+}
+
+/** The builder fields of the contract's `getPlayer` view. */
+export interface BuilderView {
+  levels: readonly (number | bigint)[];
+  /** 0 idle, 1 awaiting payment, 2 building. */
+  builderState: number | bigint;
+  builderKey: number | bigint;
+  builderDone: number | bigint;
+}
+
+/**
+ * Levels as the contract will see them on the player's next transaction: a build past its finish time
+ * counts as done even though nobody has poked it yet (`rig`, `raid`, `sniff` and `startUpgrade` all
+ * finish it first). `finished` is that build's key, or null.
+ */
+export function settledLevels(p: BuilderView, nowTs: number): { levels: Record<UpgradeKey, number>; finished: UpgradeKey | null } {
+  const levels = v2Levels(p.levels);
+  const key = UPGRADE_KEYS[Number(p.builderKey)] ?? null;
+  const finished = Number(p.builderState) === 2 && Number(p.builderDone) <= nowTs && key ? key : null;
+  if (finished) levels[finished] = Math.min(UPGRADES[finished].max, levels[finished] + 1);
+  return { levels, finished };
 }
 
 /**
@@ -554,12 +577,11 @@ export class FhevmGameClient implements GameClient {
     const deckSize = Number(p.deckSize);
     const deckHandles = p.deck.slice(0, deckSize) as Hex[];
     const dec = await this.decrypt([p.store as Hex, p.vault as Hex, ...deckHandles]);
-    const levels = v2Levels(p.levels);
     // A build past its finish time counts as done (the contract levels up lazily on the next action).
+    const { levels, finished: finishedKey } = settledLevels(p, now.ts);
     const building = Number(p.builderState) === 2;
-    const finished = building && Number(p.builderDone) <= now.ts;
+    const finished = finishedKey !== null;
     const buildKey = UPGRADE_KEYS[Number(p.builderKey)] ?? null;
-    if (finished && buildKey) levels[buildKey] += 1;
     if (Number(p.builderState) === 1) void this.confirmPendingUpgrade();
 
     const cap = STORE_CAP[levels.cap] ?? STORE_CAP[0];
@@ -967,8 +989,9 @@ export class FhevmGameClient implements GameClient {
   // ---------------------------------------------------------------------------
 
   async sealLayout(slot: number, layout: Layout, manifest: Manifest): Promise<TxReceipt> {
-    const p = await this.readPlayer(this.me);
-    const levels = v2Levels(p.levels);
+    const [p, now] = await Promise.all([this.readPlayer(this.me), this.now()]);
+    // `rig` finishes a due build first, so a `kinds` or `budget` level that just landed already counts.
+    const { levels } = settledLevels(p, now.ts);
     // Same plaintext checks as the contract, so the wallet never signs a transaction that reverts.
     const problem = manifestProblem(manifest, { kinds: levels.kinds, budget: levels.budget });
     if (problem) return { ok: false, tx: '', error: problem };
@@ -1092,9 +1115,10 @@ export class FhevmGameClient implements GameClient {
   ): Promise<RaidResult> {
     const me = this.me;
     const packed = packRoute(route, crew); // validates both
-    const p = await this.readPlayer(me);
+    const [p, now] = await Promise.all([this.readPlayer(me), this.now()]);
     // The contract would quietly fight a locked element as plain (the crew is secret); say so instead.
-    if (!crewAllowed(crew, Number(p.levels[UPGRADE_KEYS.indexOf('crew')] ?? 0))) throw new Error('That crew element is still locked.');
+    // A `crew` build that is due counts: the raid finishes it before reading the crew level.
+    if (!crewAllowed(crew, settledLevels(p, now.ts).levels.crew)) throw new Error('That crew element is still locked.');
     const storeBefore = this.lastStore;
     const capBefore = this.lastCap;
 

@@ -115,4 +115,6 @@ export interface RulesConfig {
    * ("a spooked mouse drops the sack") costs that fork's slice even if the crew survives.
    */
   hitDropsSlice: boolean;
+  /** A vaulted raid takes floor(vault / vaultLootDiv) (v1 and PIVOT §2: 2). */
+  vaultLootDiv: number;
 }

@@ -367,7 +367,8 @@ library SqueakeasyV2Logic {
         // The gate: lane 6 sits at bits 4–5 of route byte 1, i.e. 16 × lane, as the vault is stored.
         euint8 gate16 = FHE.and(hi, uint8(48));
         o.vaulted = FHE.and(alive, FHE.eq(gate16, vault16));
-        o.vaultLoot = FHE.select(o.vaulted, FHE.shr(vault, uint8(1)), FHE.asEuint32(0));
+        // A quarter of the vault (rules v2 VAULT_LOOT_DIV = 4, P6 balance re-run).
+        o.vaultLoot = FHE.select(o.vaulted, FHE.shr(vault, uint8(2)), FHE.asEuint32(0));
         // Stars: vault = 3; all six forks = 2; at least three forks = 1. Vaulted implies alive implies alive3,
         // so the stars are the count of the three.
         euint8[] memory star = new euint8[](3);

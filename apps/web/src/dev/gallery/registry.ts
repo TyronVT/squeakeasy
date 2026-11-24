@@ -11,6 +11,7 @@ import { juiceEntries, juiceSilhouetteUnits } from '@/art/gallery/juice';
 import { v2GalleryPacks } from '@/art/v2/gallery';
 import { burrowEditorGalleryEntries } from '@/ui/burrow/editor/gallery';
 import { p5GalleryEntries } from '@/ui/raid/gallery';
+import { upgradesGalleryEntries } from '@/ui/upgrades/gallery';
 import type { DomGalleryEntry, GalleryEntry, SilhouetteUnit } from './types';
 
 export const galleryEntries: GalleryEntry[] = [
@@ -49,6 +50,8 @@ export const domGalleryEntries: DomGalleryEntry[] = [
   ...burrowEditorGalleryEntries,
   // P5 sniff panel and revenge slip.
   ...p5GalleryEntries,
+  // P6 upgrade work orders (kinds, crew, budget, nose) with their UI-kit previews.
+  ...upgradesGalleryEntries,
 ];
 
 /** Sections in first-seen order. */
