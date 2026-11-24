@@ -147,6 +147,12 @@ talks to it directly. It calls this app's proxy, `/api/relayer/11155111/…`
   `x-zama-sdk-*`), never cookies or auth;
 - answers **404** for chains it doesn't proxy (only Sepolia) and **403** for cross-site browser requests.
 
+The proxy also mirrors Zama's FHE key files. The relayer's `v2/keyurl` answer links to the public key and
+the CRS (4.6 MB) in an S3 bucket in `eu-west-1`, which downloads at a few KB/s from some networks, so the
+first encryption waited minutes on "Seal your orders". The proxy rewrites those links to
+`/api/relayer/11155111/keys/<bucket>/<path>`, fetches the file server-side and returns it unchanged with
+long cache headers, so the host's CDN serves it. Only Zama's key bucket is ever fetched this way.
+
 `NEXT_PUBLIC_RELAYER_URL` overrides the proxy URL if you host the relayer proxy somewhere else.
 
 ### 4. Play

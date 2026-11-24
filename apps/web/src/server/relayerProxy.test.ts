@@ -2,9 +2,15 @@ import { sepolia } from '@zama-fhe/sdk/chains';
 import { describe, expect, it } from 'vitest';
 import {
   API_KEY_HEADER,
+  KEY_CACHE_CONTROL,
   RELAYER_UPSTREAMS,
   downstreamHeaders,
+  isKeyUrlPath,
+  keyHeaders,
+  keyUpstreamUrl,
+  mirrorKeyUrl,
   planRelayerRequest,
+  rewriteKeyUrls,
   upstreamHeaders,
   upstreamUrl,
 } from '../../app/api/relayer/relayerProxy';
@@ -127,5 +133,79 @@ describe('planRelayerRequest', () => {
   });
   it('400s unsafe paths', () => {
     expect(planRelayerRequest(req({ path: ['..'] }), 'k')).toMatchObject({ kind: 'reject', status: 400 });
+  });
+});
+
+const BUCKET = 'zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com';
+const CRS = 'PUB-p1/CRS/0500000000000000000000000000000000000000000000000000000000000004';
+const PUBLIC_KEY = 'PUB-p1/PublicKey/0400000000000000000000000000000000000000000000000000000000000003';
+const ORIGIN = 'https://game.example';
+
+describe('key mirror', () => {
+  it('maps a mirrored path back onto the bucket', () => {
+    expect(keyUpstreamUrl(SEPOLIA, ['keys', BUCKET, ...CRS.split('/')])).toBe(`https://${BUCKET}/${CRS}`);
+  });
+  it('serves only key files from the Zama bucket', () => {
+    expect(keyUpstreamUrl(SEPOLIA, ['keys', 'evil.example', 'PUB-p1', 'CRS', 'x'])).toBeNull();
+    expect(keyUpstreamUrl(SEPOLIA, ['keys', `${BUCKET}.evil.example`, 'x'])).toBeNull();
+    expect(keyUpstreamUrl(SEPOLIA, ['keys', `evil.example#${BUCKET}`, 'x'])).toBeNull();
+    expect(keyUpstreamUrl(SEPOLIA, ['keys', '169.254.169.254', 'latest'])).toBeNull();
+    expect(keyUpstreamUrl(SEPOLIA, ['keys', BUCKET])).toBeNull();
+    expect(keyUpstreamUrl(SEPOLIA, ['keys', BUCKET, '..', 'x'])).toBeNull();
+    expect(keyUpstreamUrl(SEPOLIA, ['keys', BUCKET, 'a b'])).toBeNull();
+    expect(keyUpstreamUrl(SEPOLIA, ['keys', BUCKET, 'a?b=c'])).toBeNull();
+    expect(keyUpstreamUrl(SEPOLIA, ['v2', BUCKET, 'x'])).toBeNull();
+    expect(keyUpstreamUrl('1', ['keys', BUCKET, 'x'])).toBeNull();
+  });
+  it('rewrites bucket links to the mirror and back to the same URL', () => {
+    const mirrored = mirrorKeyUrl(`https://${BUCKET}/${CRS}`, ORIGIN, SEPOLIA);
+    expect(mirrored).toBe(`${ORIGIN}/api/relayer/${SEPOLIA}/keys/${BUCKET}/${CRS}`);
+    const path = new URL(mirrored).pathname.split('/').slice(4);
+    expect(keyUpstreamUrl(SEPOLIA, path)).toBe(`https://${BUCKET}/${CRS}`);
+  });
+  it('leaves other links alone', () => {
+    for (const url of ['https://evil.example/PUB-p1/CRS/x', `http://${BUCKET}/${CRS}`, `https://${BUCKET}/${CRS}?x=1`, `https://${BUCKET}/`, 'not a url']) {
+      expect(mirrorKeyUrl(url, ORIGIN, SEPOLIA)).toBe(url);
+    }
+  });
+  it('rewrites every urls entry of a keyurl answer and nothing else', () => {
+    const body = {
+      status: 'succeeded',
+      response: {
+        fheKeyInfo: [{ fhePublicKey: { dataId: '18092', urls: [`https://${BUCKET}/${PUBLIC_KEY}`] } }],
+        crs: { '2048': { dataId: '22615', urls: [`https://${BUCKET}/${CRS}`, 'https://elsewhere.example/crs'] } },
+      },
+    };
+    expect(rewriteKeyUrls(body, ORIGIN, SEPOLIA)).toEqual({
+      status: 'succeeded',
+      response: {
+        fheKeyInfo: [{ fhePublicKey: { dataId: '18092', urls: [`${ORIGIN}/api/relayer/${SEPOLIA}/keys/${BUCKET}/${PUBLIC_KEY}`] } }],
+        crs: { '2048': { dataId: '22615', urls: [`${ORIGIN}/api/relayer/${SEPOLIA}/keys/${BUCKET}/${CRS}`, 'https://elsewhere.example/crs'] } },
+      },
+    });
+  });
+  it('knows the keyurl endpoint', () => {
+    expect(isKeyUrlPath(['v2', 'keyurl'])).toBe(true);
+    expect(isKeyUrlPath(['v2', 'input-proof'])).toBe(false);
+    expect(isKeyUrlPath(undefined)).toBe(false);
+  });
+  it('sends key files cacheable, with their length', () => {
+    const h = keyHeaders(new Headers({ 'content-length': '4571368', 'content-type': 'binary/octet-stream', 'x-amz-request-id': 'abc' }));
+    expect(h.get('cache-control')).toBe(KEY_CACHE_CONTROL);
+    expect(h.get('content-length')).toBe('4571368');
+    expect(h.get('content-type')).toBe('binary/octet-stream');
+    expect(h.get('x-amz-request-id')).toBeNull();
+    expect(keyHeaders(new Headers({ 'content-length': '10', 'content-encoding': 'gzip' })).get('content-length')).toBeNull();
+    expect(keyHeaders(new Headers()).get('content-type')).toBe('application/octet-stream');
+  });
+  it('plans key requests: GET and HEAD only, no API key, no cross-site', () => {
+    const headers = new Headers();
+    const path = ['keys', BUCKET, ...CRS.split('/')];
+    const input = { chainId: SEPOLIA, path, search: '', method: 'GET', headers };
+    expect(planRelayerRequest(input, 'secret')).toEqual({ kind: 'key', url: `https://${BUCKET}/${CRS}` });
+    expect(planRelayerRequest({ ...input, method: 'HEAD' }, undefined)).toMatchObject({ kind: 'key' });
+    expect(planRelayerRequest({ ...input, method: 'POST' }, 'secret')).toMatchObject({ kind: 'reject', status: 405 });
+    expect(planRelayerRequest({ ...input, path: ['keys', 'evil.example', 'x'] }, 'secret')).toMatchObject({ kind: 'reject', status: 400 });
+    expect(planRelayerRequest({ ...input, headers: new Headers({ 'sec-fetch-site': 'cross-site' }) }, 'secret')).toMatchObject({ kind: 'reject', status: 403 });
   });
 });

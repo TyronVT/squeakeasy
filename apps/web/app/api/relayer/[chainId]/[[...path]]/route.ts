@@ -1,7 +1,9 @@
 // Sepolia relayer proxy (M8): /api/relayer/<chainId>/<path> → Zama's hosted relayer, adding the API
 // key from the server-only env ZAMA_RELAYER_API_KEY so it never reaches the browser. The mapping
 // (allowed chains, paths and headers) lives in ../../relayerProxy.ts.
-import { API_KEY_ENV, downstreamHeaders, planRelayerRequest } from '../../relayerProxy';
+// Also the key mirror: /api/relayer/<chainId>/keys/… serves Zama's FHE key files from our own origin,
+// cacheable, and `keyurl` answers are rewritten to point there (see relayerProxy.ts).
+import { API_KEY_ENV, downstreamHeaders, isKeyUrlPath, keyHeaders, planRelayerRequest, rewriteKeyUrls } from '../../relayerProxy';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,6 +17,21 @@ async function proxy(req: Request, ctx: Ctx): Promise<Response> {
     process.env[API_KEY_ENV]?.trim() || undefined,
   );
   if (plan.kind === 'reject') return Response.json(plan.body, { status: plan.status, headers: { 'cache-control': 'no-store' } });
+
+  if (plan.kind === 'key') {
+    let file: Response;
+    try {
+      file = await fetch(plan.url, { method: req.method, redirect: 'manual', cache: 'no-store', signal: req.signal });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return Response.json({ error: 'keys_unreachable', message: `Could not reach the key store: ${message}` }, { status: 502, headers: { 'cache-control': 'no-store' } });
+    }
+    if (!file.ok) {
+      return Response.json({ error: 'key_not_found', message: `The key store answered ${file.status}.` }, { status: file.status === 404 ? 404 : 502, headers: { 'cache-control': 'no-store' } });
+    }
+    // Streamed through: the CRS is several MB.
+    return new Response(req.method === 'HEAD' ? null : file.body, { status: 200, headers: keyHeaders(file.headers) });
+  }
 
   let upstream: Response;
   try {
@@ -32,6 +49,16 @@ async function proxy(req: Request, ctx: Ctx): Promise<Response> {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     return Response.json({ error: 'relayer_unreachable', message: `Could not reach the Zama relayer: ${message}` }, { status: 502 });
+  }
+  // Point the key links at our mirror (a small JSON body, so it is read whole).
+  if (req.method === 'GET' && upstream.ok && isKeyUrlPath(path) && (upstream.headers.get('content-type') ?? '').includes('json')) {
+    const text = await upstream.text();
+    const headers = downstreamHeaders(upstream.headers);
+    try {
+      return Response.json(rewriteKeyUrls(JSON.parse(text), new URL(req.url).origin, chainId), { status: upstream.status, headers });
+    } catch {
+      return new Response(text, { status: upstream.status, headers });
+    }
   }
   return new Response(req.method === 'HEAD' ? null : upstream.body, {
     status: upstream.status,
