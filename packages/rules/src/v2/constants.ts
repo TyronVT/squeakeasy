@@ -83,7 +83,7 @@ export const DEFAULT_RULES: Readonly<RulesConfig> = Object.freeze({
 export const WHISKERS_MAX = 3;
 /** +1 whisker cap per `nose` level. */
 export const WHISKERS_PER_NOSE = 1;
-/** One whisker back every this many game minutes (placeholder until P6's balance re-run). */
+/** One whisker back every this many game minutes (the balance sim does not model regen; kept in P6). */
 export const WHISKER_REGEN_MIN = 240;
 /** Whiskers a scout costs. */
 export const WHISKERS_PER_SNIFF = 1;
@@ -120,7 +120,8 @@ export const CREW_UNLOCKS: readonly (readonly Element[])[] = [['plain', 'ember']
 
 /**
  * v2 upgrade tracks (PIVOT §2.7). `trap` and `hp` are gone: damage and HP are constants.
- * Costs and times of the new tracks are placeholders until P6.
+ * The new tracks reuse the gold tracks' per-level steps. The balance sim does not model upgrades, so
+ * P6 kept these costs and times untuned; the contract (`upgradeCost`, `upgradeMinutes`) and the mock match them.
  */
 export const UPGRADES = {
   cap: { name: 'Pantry size', max: 4, cost: (l: number) => 200 * (l + 1), minutes: (l: number) => 90 * (l + 1) },

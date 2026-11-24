@@ -15,6 +15,7 @@
 // bar, chapter pips, and Skip always on screen. Everything runs in a local sandbox
 // (src/tutorial/sandbox.ts): no wallet, no transactions, same in mock and chain mode.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { PRODUCTION_PER_HOUR } from '@squeakeasy/rules';
 import { describeSniffAnswer, GATE, PIECES, type Crew, type Element } from '@squeakeasy/rules/v2';
 import type { DefenseReport, LoopPhase, RaidResult, RaidStage, SniffRecord } from '@/client/GameClient';
 import { useMusic } from '@/audio/music';
@@ -85,7 +86,7 @@ const SEND_STEP_MS = 520;
 const NIGHT_MS = 2600;
 const BUILD_MS = 1800;
 /** Gold the mine digs overnight (8h at level 1). */
-const OVERNIGHT = 8 * 120;
+const OVERNIGHT = 8 * PRODUCTION_PER_HOUR[0];
 const RING_ORDER: LoopPhase[] = ['rig', 'bank', 'raid', 'replay', 'loot', 'upgrade'];
 /** A short beat after the third mouse gets its element, so the card flip lands before the step moves on. */
 const CREW_DONE_MS = 450;
@@ -506,13 +507,19 @@ export function Tutorial(): ReactElement {
         };
       case 'crew': {
         const ready = crew.filter((e) => e === COUNTER_ELEMENT).length;
+        // The picked mouse already carries ember: point at the next one still waiting instead.
+        const waiting = CREW_INDEXES.find((i) => crew[i] !== COUNTER_ELEMENT);
+        const onDone = crew[mouse] === COUNTER_ELEMENT;
         const text = crewCounters(crew)
           ? 'Three ember mice. Frost doesn’t stand a chance.'
-          : ready === 0
-            ? 'Frost everywhere. Ember melts frost: hand mouse 1 ember!'
-            : `Ember for mouse ${mouse + 1} too.`;
-        const wrongMouse = crew[mouse] === COUNTER_ELEMENT;
-        return { mode: 'do', mood: 'focus', text, target: T('crew'), hand: wrongMouse ? null : TOKEN(COUNTER_ELEMENT), focus: TOKEN(COUNTER_ELEMENT) };
+          : onDone && waiting !== undefined
+            ? `Mouse ${waiting + 1} still needs ember. Tap its card.`
+            : ready === 0
+              ? 'Frost everywhere. Ember melts frost: hand mouse 1 ember!'
+              : `Ember for mouse ${mouse + 1} too.`;
+        const slot = waiting === undefined ? null : `[data-tut="crew"] [data-testid="crew-slot"]:nth-child(${waiting + 1}) button`;
+        const at = onDone ? slot : TOKEN(COUNTER_ELEMENT);
+        return { mode: 'do', mood: 'focus', text, target: T('crew'), hand: at, focus: at };
       }
       case 'sniff':
         return scoutPicked

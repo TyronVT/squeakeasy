@@ -71,7 +71,8 @@ contract SqueakeasyGameV2 is ZamaEthereumConfig {
     /// Game minutes a revenge token lasts.
     uint32 public constant REVENGE_TTL_MIN = 1440;
 
-    /// v2 combat (rules v2 DEFAULT_RULES, the round-4 values). No upgrade changes these.
+    /// v2 combat (rules v2 DEFAULT_RULES, round 5: round 4's numbers plus the quarter vault share in the library).
+    /// No upgrade changes these.
     /// The values live in SqueakeasyV2Logic; these getters expose them.
     uint8 public constant CREW_HP = SqueakeasyV2Logic.CREW_HP;
     uint8 public constant PIECE_DAMAGE = SqueakeasyV2Logic.PIECE_DAMAGE;

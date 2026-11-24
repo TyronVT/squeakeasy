@@ -2,7 +2,7 @@
 
 ## Status at a glance (2026-11-24)
 
-**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. The "Crews & Kinds" pivot (`docs/PIVOT.md`) has started: P1 (rules v2 + simulation) is done and stopped at its go / no-go gate, waiting on your decision ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)). P2 (contract v2) is done on the local FHEVM stack, beside v1 ([below](#p2-contract-v2--done-2026-11-23)). P3 (asset packs) is done ([below](#p3-asset-packs--done-2026-11-23)). P4 (screens on the mock client) is done in mock mode and waiting on a local Playwright run ([below](#p4-screens-on-the-mock-client--done-2026-11-23)). P5 (sniff + revenge) is done in mock mode and on the local chain, where chain mode now talks to `SqueakeasyGameV2` ([below](#p5-sniff--revenge--done-2026-11-24)). Next: that decision, and P0, the baseline on Sepolia (needs your funded wallets).**
+**M0–M8 are done (plus the UI revision). The game plays fully in mock mode, and end to end on a local FHEVM chain. The "Crews & Kinds" pivot (`docs/PIVOT.md`) has started: P1 (rules v2 + simulation) is done and stopped at its go / no-go gate, waiting on your decision ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)). P2 (contract v2) is done on the local FHEVM stack, beside v1 ([below](#p2-contract-v2--done-2026-11-23)). P3 (asset packs) is done ([below](#p3-asset-packs--done-2026-11-23)). P4 (screens on the mock client) is done in mock mode and waiting on a local Playwright run ([below](#p4-screens-on-the-mock-client--done-2026-11-23)). P5 (sniff + revenge) is done in mock mode and on the local chain, where chain mode now talks to `SqueakeasyGameV2` ([below](#p5-sniff--revenge--done-2026-11-24)). P6 (upgrades, tutorial, balance re-run) is done: round 5 passes all six gates, the new upgrade keys work in mock mode and in the contract suite, and the tutorial runs on rules v2 ([below](#p6-upgrades-tutorial-balance-re-run--done-2026-11-24)). Next: that decision, and P0, the baseline on Sepolia (needs your funded wallets).**
 
 | # | Milestone | Status |
 |---|---|---|
@@ -22,7 +22,8 @@
 | P3 | Pivot: asset packs A–F | ✅ done, every item in `/dev/gallery`; the art review found nothing to fix ([below](#p3-asset-packs--done-2026-11-23)) |
 | P4 | Pivot: screens on the mock client | ✅ done in mock mode (rig → raid → replay on rules v2); **Playwright not yet run on a real machine** ([below](#p4-screens-on-the-mock-client--done-2026-11-23)) |
 | P5 | Pivot: sniff + revenge | ✅ done in mock mode and on the local FHEVM chain (scout + vault question, whiskers, revenge raids); asker-only decryption checked on chain; **Playwright not yet run on a real machine** ([below](#p5-sniff--revenge--done-2026-11-24)) |
-| P6–P7 | Pivot: upgrades, Sepolia v2 | not started |
+| P6 | Pivot: upgrades, tutorial, balance re-run | ✅ done in mock mode, with the contract suite green on the local FHEVM stack: round 5 (a vaulted raid takes a quarter) passes G1–G6; v2 upgrade keys end to end; Heist school on rules v2; **Playwright not yet run on a real machine** ([below](#p6-upgrades-tutorial-balance-re-run--done-2026-11-24)) |
+| P7 | Pivot: Sepolia v2 + freeze | not started |
 | — | Feature freeze, Dec 10 | |
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
@@ -74,6 +75,89 @@ Everything is ready: see `docs/CHAIN.md`.
 ### 4. Dec 11–13: demo + README
 - A README titled "Squeakeasy" with the tagline, the architecture and privacy model, credits (fonts, the CC0 SFX made by our own generator) and a "no AI-generated art" note.
 - A demo video: open on the seal animation (`/dev/seal`, or Encrypt & seal on `/burrow`), then a real raid and replay, then a raided-while-asleep report.
+
+---
+
+## P6 Upgrades, tutorial, balance re-run — done (2026-11-24)
+
+PIVOT §6 P6 (with §2.7, §2.9 and §3.3): the v2 upgrade keys end to end, Heist school on rules v2, and the simulation re-run on the final constants. Built in three steps (balance, upgrades, tutorial), then a review. Nothing is committed beyond the wip commits (`14195a2`, `99bee04`, `083664c`) and the uncommitted tutorial and review fixes.
+
+### Gate result (round 5, 20,000 raids per raider × defender pair, `docs/balance/report.md`)
+
+Round 5 is round 4 plus one constant: **a vaulted raid takes a quarter of the vault, not half** (`VAULT_LOOT_DIV` = 4, `vaultLootDiv: 4` in `DEFAULT_RULES`). Damage, guard damage, budget and piece costs are unchanged. All six rounds were re-run at 20,000 raids (rounds 3 and 4 match the old report exactly; rounds 0–2 now include the scout variants and keep their verdicts).
+
+| Round | What changed | G1 | G2 | G3 | G4 | G5 | G6 |
+|---|---|---|---|---|---|---|---|
+| 0 | PIVOT §2 starting values | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| 1 | damage 40 → 50, guards 30 → 35 | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| 2 | budget 10 → 12 | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| 3 | a hit costs that fork's pantry slice; scout sniffs | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| 4 | the vault sniff costs both whiskers | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| 5 | **a vaulted raid takes a quarter of the vault** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+Round 5 (final) in detail (round 4 in brackets):
+
+| Gate | Measured | Result |
+|---|---|---|
+| G1 Does information pay? | Manifest +29.1% over blind. With scouts + the vault question: whisker 1 +9.6%, whisker 2 **+6.6%** (+10.9%; gate ≥ 5%) | ✅ (thinnest margin) |
+| G2 Does crew choice matter? | Best crew 1120 vs worst 685 gold: +63.6% | ✅ |
+| G3 Any dominant strategy? | Top crew best against 1 of 6 defender bots; `spreader` is the best defence against 17 of 19 raider bots | ✅ |
+| G4 Does the defender have a game? | Adaptive re-rig cuts the repeat raider's second raid by 80.3% | ✅ |
+| G5 Snowball | Second raid of an unchanged layout **+21.8%** (+28.7%; limit 25%) | ✅ |
+| G6 Sanity | Blind vs random 1.72 stars. Vault rate: manifest 21.9%, 1 whisker 24.0%, 2 whiskers **28.8%** (36.1%; limit 35%) | ✅ |
+
+**All six gates pass on round 5.** Beside G5, not a gate: `repeat-deck` (the second raid meets the next of three slots the same defender built) gains −0.1% raiding the new slot fresh and −19.3% reusing the first raid when the manifest matches. A defender who copies one layout into every slot still faces the full G5 snowball.
+
+### Done
+- **Balance** (`packages/rules/sim/`, `docs/balance/`):
+  - Exploration at 1,000 raids per pair: budget 10 or 14, damage 60/40 or 75/50, guard damage 45, weak ×3, guards costing 4 and spikes costing 2 moved G5 by a point or two; guards at 4 got G5 to 24.2% but left G6 at 37.1%. Only the vault's weight moved both. A third would leave G5 at about 24%, so a quarter, which also keeps the contract a shift.
+  - New round "round 5" in `rounds.ts`, the `repeat-deck` variant (kept out of the gate raider list by `report.ts`, so no gate definition changed) with a per-defender table, and the sim README.
+  - `docs/PIVOT.md` §2.9: a vault-share bullet and "Settled in P6".
+- **Contract** (`SqueakeasyV2Logic.resolve`): `FHE.shr(vault, uint8(2))` instead of `uint8(1)`, no bytes and no HCU added. The parity test derives the camp vault with `VAULT_LOOT_DIV`. `rig` now applies a finished build first (`_finishBuild`, 9 bytes), so a new slot or piece works without a poke. Sizes: `SqueakeasyGameV2` 24,336 bytes (240 left under 24,576), library 13,396.
+- **Upgrades end to end** (keys `cap`, `prod`, `slot`, `kinds`, `crew`, `budget`, `nose`; `trap` and `hp` gone):
+  - `/upgrades` cards: level "N of M", the next level in plain words (`upgradeStep`: headline and detail), cost, build time, "Now: …", and a UI-kit preview (`UpgradePreview`: piece chips, element medals, budget pips, whiskers). A "what changed" toast when a build lands (`upgradeFinishedNote`).
+  - Every number comes from rules v2 `UPGRADES`, `KIND_UNLOCKS`, `CREW_UNLOCKS`, `budgetFor`, `whiskerCap`; the mock and the chain client use the same tables. Lock notes in the rig kit and crew tray now name the level the card shows ("comes with Trap kinds level 2" for the axe), one level off before.
+  - Chain client: a build past its finish time counts as done (`settledLevels`) for seal, raid and screen state, and `settledDeckSize` shows layout 4 as soon as a slot build is due (the contract's `rig` accepts slot 4 then).
+  - Parity: `apps/web/src/client/upgrades.parity.test.ts` (mock vs rules, every level of every key, cost and time), the contract suite's "pure rules" check and levelUp build-timer check (contract vs rules), `packages/rules/test/v2/upgrades.test.ts` pinning `UPGRADES` and the unlock helpers to PIVOT §2.7, and a test pinning the workshop intro's "1 to 8 hours" to the real build times.
+  - `/dev/gallery`: one "next level" work order per track with play buttons.
+- **Heist school on rules v2** (details in the [Onboarding section](#onboarding-heist-school-featonboarding--done-2026-11-23-awaiting-review)): Nyx's manifest (5 frost vents and a spike), an ember crew, one scout down lane 2 through F1–F3 (answer read back and pinned on the board), the raid; then the real rig kit with a 12-point budget and the manifest preview; Nyx's frost, iron, frost crew goes down by F3 on every full rig; the report with Nyx's crew and a practice revenge slip; buying Trap kinds Lv 2 (the swinging axe). Outcomes come only from `resolveRaid`, `answerSniff`, `manifestOf`, `issueRevenge` and the editor's `placeAt`. With the quarter vault share, a perfect raid on Nyx takes 225 vault gold (was 450).
+  - Shared changes: `EditBoard.setPieces` accepts a draft with no vault yet; `ReportCard` and `RevengeSlip` take `practice` (token and countdown, no "Take revenge" link); the defended line now says "Your pieces stopped them" on /burrow too.
+
+### Review (2026-11-24)
+Read the P6 code (sim, report, constants, contract, `/upgrades`, mock, chain client, tutorial) against CLAUDE.md, PIVOT §2.7, §2.9 and §3.3, and SPEC §11. Playwright and screenshots were not run.
+- **Report vs data vs code agree.** `docs/balance/report.md` regenerates byte for byte from `docs/balance/results.json` (`sim --from`). Round 5's saved config is `DEFAULT_RULES` (HP 100, damage 50, guards 35, weak ×2, costs 1/2/3, budget 12, hits drop the slice, vault ÷ 4, vault sniff 2 whiskers), and the contract has the same: `PIECE_DAMAGE` 50, `GUARD_DAMAGE` 35, `RIG_BUDGET` 12, `shr(vault, 2)`, `SNIFFS_PER_SEAL` 2.
+- **Upgrades agree** across rules (`UPGRADES`), the mock, the contract (`upgradeMax` 4/4/1/3/2/3/2, `upgradeCost` 200·l, 300·l, 800, 250·l; `upgradeMinutes` 90·l, 120·l, 180, 60·l) and the UI copy, which is generated from the same tables.
+- **The tutorial teaches the v2 loop** (manifest, crew, scout, budget, revenge, a new upgrade) and recomputes nothing; its 20 unit tests check the scout answer, the counter beat, the vault, Nyx going down by F3 on every full rig, and the purchase.
+- **Voice and art:** short coach lines, "gold" throughout; procedural art and UI-kit pieces only, no images added, no skewed plates or hatch fills (the case file uses ruled paper).
+- **SPEC §11 by reading code:** locked crew elements and pieces stay focusable with their reason; meters and build status are `aria-live`; the skip dialog is an `alertdialog` with focus on "Keep playing"; previews are `aria-hidden` because the card's words say the same; the replay keeps its controls and log.
+- **Fixed in the review:**
+  - Stale comments: `constants.ts` still called the new tracks' costs and the whisker regen "placeholders until P6", and the contract called its combat values "the round-4 values". Reworded; no code or bytecode size change.
+  - The tutorial's overnight gold was a literal `8 * 120`; it now reads `PRODUCTION_PER_HOUR[0]`.
+
+### Tests
+- **`pnpm check`** passes: 131 rules tests, 36 contract tests and 842 web tests (1 skipped: the chain integration test, which needs `CHAIN_IT=1` and a fresh `deploy:local`).
+- **`pnpm --filter @squeakeasy/contracts test`**: 36 passing, including 200-raid rules parity, the privacy property, sniff, revenge, the upgrade cost/time check and "rig applies a finished build first".
+- **`pnpm build`** passes, and so does the bundle check: no route loads pixi, gsap, howler, viem or the SDK up front (/tutorial first load 204.4 kB gzip, /upgrades 173.7 kB).
+- **HCU** unchanged: `raid` 12,020,148 HCU (39.9% headroom), `raidCamp` 38.8%, `rig` 67.1%, `sniff` 97.8%, `revenge` 39.9%.
+- **Playwright was not run.**
+
+### Specs to run locally
+- Default config: **onboarding** (rewritten for the v2 tutorial; rewrites `docs/shots/onboarding-*.png`), **p6-upgrades** (new), p4-replay and replay (vault loot is now a quarter), m5-raid (result card "from the vault"), p5-sniff-revenge (revenge slip gained `practice`), m5-shell, m5-burrow, p4-burrow, p4-raid, m5-smoke, m7-a11y (changed report card and revenge slip; it does not visit /tutorial).
+- `-c playwright.gallery.config.ts`: gallery (upgrade work orders).
+- `-c playwright.chain.config.ts`: **m8-chain** (buys Trap kinds and checks the axe on chain; the V2 library changed). Start `pnpm --filter @squeakeasy/contracts node` first.
+- Ideally the full suite: `pnpm --filter @squeakeasy/web exec playwright test`. Afterwards `git checkout -- docs/shots` restores the old screenshots if you don't want them.
+- axe on `/tutorial`'s new steps is not covered by any spec yet.
+
+### Open questions
+1. **A quarter of the vault.** Banked gold is twice as safe and vault rewards halve (Nyx's vault pays 225, not 450). No other constant fixed G6 while keeping half. Accept?
+2. **G1's second whisker is now +6.6%** (gate ≥ 5%). Any later cut to the vault's weight could push the vault question under the gate.
+3. **Deck rotation** removes the repeat snowball unless a defender fills every slot alike. Should the rig screen or the tutorial nudge players to vary their slots?
+4. **Upgrade prices are untuned.** The sim does not model upgrades; guards (Trap kinds level 4) cost 900 gold and 4h 30m, the same step as the other tracks, which may be cheap for the strongest unlock.
+5. **Whiskers right after a `nose` build on chain:** the client shows the new cap at once but cannot predict the extra whisker the contract adds when it applies the build (`getPlayer` has no `whiskersAt`). Accept, or add a view (240 bytes left)?
+6. **No single test spans rules, mock and contract**; parity is mock vs rules plus contract vs rules. Enough?
+7. **Tutorial:** the scout question is fixed (lane 2, F1–F3); sealing needs all six forks filled (that guarantees Defended); Nyx's counter-raid takes no gold once the pantry is banked. Keep all three?
+8. **`ONBOARDED_VERSION` is still `'1'`**, so players who finished the v1 tutorial skip the new one. Bump before launch?
+9. **/tutorial loads `ui/raid/raid.module.css`** for the crew cards; the CSS cost is not measured.
 
 ---
 
@@ -496,17 +580,17 @@ Round 4 (final) in detail:
 The "How it works" sheet explained the loop. This replaces the explanation with a ~3 minute first-run tutorial in which the player plays one pass of the loop.
 
 ### Done
-- **`/tutorial` ("Heist school")** in 5 chapters, with progress pips and Skip always on screen:
-  1. **Raid.** Sneak into Nyx's sealed burrow: pick 7 lanes, hit Go, watch the replay, collect the loot. The coach then points at a lane you never walked: "Still sealed. Even we can't peek."
-  2. **Rig.** Nyx wakes up angry. Hide 6 traps (Fill the rest unlocks after 2), hide the vault, seal it (the full seal animation), then toggle **Raider's eye** to see it the way Nyx does.
+- **`/tutorial` ("Heist school")** in 5 chapters, with progress pips and Skip always on screen. Reworked for rules v2 in P6 (PIVOT §3.3):
+  1. **Raid.** Read Nyx's manifest (5 frost vents and a spike; where stays sealed), hand all three crew mice ember (ember melts frost; iron and frost are still locked), send one scout down lane 2 through F1–F3 for a whisker (the answer is read back and pinned on the board), pick a route (the paw walks the scout's lane: blocked there means frost, which ember walks through), hit Go, watch the replay with its counter beats, collect the loot. The coach then points at a lane you never walked: "Still sealed. Even we can't peek."
+  2. **Rig.** Nyx wakes up angry. Spend your 12 rig points from the rig kit (spikes and ember grates; the rest show "Not yet"), with budget pips and the manifest preview; "Spikes for the rest" unlocks after 2. Hide the vault, seal it, then toggle **Raider's eye**: fog plus the public manifest.
   3. **Bank.** Slide pantry gold into the vault.
-  4. **Sleep.** Go to bed. Nyx raids you at 02:13, and the defender replay shows your traps stopping Nyx at F3. Then the report, the shutters going down, and the gold your mine dug overnight.
-  5. **Grow.** Buy Trap damage Lv 2 (the build timer is sped up), then a recap card with the loop ring lighting up node by node. **Start for real** ends it.
+  4. **Sleep.** Go to bed. Nyx raids you at 02:13 with a frost, iron, frost crew, and the defender replay shows your pieces stopping Nyx by F3. Then the report with Nyx's crew and a practice revenge token, the shutters going down, and the gold your mine dug overnight.
+  5. **Grow.** Buy Trap kinds Lv 2, which unlocks the swinging axe (the build timer is sped up), then a recap card with the loop ring lighting up node by node. **Start for real** ends it.
 - **Standard game first-run patterns:** a coach character (Pip, the crew boss) says one short line per step in a speech bubble. The screen dims except the spotlighted targets, with a lantern ring and a bouncing paw: it points down at board columns and taps buttons from their lower-right corner so labels stay readable. Rewards count into a sticky resource bar. Each step renders only the controls it needs.
 - **Sandbox, no `GameClient`:**
   - `src/tutorial/sandbox.ts` is a practice world: no wallet and no transactions, the same in mock and chain mode.
-  - Outcomes still come from `resolveRaid` (as in the replay scenarios), on Nyx's fixed layout.
-  - Nyx's counter-route (`counterRoute`) is built from the player's own layout. It always walks into their first 3 traps, goes down at F3 (0 stars, so the report reads Defended) and picks the wrong back door.
+  - Outcomes still come from the v2 rules (as in the replay scenarios): `resolveRaid` on Nyx's fixed layout, `answerSniff` for the scout, `manifestOf`, `issueRevenge` for the token. Rigging goes through the `/burrow` editor's `placeAt`.
+  - Nyx's counter-route (`counterRoute`) is built from the player's own layout and walks into every piece. With all six forks rigged from spikes and ember grates, Nyx goes down by F3 (0 stars, so the report reads Defended) and picks the wrong back door; a unit test checks this over every full rig.
   - Tutorial gold never carries into the real game.
 - **Gate:**
   - An inline `<head>` script (`ONBOARDING_GATE_SCRIPT`) sends a first-time player on any game route to `/tutorial?next=<where they were going>` before first paint. `/dev/*` and `/tutorial` are exempt.
@@ -516,9 +600,9 @@ The "How it works" sheet explained the loop. This replaces the explanation with 
   - `ChainGate`, the fallback TopBar and the raid notice stay off `/tutorial`, so chain mode asks for the wallet only after the tutorial.
 - **Replay it:** "Replay Heist school" in Settings, and "Play the tutorial" in the How it works footer.
 - **Code:**
-  - `src/tutorial/{script,sandbox,onboarded}.ts`, pure TypeScript, with 10 tests.
+  - `src/tutorial/{script,sandbox,onboarded}.ts`, pure TypeScript, with 20 tests (P6).
   - `src/ui/tutorial/`: `Tutorial`, `TutorialStage` (one Pixi app; its owner switches between RouteBoard, raider replay, EditBoard and defender replay, so the art kit bakes once) and `CoachMark`.
-  - `EditBoard.setLayout` now accepts `null` lanes (empty columns) so the tutorial can rig from scratch. `/burrow` always passes full layouts, so it behaves as before.
+  - `EditBoard.setPieces` accepts a draft whose vault is `null` (an empty back door) so the tutorial can rig from scratch (P6; it used `setLayout` with `null` lanes before). `/burrow` always passes full layouts, so it behaves as before.
 - **e2e:**
   - `e2e/onboarding.spec.ts` covers the redirect plus Skip (with confirm) landing on `next`, and the whole loop end to end.
   - Every Playwright config seeds the onboarded flag through `storageState`, and the specs that wipe localStorage put it back (`e2e/onboarded.ts`).
