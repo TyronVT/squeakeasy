@@ -49,6 +49,7 @@ import { SniffedNote } from './SniffedNote';
 import { ResultSplash } from './ResultSplash';
 import StageLazy from './StageLazy';
 import { SlotTabs } from './SlotTabs';
+import { SEAL_SHELL_LOCK_MS, SEAL_SHELL_MS, SealShell } from './SealShell';
 import styles from './burrow.module.css';
 import { usePortraitStageHeight } from '@/ui/scene/usePortraitStageHeight';
 import { focusLost, useRescueFocus } from '@/ui/common/useRescueFocus';
@@ -151,7 +152,7 @@ export default function Burrow(): ReactElement {
   const [sheetOpen, setSheetOpen] = useState(false);
   /** The "How to rig" briefing popover. */
   const [briefOpen, setBriefOpen] = useState(false);
-  /** Bumped per landed seal: replays the "sealed" bloom + stamp (keyed). 0 = none showing. */
+  /** Bumped per landed seal: replays the seal shell (keyed). 0 = none showing. */
   const [sealFx, setSealFx] = useState(0);
 
   const stageRef = useRef<HTMLDivElement>(null);
@@ -455,11 +456,8 @@ export default function Burrow(): ReactElement {
     void tl.then(commit);
   };
 
-  /** A landed seal: a cipher bloom + "Sealed" stamp over the board and a jolt (SPEC §9.3 finale). */
-  const celebrateSeal = () => {
-    setSealFx((n) => n + 1);
-    shake(undefined, 7);
-  };
+  /** A landed seal: the cipher shell closes over the board (SPEC §9.3 finale). */
+  const celebrateSeal = () => setSealFx((n) => n + 1);
 
   const watch = () => {
     if (!report || status !== 'idle') return;
@@ -559,11 +557,19 @@ export default function Burrow(): ReactElement {
   // the replay stage (Space pauses there); "Encrypt & seal" → the packed-bits panel.
   useRescueFocus(stageRef, replaying);
   useRescueFocus(packedRef, status !== 'idle');
-  // The seal stamp clears itself after its moment (reduced motion shows it still, then removes it).
+  // The seal shell clicks its padlock on (a pop and a small jolt), then clears itself (reduced
+  // motion shows it still, then removes it).
   useEffect(() => {
     if (!sealFx) return;
-    const t = window.setTimeout(() => setSealFx(0), 1700);
-    return () => window.clearTimeout(t);
+    const lock = window.setTimeout(() => {
+      sfx.play('padlockPop');
+      shake(undefined, 5);
+    }, SEAL_SHELL_LOCK_MS);
+    const t = window.setTimeout(() => setSealFx(0), SEAL_SHELL_MS);
+    return () => {
+      window.clearTimeout(lock);
+      window.clearTimeout(t);
+    };
   }, [sealFx]);
   // Escape folds the ops sheet (phones) and the briefing back down.
   useEffect(() => {
@@ -722,16 +728,7 @@ export default function Burrow(): ReactElement {
             />
           ) : null}
           {status === 'sealing' ? <span className={styles.sealScan} aria-hidden /> : null}
-          {sealFx ? (
-            <span key={sealFx} className={styles.sealFx} aria-hidden>
-              <span className={styles.sealBloom} />
-              <span className={styles.sealStamp}>
-                <span className={styles.sealInk}>
-                  <PadlockIcon size={34} /> Sealed
-                </span>
-              </span>
-            </span>
-          ) : null}
+          {sealFx ? <SealShell key={sealFx} /> : null}
           {!replaying && observer ? (
             <p className={styles.sealNote}>
               <PadlockIcon size={18} /> Observer view: this is all a rival can see of your burrow.
