@@ -2,7 +2,8 @@
 // FhevmGameClient.it.test.ts (CHAIN_IT=1).
 import { describe, expect, it } from 'vitest';
 import { budgetFor, budgetOf, manifestProblem, pieceCount, REVENGE_TTL_MIN, UPGRADE_KEYS } from '@squeakeasy/rules/v2';
-import { CAMP_MANIFESTS, revengeClock, settledDeckSize, settledLevels, v2Levels } from './FhevmGameClient';
+import { BlockNotFoundError, InvalidParamsRpcError, RpcRequestError } from 'viem';
+import { CAMP_MANIFESTS, isHeadLagError, retryHeadLag, revengeClock, settledDeckSize, settledLevels, v2Levels } from './FhevmGameClient';
 
 describe('v2Levels', () => {
   it('reads the contract levels in rules v2 UPGRADE_KEYS order', () => {
@@ -75,5 +76,49 @@ describe('CAMP_MANIFESTS', () => {
       expect(manifestProblem(m, { kinds: 3, budget: 3 })).toBeNull();
       expect(budgetOf(m)).toBeLessThanOrEqual(budgetFor(3));
     }
+  });
+});
+
+describe('retryHeadLag', () => {
+  // The exact answer publicnode gave when getLogs reached past a lagging node's head.
+  const lag = () =>
+    new InvalidParamsRpcError(
+      new RpcRequestError({
+        body: {},
+        url: 'https://ethereum-sepolia-rpc.publicnode.com',
+        error: { code: -32602, message: 'block range extends beyond current head block: requested 12205879, head 12205878' },
+      }),
+    );
+
+  it('spots a lagging node, and nothing else', () => {
+    expect(isHeadLagError(lag())).toBe(true);
+    expect(isHeadLagError(new BlockNotFoundError({ blockNumber: 5n }))).toBe(true);
+    expect(isHeadLagError(new Error('execution reverted'))).toBe(false);
+    expect(isHeadLagError('beyond current head')).toBe(false);
+  });
+
+  it('retries while the node catches up', async () => {
+    let calls = 0;
+    const out = await retryHeadLag(async () => {
+      if (++calls < 3) throw lag();
+      return 'logs';
+    }, 6, 0);
+    expect(out).toBe('logs');
+    expect(calls).toBe(3);
+  });
+
+  it('gives up after the last try, and never retries other errors', async () => {
+    let calls = 0;
+    await expect(retryHeadLag(async () => {
+      calls++;
+      throw lag();
+    }, 3, 0)).rejects.toThrow(/beyond current head/);
+    expect(calls).toBe(3);
+    calls = 0;
+    await expect(retryHeadLag(async () => {
+      calls++;
+      throw new Error('execution reverted');
+    }, 3, 0)).rejects.toThrow('execution reverted');
+    expect(calls).toBe(1);
   });
 });

@@ -223,6 +223,28 @@ export function chainErrorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+/**
+ * A load-balanced public RPC (publicnode) can send the next request to a node a block or two behind
+ * the one that just answered: `getLogs` up to the head we were told then fails with "block range
+ * extends beyond current head block", and a block or a call at that height "could not be found".
+ */
+export function isHeadLagError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return err.name === 'BlockNotFoundError' || /beyond current head|block not found|could not be found|header not found/i.test(err.message);
+}
+
+/** Run an RPC read, and retry it a few times while the node behind the RPC catches up to the head. */
+export async function retryHeadLag<T>(fn: () => Promise<T>, tries = 6, waitMs = 1000): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (i >= tries || !isHeadLagError(err)) throw err;
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
+  }
+}
+
 function storageGet(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
@@ -528,8 +550,10 @@ export class FhevmGameClient implements GameClient {
     return this.publicClient.readContract({ address: this.game, abi, functionName: 'getPlayer', args: [who] });
   }
 
-  async readRaid(id: bigint) {
-    return this.publicClient.readContract({ address: this.game, abi, functionName: 'getRaid', args: [id] });
+  /** A raid's record; pass the block of the tx that wrote it so a lagging node can't answer with the state before it. */
+  async readRaid(id: bigint, atBlock?: bigint) {
+    if (atBlock === undefined) return this.publicClient.readContract({ address: this.game, abi, functionName: 'getRaid', args: [id] });
+    return retryHeadLag(() => this.publicClient.readContract({ address: this.game, abi, functionName: 'getRaid', args: [id], blockNumber: atBlock }));
   }
 
   private async sniffRoom(target: Address): Promise<number> {
@@ -551,7 +575,7 @@ export class FhevmGameClient implements GameClient {
     const latest = await this.publicClient.getBlockNumber({ cacheTime: 0 });
     const from = this.logsTo === null ? this.cfg.deployBlock : this.logsTo + 1n;
     if (from <= latest) {
-      const fresh = await this.publicClient.getLogs({ address: this.game, fromBlock: from, toBlock: latest });
+      const fresh = await retryHeadLag(() => this.publicClient.getLogs({ address: this.game, fromBlock: from, toBlock: latest }));
       for (const l of fresh) {
         const id = `${l.transactionHash}:${l.logIndex}`;
         if (this.seen.has(id)) continue;
@@ -572,7 +596,7 @@ export class FhevmGameClient implements GameClient {
     if (block === null) return 0;
     let ts = this.blockTimes.get(block);
     if (ts === undefined) {
-      ts = Number((await this.publicClient.getBlock({ blockNumber: block })).timestamp);
+      ts = Number((await retryHeadLag(() => this.publicClient.getBlock({ blockNumber: block }))).timestamp);
       this.blockTimes.set(block, ts);
     }
     return ts;
@@ -1228,7 +1252,7 @@ export class FhevmGameClient implements GameClient {
     const raidId = raidLog.args.raidId;
 
     onProgress?.('decrypting');
-    const raw = await this.readRaid(raidId);
+    const raw = await this.readRaid(raidId, raidLog.blockNumber);
     const { outcome } = await this.decryptRaid(raw);
     // Trophies move on chain once the stars' public decryption is verified.
     if (!raw.settled) {
