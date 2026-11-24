@@ -27,6 +27,7 @@ import { hardhat as viemHardhat, sepolia as viemSepolia } from 'viem/chains';
 import type { ZamaSDK } from '@zama-fhe/sdk';
 import { squeakeasyGameV2Abi as abi } from '@squeakeasy/contracts/v2';
 import {
+  BASE_DECK,
   COLUMNS,
   defenderTrophyDelta,
   ENERGY_MAX,
@@ -142,6 +143,15 @@ export function settledLevels(p: BuilderView, nowTs: number): { levels: Record<U
   const finished = Number(p.builderState) === 2 && Number(p.builderDone) <= nowTs && key ? key : null;
   if (finished) levels[finished] = Math.min(UPGRADES[finished].max, levels[finished] + 1);
   return { levels, finished };
+}
+
+/**
+ * Layout slots the owner can use at settled levels: a `slot` build that is due opens layout 4 before
+ * anybody pokes it, since `rig` finishes the build first. Every slot was auto-filled and shared with the
+ * owner at `register`, so the extra slot's handle is readable already. Never more than the view returns.
+ */
+export function settledDeckSize(contractDeckSize: number | bigint, levels: Pick<Record<UpgradeKey, number>, 'slot'>, slotsInView: number): number {
+  return Math.min(slotsInView, Math.max(Number(contractDeckSize), BASE_DECK + levels.slot));
 }
 
 /**
@@ -574,11 +584,11 @@ export class FhevmGameClient implements GameClient {
   async getState(): Promise<PlayerState> {
     const me = this.me;
     const [p, now, evs] = await Promise.all([this.readPlayer(me), this.now(), this.events()]);
-    const deckSize = Number(p.deckSize);
-    const deckHandles = p.deck.slice(0, deckSize) as Hex[];
-    const dec = await this.decrypt([p.store as Hex, p.vault as Hex, ...deckHandles]);
     // A build past its finish time counts as done (the contract levels up lazily on the next action).
     const { levels, finished: finishedKey } = settledLevels(p, now.ts);
+    const deckSize = settledDeckSize(p.deckSize, levels, p.deck.length);
+    const deckHandles = p.deck.slice(0, deckSize) as Hex[];
+    const dec = await this.decrypt([p.store as Hex, p.vault as Hex, ...deckHandles]);
     const building = Number(p.builderState) === 2;
     const finished = finishedKey !== null;
     const buildKey = UPGRADE_KEYS[Number(p.builderKey)] ?? null;

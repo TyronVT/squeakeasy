@@ -168,19 +168,19 @@ export function manifestSummary(m: Manifest): string {
 // "Not yet" reasons for the locked state
 // ---------------------------------------------------------------------------------------------
 
-/** Level of an unlock table a value first appears at, or -1. */
+/** Level index of an unlock table a value first appears at, or -1. Players count from level 1 (index 0), as on /upgrades. */
 function unlockLevel<T>(table: readonly (readonly T[])[], v: T): number {
   return table.findIndex((row) => row.includes(v));
 }
 
 export function pieceLockReason(kind: PlacedKind): string {
   const lvl = unlockLevel(KIND_UNLOCKS, kind);
-  return lvl > 0 ? `Not yet: comes with ${UPGRADES.kinds.name} level ${lvl}.` : 'Not yet.';
+  return lvl > 0 ? `Not yet: comes with ${UPGRADES.kinds.name} level ${lvl + 1}.` : 'Not yet.';
 }
 
 export function elementLockReason(el: Element): string {
   const lvl = unlockLevel(CREW_UNLOCKS, el);
-  return lvl > 0 ? `Not yet: ${ELEMENT_LABEL[el]} mice join with ${UPGRADES.crew.name} level ${lvl}.` : 'Not yet.';
+  return lvl > 0 ? `Not yet: ${ELEMENT_LABEL[el]} mice join with ${UPGRADES.crew.name} level ${lvl + 1}.` : 'Not yet.';
 }
 
 export const SCOUT_LOCK_REASON = 'Not yet: a scout needs a whisker.';

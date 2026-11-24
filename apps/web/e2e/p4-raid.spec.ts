@@ -5,7 +5,7 @@ import { isConsoleProblem } from './console';
 
 /**
  * P4 /raid on rules v2 (docs/PIVOT.md §2.3–2.4): manifest chips on the target cards, the crew step
- * (default plain crew, frost and iron locked at Crew elements level 0), and a raid with an ember
+ * (default plain crew, frost and iron locked at Crew elements level 1), and a raid with an ember
  * crew through to the replay. Mock client, fresh world per test (empty localStorage).
  * Run: `PW_DEV=1 npx playwright test e2e/p4-raid.spec.ts` (or against a production build).
  */
@@ -144,8 +144,8 @@ test.describe('/raid v2', () => {
     await expect(element(page, 'Plain')).toHaveAttribute('aria-pressed', 'true');
     await expect(element(page, 'Ember')).not.toHaveAttribute('aria-disabled', 'true');
     for (const [name, lvl] of [
-      ['Iron', 1],
-      ['Frost', 2],
+      ['Iron', 2],
+      ['Frost', 3],
     ] as const) {
       const b = element(page, name);
       await expect(b).toHaveAttribute('aria-disabled', 'true');

@@ -37,8 +37,8 @@ describe('crew slots', () => {
     const at0 = elementChoices(unlockedElements(0));
     expect(at0.map((c) => c.element)).toEqual(['plain', 'ember', 'iron', 'frost']);
     expect(at0.filter((c) => c.locked).map((c) => c.element)).toEqual(['iron', 'frost']);
-    expect(at0.find((c) => c.element === 'iron')?.reason).toMatch(/^Not yet: Iron mice join with Crew elements level 1\.$/);
-    expect(at0.find((c) => c.element === 'frost')?.reason).toMatch(/level 2/);
+    expect(at0.find((c) => c.element === 'iron')?.reason).toMatch(/^Not yet: Iron mice join with Crew elements level 2\.$/);
+    expect(at0.find((c) => c.element === 'frost')?.reason).toMatch(/level 3/);
     expect(at0.find((c) => c.element === 'ember')?.reason).toBeNull();
     expect(elementChoices(unlockedElements(2)).every((c) => !c.locked)).toBe(true);
   });

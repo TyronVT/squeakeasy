@@ -141,14 +141,14 @@ test.describe('/burrow piece editor on desktop', () => {
       await expect(chip(page, CHIP[k])).toHaveAttribute('aria-disabled', 'true');
     }
     const guard = chip(page, CHIP.guardFrost);
-    await expect(guard).toHaveAccessibleDescription('Not yet: comes with Trap kinds level 3.');
+    await expect(guard).toHaveAccessibleDescription('Not yet: comes with Trap kinds level 4.');
     // aria-disabled keeps it focusable; Playwright treats it as disabled, so force the click.
     await guard.click({ force: true });
     await expect(guard).toHaveAttribute('aria-pressed', 'false');
     expect((await hook(page)).tool).toBe('spike');
     // The reason slip shows on keyboard focus too.
     await guard.focus();
-    await expect(page.getByText('Not yet: comes with Trap kinds level 3.').first()).toBeVisible();
+    await expect(page.getByText('Not yet: comes with Trap kinds level 4.').first()).toBeVisible();
 
     expect(await axe(page)).toEqual([]);
     expect(problems, 'console errors/warnings').toEqual([]);

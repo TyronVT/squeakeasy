@@ -48,10 +48,10 @@ describe('UiState on interactive controls', () => {
 
   it('locked reasons name the upgrade, or take an override', () => {
     expect(describedText(html(createElement(PieceChip, { kind: 'axe', state: 'locked', onSelect: noop })))).toBe(
-      'Not yet: comes with Trap kinds level 1.',
+      'Not yet: comes with Trap kinds level 2.',
     );
     expect(describedText(html(createElement(CrewSlotCard, { index: 0, element: 'frost', state: 'locked', onSelect: noop })))).toBe(
-      'Not yet: Frost mice join with Crew elements level 2.',
+      'Not yet: Frost mice join with Crew elements level 3.',
     );
     expect(
       describedText(html(createElement(ScoutPickerChip, { lane: 0, from: 0, state: 'locked', lockedReason: 'Two scouts per seal.', onSelect: noop }))),

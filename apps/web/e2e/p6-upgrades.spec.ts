@@ -112,6 +112,8 @@ test.describe('P6 upgrades', () => {
     const palette = page.getByTestId('piece-palette');
     await expect(palette.getByRole('button', { name: /^Swinging axe/ })).not.toHaveAttribute('aria-disabled', 'true');
     await expect(palette.getByRole('button', { name: /^Frost vent/ })).toHaveAttribute('aria-disabled', 'true');
+    // The lock names the level the workshop card counts to (the kinds card now reads "Level 2 of 4").
+    await expect(palette.getByRole('button', { name: /^Frost vent/ })).toHaveAccessibleDescription('Not yet: comes with Trap kinds level 3.');
     await expect(page.getByTestId('budget-pips').getByRole('img')).toHaveAttribute('aria-label', new RegExp(`^Budget \\d+ of ${points}\\b`));
 
     // Raid: iron mice are pickable, frost still locked; the sniff tin holds one more whisker.
@@ -122,6 +124,7 @@ test.describe('P6 upgrades', () => {
     const element = (name: string) => page.getByTestId('crew-element').filter({ hasText: new RegExp(`^${name}`) });
     await expect(element('Iron')).not.toHaveAttribute('aria-disabled', 'true');
     await expect(element('Frost')).toHaveAttribute('aria-disabled', 'true');
+    await expect(element('Frost')).toHaveAccessibleDescription('Not yet: Frost mice join with Crew elements level 3.');
     await page.getByRole('button', { name: 'Pick a route' }).click();
     await expect(page.getByTestId('sniff-panel').getByRole('img', { name: new RegExp(`^Whiskers \\d+ of ${whiskers}$`) })).toBeVisible({ timeout: 60_000 });
 

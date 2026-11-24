@@ -91,12 +91,17 @@ test('the whole loop on chain: wallet, burrow, raid, replay, upgrade, raided rep
   await page.getByRole('button', { name: 'Find another target' }).click();
   await expect(camp.getByRole('button')).toHaveText('Cleared today', { timeout: 30_000 });
 
-  // 6. Upgrade: startUpgrade + confirmUpgrade (KMS-verified "paid" bit), then time passes.
+  // 6. Upgrade Trap kinds: startUpgrade + confirmUpgrade (KMS-verified "paid" bit), then time passes.
+  // The finished build counts before anybody pokes it (rig applies it first), so the axe unlocks at once.
   await page.goto('/upgrades');
-  await page.getByRole('button', { name: 'Upgrade' }).first().click();
+  const kinds = page.locator('[data-track="kinds"]');
+  await expect(kinds.getByTestId('upgrade-effect')).toHaveText('Unlocks the swinging axe', { timeout: 60_000 });
+  await kinds.getByRole('button', { name: 'Upgrade' }).click();
   await expect(page.getByTestId('builder')).toContainText(/Building/, { timeout: 60_000 });
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: '+1h' }).click();
   await expect(page.getByTestId('builder')).not.toContainText(/Building/, { timeout: 30_000 });
+  await expect(kinds).toContainText('Level 2 of 4', { timeout: 30_000 });
+  await expect(kinds.getByTestId('upgrade-effect')).toHaveText('Unlocks the frost vent');
 
   // 7. Sleep 8h: a dev rival raids the burrow on chain; the report decrypts as the defender.
   await page.getByRole('button', { name: 'Sleep 8h' }).click();
@@ -105,6 +110,10 @@ test('the whole loop on chain: wallet, burrow, raid, replay, upgrade, raided rep
   await expect(page).toHaveURL(/\/burrow$/);
   const report = page.getByTestId('report-card');
   await expect(report).toBeVisible({ timeout: 60_000 });
+  // The kinds upgrade from step 6 shows in the rig kit: the axe is unlocked, the frost vent is not.
+  await page.waitForFunction(() => window.__squeakeasyBurrow?.ready === true, null, { timeout: 60_000 });
+  await expect(page.getByTestId('piece-palette').getByRole('button', { name: /^Swinging axe/ })).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByTestId('piece-palette').getByRole('button', { name: /^Frost vent/ })).toHaveAttribute('aria-disabled', 'true');
 
   // 8. The report carries a revenge token against that rival (contract v2).
   const slip = report.getByTestId('revenge-slip');
@@ -147,7 +156,7 @@ test('the whole loop on chain: wallet, burrow, raid, replay, upgrade, raided rep
   await expect(checklist.locator('li[data-done]')).toHaveCount(5, { timeout: 60_000 });
   await page.goto('/log');
   const log = page.getByTestId('chain-log');
-  for (const call of ['register(', 'rig(0', 'bank(toVault', 'raidCamp(Bandit camp', 'startUpgrade(', 'confirmUpgrade(', 'settle(', `sniff(${rival}`, 'revenge(raid #']) {
+  for (const call of ['register(', 'rig(0', 'bank(toVault', 'raidCamp(Bandit camp', 'startUpgrade(kinds)', 'confirmUpgrade(', 'settle(', `sniff(${rival}`, 'revenge(raid #']) {
     await expect(log).toContainText(call, { timeout: 60_000 });
   }
   await page.screenshot({ path: shot('M8-chain-log') });

@@ -2,7 +2,7 @@
 // FhevmGameClient.it.test.ts (CHAIN_IT=1).
 import { describe, expect, it } from 'vitest';
 import { budgetFor, budgetOf, manifestProblem, pieceCount, REVENGE_TTL_MIN, UPGRADE_KEYS } from '@squeakeasy/rules/v2';
-import { CAMP_MANIFESTS, revengeClock, settledLevels, v2Levels } from './FhevmGameClient';
+import { CAMP_MANIFESTS, revengeClock, settledDeckSize, settledLevels, v2Levels } from './FhevmGameClient';
 
 describe('v2Levels', () => {
   it('reads the contract levels in rules v2 UPGRADE_KEYS order', () => {
@@ -28,6 +28,20 @@ describe('settledLevels', () => {
   it('never goes past the track maximum', () => {
     const maxed = [0, 0, 0, 3, 0, 0, 0];
     expect(settledLevels({ levels: maxed, builderState: 2, builderKey: kinds, builderDone: 10n }, 20).levels.kinds).toBe(3);
+  });
+});
+
+describe('settledDeckSize', () => {
+  it('opens layout 4 as soon as a slot build is due, before the contract applies it', () => {
+    const zero = [0, 0, 0, 0, 0, 0, 0];
+    const slot = UPGRADE_KEYS.indexOf('slot');
+    const due = settledLevels({ levels: zero, builderState: 2, builderKey: slot, builderDone: 10n }, 10).levels;
+    expect(settledDeckSize(3, due, 4)).toBe(4);
+    expect(settledDeckSize(3, v2Levels(zero), 4)).toBe(3);
+  });
+  it('trusts the contract when it already counts the slot, and never reads past the view', () => {
+    expect(settledDeckSize(4, { slot: 1 }, 4)).toBe(4);
+    expect(settledDeckSize(3, { slot: 5 }, 4)).toBe(4);
   });
 });
 

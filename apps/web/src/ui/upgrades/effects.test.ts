@@ -3,7 +3,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PRODUCTION_PER_HOUR, STORE_CAP } from '@squeakeasy/rules';
-import { budgetFor, KIND_UNLOCKS, PIECES, RIG_BUDGET, UPGRADE_KEYS, UPGRADES, WHISKERS_MAX, whiskerCap } from '@squeakeasy/rules/v2';
+import { budgetFor, CREW_UNLOCKS, KIND_UNLOCKS, PIECES, RIG_BUDGET, UPGRADE_KEYS, UPGRADES, WHISKERS_MAX, whiskerCap } from '@squeakeasy/rules/v2';
+import { ELEMENT_LABEL } from '@/art/v2/contracts';
+import { elementLockReason, pieceLockReason } from '@/ui/v2/logic';
+import { UPGRADES_LEDE } from '@/copy';
 import { upgradeFinishedNote, upgradeNow, upgradePreview, upgradeStep } from './effects';
 import { UpgradePreview } from './UpgradePreview';
 
@@ -90,5 +93,28 @@ describe('upgrade effects in plain words', () => {
     expect(budget).toContain(`Budget ${RIG_BUDGET} of ${RIG_BUDGET + 1}`);
     const nose = renderToStaticMarkup(createElement(UpgradePreview, { data: upgradePreview('nose', 0)! }));
     expect(nose).toContain(`Whiskers ${WHISKERS_MAX} of ${WHISKERS_MAX + 1}`);
+  });
+
+  it('a locked piece or element names the same level the workshop card counts to', () => {
+    // The card reads "Level l + 1" at level index l; buying index i - 1 → i brings KIND_UNLOCKS[i].
+    for (let i = 1; i < KIND_UNLOCKS.length; i++) {
+      for (const k of KIND_UNLOCKS[i]!) {
+        expect(pieceLockReason(k), k).toBe(`Not yet: comes with ${UPGRADES.kinds.name} level ${i + 1}.`);
+        const headline = upgradeStep('kinds', i - 1).headline.toLowerCase();
+        expect(PIECES[k].guard ? headline.includes('guard') : headline.includes(PIECES[k].name.toLowerCase()), `${k} on the level ${i + 1} card`).toBe(true);
+      }
+    }
+    for (let i = 1; i < CREW_UNLOCKS.length; i++) {
+      for (const e of CREW_UNLOCKS[i]!) {
+        expect(elementLockReason(e), e).toBe(`Not yet: ${ELEMENT_LABEL[e]} mice join with ${UPGRADES.crew.name} level ${i + 1}.`);
+        expect(upgradeStep('crew', i - 1).headline).toBe(`Unlocks ${e} mice`);
+      }
+    }
+  });
+
+  it('the workshop lede gives the real range of build times', () => {
+    const minutes = UPGRADE_KEYS.flatMap((k) => Array.from({ length: UPGRADES[k].max }, (_, l) => UPGRADES[k].minutes(l)));
+    const hours = (m: number) => m / 60;
+    expect(UPGRADES_LEDE).toContain(`each takes ${hours(Math.min(...minutes))} to ${hours(Math.max(...minutes))} hours of game time`);
   });
 });

@@ -104,7 +104,7 @@ test('the whole loop: rig pieces, seal, bank, raid with a crew, a matchup beat, 
   const { total } = (await burrowHook(page)).budget;
   expect(total, 'rig budget at level 0').toBe(12);
   await expect(page.getByTestId('manifest-text')).toContainText(`Nothing rigged · 0 of ${total} points`);
-  // Swinging axes stay locked until Trap kinds level 1.
+  // Swinging axes stay locked until Trap kinds level 2.
   await expect(chip(page, /^Swinging axe/)).toHaveAttribute('aria-disabled', 'true');
   await pickTool(page, /^Spike/, 'spike');
   await cell(0, 1).click();

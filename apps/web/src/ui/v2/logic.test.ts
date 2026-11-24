@@ -112,14 +112,14 @@ describe('manifest', () => {
 
 describe('lock reasons', () => {
   it('names the upgrade level a piece comes with', () => {
-    expect(pieceLockReason('axe')).toBe('Not yet: comes with Trap kinds level 1.');
-    expect(pieceLockReason('guardIron')).toBe('Not yet: comes with Trap kinds level 3.');
+    expect(pieceLockReason('axe')).toBe('Not yet: comes with Trap kinds level 2.');
+    expect(pieceLockReason('guardIron')).toBe('Not yet: comes with Trap kinds level 4.');
     expect(pieceLockReason('spike')).toBe('Not yet.');
     for (const k of PLACED_KINDS) expect(pieceLockReason(k)).toMatch(/^Not yet/);
   });
 
   it('names the upgrade level an element comes with', () => {
-    expect(elementLockReason('frost')).toBe('Not yet: Frost mice join with Crew elements level 2.');
+    expect(elementLockReason('frost')).toBe('Not yet: Frost mice join with Crew elements level 3.');
     expect(elementLockReason('plain')).toBe('Not yet.');
   });
 });
