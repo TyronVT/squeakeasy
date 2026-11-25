@@ -4,6 +4,15 @@
 
 **M0–M8 are done (plus the UI revision), and so are P1–P6 of the "Crews & Kinds" pivot (`docs/PIVOT.md`; go decided 2026-11-23). The game plays fully in mock mode on rules v2, and end to end on a local FHEVM chain against `SqueakeasyGameV2`. P7's cloud part is done ([below](#p7-freeze-prep-cloud--done-2026-11-24)): the V2 deploy path is ready and tested locally, the freeze polish is in, and SPEC §4, §5 and §12 now describe v2 as shipped. What is left needs you: the Playwright suite on a real machine, the V2 deploy to Sepolia with two-wallet play, and the P0 baseline loop. The owner's decisions on the open questions are applied ([below](#owner-decisions-applied-2026-11-24)). The checklist is in [Next steps](#next-steps). Nothing from P7 or the decisions is committed yet.**
 
+**UI polish pass (2026-11-25, branch `polish/ui-pass`):**
+- **Settings:** theme, raid speed and graphics are picture buttons with a mouse icon each (`SettingMouse`, in `/dev/gallery`); Reduce motion is one wide on/off key. The inputs are still real radios and a checkbox.
+- **Wobbly lines are gone:** the setting, `selectBoil` and the baked boil variants are removed (SPEC §7.5 boil is retired; the `BoilClock` code stays for the dev gallery toggle).
+- **Upgrades:** the card being built turns amber and shows the dig in a timber frame with a "Building · time left" tag.
+- **Raid targets:** clicking a raidable card starts the raid (a tap picks first, raids on the second tap). The dossier's clip is a drawn steel paperclip.
+- **Bank:** the amount can be typed (arrows step by 50), the slider follows and reaches the fuller balance, and 25% / 50% / 75% / Max buttons take a share of the pantry.
+- **HUD / ledger:** the vault ticket reads "Vault · back door"; the ledger's "Live · n calls" chip is removed.
+- **Gates:** `pnpm check`, build and the bundle check pass. Playwright (mock build, 67 tests): the specs touching these screens pass. Failing on `main` as well, so not from this pass: `m5-shell` (upgrade copy "gold per hour", chain log row count), `p5-sniff-revenge` (scout button names, `scrollable-region-focusable` on the raid side panel) and `m7-a11y` (same scout button). Note that `.env.local` sets `NEXT_PUBLIC_CHAIN_MODE=fhevm`, so the suite needs `NEXT_PUBLIC_CHAIN_MODE=mock` in front.
+
 | # | Milestone | Status |
 |---|---|---|
 | M0 | Scaffold | ✅ done |

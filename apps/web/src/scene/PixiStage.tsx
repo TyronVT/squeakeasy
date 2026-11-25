@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { Application } from 'pixi.js';
-import { selectBoil, selectLowPower, useGame } from '@/store/useGame';
+import { selectLowPower, useGame } from '@/store/useGame';
 import { stageResolution, watchFrames } from './lowPower';
 import { setParticleBudget } from './particles';
 import { TunnelScene } from './TunnelScene';
@@ -73,14 +73,13 @@ export default function PixiStage({ seed, className, label = 'Burrow cross-secti
         observer.observe(host);
         document.addEventListener('visibilitychange', onVisibility);
 
-        // Graphics settings (SPEC §7.5 boil, §11 lowPower): applied now and whenever they change.
-        if (s.kit) detach.push(s.kit.boil.attach(app.ticker));
+        // Graphics settings (SPEC §11 lowPower): applied now and whenever they change. The §7.5 boil
+        // (wobbly lines) was retired: the kit bakes no variants and its clock stays off.
         const apply = () => {
           const g = useGame.getState();
           const low = selectLowPower(g);
           setParticleBudget(low ? 0.5 : 1);
           s.paperGrain = !low;
-          if (s.kit) s.kit.boil.enabled = selectBoil(g);
           const res = stageResolution(window.devicePixelRatio, coarse, low);
           if (app.renderer.resolution !== res) app.renderer.resize(app.screen.width, app.screen.height, res);
         };

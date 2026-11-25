@@ -8,7 +8,7 @@ const kits = new WeakMap<Renderer, ArtKit>();
 
 export function defaultKitOptions(): ArtKitOptions {
   const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
-  return { resolution: Math.min(dpr, 2), boilVariants: true };
+  return { resolution: Math.min(dpr, 2), boilVariants: false };
 }
 
 /** Bake `allParts` on first use for this renderer, then return the cached kit. */

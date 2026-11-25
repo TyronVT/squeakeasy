@@ -1,10 +1,10 @@
 'use client';
 // "Pick a target" as a stage-select screen (docs/ui-revision.md): target cards pinned up in a
 // staggered strip. Rivals are paper WANTED posters, bandit camps are ops-blue case folders. Hover / focus / tap selects a
-// slab: it zooms and opens its dossier. Balances stay sealed (SPEC §7.2: cipher teal handle chip),
+// slab: it zooms and opens its dossier; clicking the slab starts the raid (same as its Raid button). Balances stay sealed (SPEC §7.2: cipher teal handle chip),
 // so you choose on trophies and on the public manifest (PIVOT §2.3: piece kinds and counts, never
 // where they sit).
-import { useState, type CSSProperties, type ReactElement } from 'react';
+import { useState, type CSSProperties, type MouseEvent, type ReactElement } from 'react';
 import { budgetOf, CREW_HP, GUARD_DAMAGE, PIECE_DAMAGE, pieceCount } from '@squeakeasy/rules/v2';
 import { css } from '@/art/tokens';
 import type { PlayerState, RevengeEntry, TargetSummary } from '@/client/GameClient';
@@ -110,6 +110,15 @@ export function TargetList({ state, targets, intel, busy, onRaid, onRevenge }: T
           const points = budgetOf(t.manifest);
           const pieces = pieceCount(t.manifest);
           const pick = () => setSelected(t.id);
+          const open = !action.disabled && !busy;
+          // The whole card is the way in: a mouse click raids at once (hover already picked it); a tap
+          // picks the card first and raids on the second tap. Its own buttons handle themselves.
+          const onCard = (e: MouseEvent<HTMLLIElement>) => {
+            if ((e.target as Element).closest('button, a')) return;
+            const touch = (e.nativeEvent as PointerEvent).pointerType === 'touch';
+            if (open && (!touch || selected === t.id)) onRaid(t);
+            else pick();
+          };
           // Revenge ignores shutters and costs no energy, so it stays open when the raid button doesn't.
           const grudge = camp ? null : revengeOn(t.id, state.revenge);
           const grudgeId = `target-${t.id}-grudge`;
@@ -124,12 +133,13 @@ export function TargetList({ state, targets, intel, busy, onRaid, onRevenge }: T
               data-selected={selected === t.id ? '' : undefined}
               data-locked={action.disabled && !grudge ? '' : undefined}
               data-revenge={grudge ? '' : undefined}
+              data-open={open ? '' : undefined}
               style={{ '--i': i } as CSSProperties}
               onPointerEnter={(e) => {
                 if (e.pointerType === 'mouse') pick();
               }}
               onFocus={pick}
-              onClick={pick}
+              onClick={onCard}
             >
               {/* Rival: the poster's two tacks. Camp: the case folder's tab. */}
               <span className={styles.cardPin} aria-hidden>

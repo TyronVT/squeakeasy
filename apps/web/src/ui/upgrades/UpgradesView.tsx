@@ -163,9 +163,13 @@ function Track({ k, s, busy, pending, levelUp, index, onUpgrade }: TrackProps): 
         <span className={styles.art} aria-hidden>
           <span className={styles.artInner}>{artFor(k, l)}</span>
         </span>
-        {building ? (
-          <span className={styles.digger} aria-hidden>
-            <LoadingMice size={70} />
+        {/* Building: the track's picture gives way to a framed view of the dig, tagged with the time left. */}
+        {building && s.builder ? (
+          <span className={styles.site} aria-hidden>
+            <span className={styles.siteArt}>
+              <LoadingMice size={104} />
+            </span>
+            <span className={styles.siteTag}>Building · {durationLabel(s.builder.done - s.now)}</span>
           </span>
         ) : null}
         {maxed ? (

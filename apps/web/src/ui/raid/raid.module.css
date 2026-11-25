@@ -567,17 +567,37 @@
     transition: opacity var(--dur-2), transform var(--dur-3) var(--ease-spring);
     pointer-events: none;
   }
-  /* Intel index card, clipped on. */
+  /* Intel index card, held on by a steel paperclip: the classic double wire loop, drawn as a mask so
+     the wire takes a brushed-steel gradient. It rides the top edge, tipped a little. */
   .dossier::before {
+    --clip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 44'%3E%3Cpath d='M13 12v21a5 5 0 0 1-10 0V8.5a4 4 0 0 1 8 0V31a2 2 0 0 1-4 0V13' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     content: '';
     position: absolute;
-    top: -12px;
-    right: 18px;
-    width: 11px;
-    height: 30px;
-    border: 2.5px solid var(--raid-dossier-line);
-    border-radius: 6px;
-    box-shadow: 0 0 0 1.5px var(--shadow-ink);
+    top: -17px;
+    right: 16px;
+    width: 18px;
+    height: 44px;
+    background: linear-gradient(100deg, #7d8794, #eef2f6 45%, #9aa4b1 70%, #6c7683);
+    -webkit-mask: var(--clip) center / contain no-repeat;
+    mask: var(--clip) center / contain no-repeat;
+    transform: rotate(7deg);
+    transform-origin: 50% 30%;
+  }
+  /* The ink line under the wire (a mask can't carry a shadow of its own). */
+  .dossier::after {
+    --clip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 44'%3E%3Cpath d='M13 12v21a5 5 0 0 1-10 0V8.5a4 4 0 0 1 8 0V31a2 2 0 0 1-4 0V13' fill='none' stroke='%23000' stroke-width='4.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -17px;
+    right: 16px;
+    width: 18px;
+    height: 44px;
+    background: var(--shadow-ink);
+    -webkit-mask: var(--clip) center / contain no-repeat;
+    mask: var(--clip) center / contain no-repeat;
+    transform: rotate(7deg);
+    transform-origin: 50% 30%;
   }
   .card[data-selected] .dossier,
   .card:focus-within .dossier { opacity: 1; transform: none; }
@@ -585,6 +605,8 @@
   .card:focus-within .cardArt { opacity: 0.2; }
 }
 .cardCta { margin-top: auto; padding-top: 8px; }
+/* A card you can raid is itself the way in. */
+.card[data-open] { cursor: pointer; }
 /* A grudge on this rival (P7): a torn red-edged slip pinned under the raid button. */
 .cardGrudge {
   display: grid;

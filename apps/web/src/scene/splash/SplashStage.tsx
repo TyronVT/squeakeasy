@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Application } from 'pixi.js';
-import { selectBoil, selectLowPower, selectReducedMotion, useGame } from '@/store/useGame';
+import { selectLowPower, selectReducedMotion, useGame } from '@/store/useGame';
 import { currentTheme, useResolvedTheme } from '@/ui/kit';
 import { stageResolution, watchFrames } from '../lowPower';
 import { SplashScene, type SplashSettings } from './SplashScene';
@@ -89,9 +89,7 @@ export default function SplashStage({ className, label = SPLASH_LABEL }: SplashS
 
         let last = settings();
         const apply = () => {
-          const g = useGame.getState();
           const next = settings();
-          s.kit.boil.enabled = selectBoil(g);
           const res = stageResolution(window.devicePixelRatio, coarse, next.lowPower);
           if (app.renderer.resolution !== res) {
             app.renderer.resize(app.screen.width, app.screen.height, res);

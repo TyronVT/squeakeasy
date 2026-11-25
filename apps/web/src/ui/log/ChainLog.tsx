@@ -101,10 +101,6 @@ export function ChainLog(): ReactElement {
             <span className={styles.termTitle}>
               <span aria-hidden>chain://</span>squeakeasy
             </span>
-            <span className={styles.live}>
-              <span className={styles.liveDot} aria-hidden />
-              Live · {log.length} {log.length === 1 ? 'call' : 'calls'}
-            </span>
           </div>
           <div className={styles.filters} role="group" aria-label="Filter calls">
             {FILTERS.map((x) => {

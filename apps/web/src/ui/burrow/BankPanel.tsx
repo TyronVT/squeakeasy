@@ -1,5 +1,5 @@
 'use client';
-import { useState, type CSSProperties, type ReactElement } from 'react';
+import { useId, useState, type CSSProperties, type ReactElement } from 'react';
 import type { PlayerState } from '@/client';
 import { useGame } from '@/store/useGame';
 import { Handle, VaultIcon, goldNum, refocusAfter } from '@/ui/common';
@@ -18,6 +18,8 @@ export interface BankPanelProps {
 const MIN = 50;
 const MAX = 1000;
 const STEP = 50;
+/** Quick picks: a share of the pantry (the last one empties it). */
+const SHARES = [25, 50, 75, 100] as const;
 
 /** A balance that counts up/down when it changes (count-up respects reduced motion). */
 function Amount({ value }: { value: number }): ReactElement {
@@ -28,6 +30,9 @@ function Amount({ value }: { value: number }): ReactElement {
 /** Pantry ↔ vault (SPEC §6 /burrow, prototype `bankCard`). The amount is encrypted; the chain clamps it. */
 export function BankPanel({ state, observer, busy, enter = 0 }: BankPanelProps): ReactElement {
   const [amount, setAmount] = useState(200);
+  // What is typed in the amount box (may be empty mid-edit); `amount` is the last valid number.
+  const [draft, setDraft] = useState('200');
+  const amountId = useId();
   const [moving, setMoving] = useState<'toVault' | 'toStore' | null>(null);
   const bank = useGame((s) => s.bank);
   const setPhase = useGame((s) => s.setPhase);
@@ -40,7 +45,16 @@ export function BankPanel({ state, observer, busy, enter = 0 }: BankPanelProps):
     work.then(done, done);
   };
 
-  const fill = ((amount - MIN) / (MAX - MIN)) * 100;
+  // The slider reaches as far as the fuller of the two balances (never below the old 1,000 span). The
+  // observer view shows handles only, so it keeps the fixed span and no pantry shares.
+  const cap = observer ? MAX : Math.max(MAX, Math.ceil(Math.max(state.store, state.vault) / STEP) * STEP);
+  const pick = (n: number) => {
+    const v = Math.max(1, Math.min(cap, Math.round(n)));
+    setAmount(v);
+    setDraft(String(v));
+  };
+  const slider = Math.max(MIN, Math.min(cap, amount));
+  const fill = ((slider - MIN) / (cap - MIN)) * 100;
 
   return (
     <HudPanel
@@ -72,21 +86,61 @@ export function BankPanel({ state, observer, busy, enter = 0 }: BankPanelProps):
           <small>They take half, only through the right back door</small>
         </div>
       </div>
-      <label className={styles.range}>
-        <span className={styles.rangeHead}>
-          Amount <b data-testid="bank-amount">{amount}</b>
-        </span>
+      <div className={styles.range}>
+        <div className={styles.rangeHead}>
+          <label htmlFor={amountId}>Amount</label>
+          <span className={styles.amountBox}>
+            <CoinIcon size={20} />
+            <input
+              id={amountId}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              size={6}
+              value={draft}
+              data-testid="bank-amount"
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
+                setDraft(digits);
+                const n = Number(digits);
+                if (digits && n >= 1) setAmount(Math.min(cap, n));
+              }}
+              onBlur={() => setDraft(String(amount))}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+                e.preventDefault();
+                pick(amount + (e.key === 'ArrowUp' ? STEP : -STEP));
+              }}
+            />
+          </span>
+        </div>
         <input
           type="range"
           min={MIN}
-          max={MAX}
+          max={cap}
           step={STEP}
-          value={amount}
+          value={slider}
           style={{ '--fill': `${fill}%` } as CSSProperties}
-          onChange={(e) => setAmount(Number(e.target.value))}
+          onChange={(e) => pick(Number(e.target.value))}
+          aria-label="Amount slider"
           aria-valuetext={`${amount} gold`}
         />
-      </label>
+        <div className={styles.shares} role="group" aria-label="Share of your pantry">
+          {SHARES.map((share) => (
+            <HudButton
+              key={share}
+              variant="ghost"
+              size="sm"
+              block
+              disabled={observer || state.store < 1}
+              aria-label={share === 100 ? 'Max: all of your pantry' : `${share}% of your pantry`}
+              onClick={() => pick(Math.floor((state.store * share) / 100))}
+            >
+              {share === 100 ? 'Max' : `${share}%`}
+            </HudButton>
+          ))}
+        </div>
+      </div>
       <div className={styles.bankRow}>
         <HudButton
           variant="paper"
