@@ -154,10 +154,10 @@ test('upgrades (P4): the seven v2 tracks, and Trap kinds unlocks the axe in the 
   await expect(page.locator('[data-track="trap"], [data-track="hp"]')).toHaveCount(0);
   const effects: Record<string, string> = {
     cap: '2,000 → 3,000 gold in the pantry',
-    prod: '120 → 160 gold per hour',
-    slot: '3 → 4 rotating layouts',
-    kinds: 'unlocks swinging axe',
-    crew: 'unlocks iron mice',
+    prod: '120 → 160 gold an hour',
+    slot: '3 → 4 layouts take turns defending',
+    kinds: 'Unlocks the swinging axe',
+    crew: 'Unlocks iron mice',
     budget: '12 → 13 rig points',
     nose: '3 → 4 whiskers',
   };
@@ -178,7 +178,7 @@ test('upgrades (P4): the seven v2 tracks, and Trap kinds unlocks the axe in the 
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: '+1h' }).click();
   await expect(page.getByTestId('builder')).toContainText('Your builder is free');
   await expect(kinds).toContainText('Level 2 of 4');
-  await expect(kinds).toContainText('unlocks frost vent');
+  await expect(kinds).toContainText('Unlocks the frost vent');
 
   // The burrow editor reads the new unlocks: the axe can be picked, the frost vent is still locked.
   await page.goto('/burrow');
@@ -202,10 +202,12 @@ test('chain log lists calls with teal handle chips', async ({ page }) => {
   await expect(page).toHaveURL(/\/log$/);
   await expect(page).toHaveTitle('Squeakeasy · Chain log');
   const table = page.getByTestId('chain-log');
-  await expect(table.locator('tbody tr')).toHaveCount(4);
+  // P7: the rival sniffs your seal before raiding, so the night adds two rows.
+  await expect(table.locator('tbody tr')).toHaveCount(5);
   await expect(table).toContainText('createBurrow()');
   await expect(table).toContainText('startUpgrade(kinds)');
   await expect(table).toContainText('finishUpgrade(kinds)');
+  await expect(table).toContainText(/sniff\(you, 0x[0-9a-f]+\) by /);
   await expect(table).toContainText(/raid\(you, encRoute\) by /);
   await expect(table.locator('[data-handle]').first()).toContainText(/0x[0-9a-f]{4}…[0-9a-f]{2}/);
   await toastGone(page);

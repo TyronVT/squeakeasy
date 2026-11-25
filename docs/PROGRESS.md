@@ -11,7 +11,8 @@
 - **Raid targets:** clicking a raidable card starts the raid (a tap picks first, raids on the second tap). The dossier's clip is a drawn steel paperclip.
 - **Bank:** the amount can be typed (arrows step by 50), the slider follows and reaches the fuller balance, and 25% / 50% / 75% / Max buttons take a share of the pantry.
 - **HUD / ledger:** the vault ticket reads "Vault · back door"; the ledger's "Live · n calls" chip is removed.
-- **Gates:** `pnpm check`, build and the bundle check pass. Playwright (mock build, 67 tests): the specs touching these screens pass. Failing on `main` as well, so not from this pass: `m5-shell` (upgrade copy "gold per hour", chain log row count), `p5-sniff-revenge` (scout button names, `scrollable-region-focusable` on the raid side panel) and `m7-a11y` (same scout button). Note that `.env.local` sets `NEXT_PUBLIC_CHAIN_MODE=fhevm`, so the suite needs `NEXT_PUBLIC_CHAIN_MODE=mock` in front.
+- **Gates:** `pnpm check`, build and the bundle check pass; the Playwright specs touching these screens pass. `.env.local` sets `NEXT_PUBLIC_CHAIN_MODE=fhevm`, so the suite needs `NEXT_PUBLIC_CHAIN_MODE=mock` in front.
+- **Stale e2e fixed (branch `fix/stale-e2e`):** `m5-shell` (upgrade copy; the chain log has a fifth row, the rival's sniff), `p5-sniff-revenge` and `m7-a11y` (the scout peg's computed name is "Scout Lane 1 , forks 1 to 3"; the tests now accept the space). One app change: the raid side column is focusable (`role="group"`, `tabIndex={0}`), which clears axe's `scrollable-region-focusable` on routes with no sniff panel. `m5-shell`, `p5-sniff-revenge` and all four `m7-a11y` walks pass: zero axe violations, start to finish.
 
 | # | Milestone | Status |
 |---|---|---|

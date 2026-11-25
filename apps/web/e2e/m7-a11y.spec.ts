@@ -206,7 +206,7 @@ async function walkAll(page: Page, found: Found[], phone: boolean): Promise<void
   await audit(page, 'raid route', found);
   // P5: the sniff panel with a picked scout, then with its answer listed and pinned on the board.
   const sniff = page.getByTestId('sniff-panel');
-  await sniff.getByRole('button', { name: /^Scout Lane 1, forks 1 to 3$/ }).click();
+  await sniff.getByRole('button', { name: /^Scout Lane 1 ?, forks 1 to 3$/ }).click();
   await audit(page, 'raid route, scout picked', found);
   await sniff.getByTestId('sniff-ask').click();
   await expect(sniff.getByTestId('sniff-answer')).toHaveCount(1, { timeout: 45_000 });
