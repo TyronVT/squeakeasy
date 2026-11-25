@@ -165,11 +165,11 @@ test.describe('keyboard only, desktop 1280 x 800', () => {
     await expect(page.getByTestId('packed-panel')).toBeFocused();
     await expect(page.getByTestId('slot-0')).toContainText('Sealed');
 
-    // ---- Bank: the slider (arrows) and Pantry → vault.
+    // ---- Bank: the amount box (arrows step it by 50) and Pantry → vault.
     const vault0 = await page.getByTestId('bank-vault').innerText();
     await tabTo(page, 'the bank amount', (x) => x.tag === 'input');
-    await page.keyboard.press('ArrowRight');
-    await expect(page.getByTestId('bank-amount')).toHaveText('250');
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByTestId('bank-amount')).toHaveValue('250');
     await tabTo(page, 'Pantry → vault', byName(/^Pantry → vault$/));
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('bank-vault')).not.toHaveText(vault0);

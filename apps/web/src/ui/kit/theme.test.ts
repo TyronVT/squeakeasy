@@ -32,7 +32,7 @@ describe('parseSettings (theme field)', () => {
   });
   it('reads a saved theme and keeps the other settings', () => {
     const s = parseSettings(JSON.stringify({ latency: 'sepolia', reducedMotion: true, graphics: 'low', wobble: false, theme: 'light' }));
-    expect(s).toEqual({ latency: 'sepolia', reducedMotion: true, graphics: 'low', wobble: false, theme: 'light' });
+    expect(s).toEqual({ latency: 'sepolia', reducedMotion: true, graphics: 'low', theme: 'light' });
   });
   it('invalid theme values fall back to auto', () => {
     for (const theme of ['Dark', 'system', 0, null, { a: 1 }]) expect(parseSettings(JSON.stringify({ theme })).theme).toBe('auto');

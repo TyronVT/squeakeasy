@@ -114,20 +114,6 @@
 .lights i { width: 12px; height: 12px; border: 2px solid var(--shadow-ink); border-radius: 50%; background: var(--term-off); }
 .lights i:nth-child(1) { background: var(--glow); }
 .termTitle { flex: 1; min-width: 0; color: var(--text-soft); font: 700 0.9rem ui-monospace, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.live {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 12px 3px 9px;
-  border: 2px solid rgba(127, 191, 95, 0.6);
-  border-radius: 999px;
-  color: var(--good-text);
-  font: 700 0.8rem/1.3 var(--font-heading), system-ui, sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.liveDot { width: 9px; height: 9px; border-radius: 50%; background: var(--play); box-shadow: 0 0 8px var(--play); animation: blink 1.2s steps(2, start) infinite; }
 @keyframes blink { to { visibility: hidden; } }
 
 /* ---------- filters ---------- */

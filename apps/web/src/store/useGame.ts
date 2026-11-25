@@ -32,13 +32,11 @@ interface Settings {
   latency: MockLatency;
   reducedMotion: boolean;
   graphics: GraphicsMode;
-  /** SPEC §7.5 boil (hand-drawn wobble), behind settings. */
-  wobble: boolean;
   /** Light / dark / follow the device (docs/ui-revision.md "Theming"). */
   theme: ThemeSetting;
 }
 
-const DEFAULT_SETTINGS: Settings = { latency: 'fast', reducedMotion: false, graphics: 'auto', wobble: true, theme: 'auto' };
+const DEFAULT_SETTINGS: Settings = { latency: 'fast', reducedMotion: false, graphics: 'auto', theme: 'auto' };
 
 /** The stored settings JSON -> settings; anything missing or invalid falls back to its default. */
 export function parseSettings(raw: string | null): Settings {
@@ -48,7 +46,6 @@ export function parseSettings(raw: string | null): Settings {
       latency: v?.latency === 'sepolia' ? 'sepolia' : 'fast',
       reducedMotion: v?.reducedMotion === true,
       graphics: v?.graphics === 'full' || v?.graphics === 'low' ? v.graphics : 'auto',
-      wobble: v?.wobble !== false,
       theme: parseThemeSetting(v?.theme),
     };
   } catch {
@@ -94,7 +91,6 @@ export interface GameStore {
   graphics: GraphicsMode;
   /** The frame monitor saw slow frames (avg > 22 ms over 2 s) this session. */
   lowPowerDetected: boolean;
-  wobble: boolean;
   /** Theme setting (persisted); what is painted is `<html data-theme>`, see useResolvedTheme. */
   theme: ThemeSetting;
   toast: Toast | null;
@@ -119,7 +115,6 @@ export interface GameStore {
   setReducedMotion(on: boolean): void;
   setLatency(l: MockLatency): void;
   setGraphics(g: GraphicsMode): void;
-  setWobble(on: boolean): void;
   setTheme(theme: ThemeSetting): void;
   /** Called by the scene's frame monitor. */
   reportLowPower(): void;
@@ -160,7 +155,7 @@ let initPromise: Promise<void> | null = null;
 export const useGame = create<GameStore>((set, get) => {
   const persist = () => {
     const g = get();
-    saveSettings({ latency: g.latency, reducedMotion: g.reducedMotionSetting, graphics: g.graphics, wobble: g.wobble, theme: g.theme });
+    saveSettings({ latency: g.latency, reducedMotion: g.reducedMotionSetting, graphics: g.graphics, theme: g.theme });
   };
   const run = async <T>(fn: () => Promise<T>): Promise<T> => {
     set({ busy: true });
@@ -188,7 +183,6 @@ export const useGame = create<GameStore>((set, get) => {
     latency: 'fast',
     graphics: 'auto',
     lowPowerDetected: false,
-    wobble: true,
     theme: 'auto',
     toast: null,
     busy: false,
@@ -204,7 +198,6 @@ export const useGame = create<GameStore>((set, get) => {
           reducedMotionSetting: settings.reducedMotion,
           reducedMotionOS: os,
           graphics: settings.graphics,
-          wobble: settings.wobble,
           theme: settings.theme,
         });
         const c: GameClient = getClient();
@@ -289,11 +282,6 @@ export const useGame = create<GameStore>((set, get) => {
 
     setGraphics(g) {
       set({ graphics: g });
-      persist();
-    },
-
-    setWobble(on) {
-      set({ wobble: on });
       persist();
     },
 
@@ -391,9 +379,6 @@ export const useGame = create<GameStore>((set, get) => {
 
 /** Low power graphics (SPEC §11): forced on, or auto and slow frames were seen. */
 export const selectLowPower = (s: GameStore) => s.graphics === 'low' || (s.graphics === 'auto' && s.lowPowerDetected);
-
-/** Boil runs only when wanted, not in reduced motion and not in low power (SPEC §7.5). */
-export const selectBoil = (s: GameStore) => s.wobble && !selectReducedMotion(s) && !selectLowPower(s);
 
 /** The theme setting ('auto' | 'light' | 'dark'). Painted theme: `useResolvedTheme()` from '@/ui/kit'. */
 export const selectTheme = (s: GameStore) => s.theme;

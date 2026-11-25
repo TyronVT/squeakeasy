@@ -1,10 +1,10 @@
 'use client';
-// HUD settings disclosure: wallet (chain mode), theme, mock raid speed, reduced motion, sound, reset
+// HUD settings disclosure: wallet (chain mode), theme, mock raid speed, reduced motion, graphics, sound, reset
 // (with a confirm step; only when the client can reset).
 // Restyled as a HUD panel (docs/ui-revision.md); names and behaviour unchanged.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { chainMode } from '@/client';
-import { useGame } from '@/store/useGame';
+import { useGame, type GraphicsMode } from '@/store/useGame';
 import { SoundControls } from '@/ui/audio/SoundControls';
 import { shortAddress } from '@/ui/chain/format';
 import { useClientCap } from '@/ui/chain/useClientCap';
@@ -12,40 +12,133 @@ import { GearIcon } from '@/ui/common';
 import { HudButton } from '@/ui/kit/HudButton';
 import { switchTheme, useResolvedTheme } from '@/ui/kit/theme';
 import type { ThemeSetting } from '@/ui/kit/themeCore';
+import { SettingMouse, type MouseKind } from './SettingMouse';
 import styles from './hud.module.css';
 
-interface OptionProps {
-  type: 'radio' | 'checkbox';
+interface TileProps {
   /** Radio group name. */
-  group?: string;
+  group: string;
   checked: boolean;
-  onChange(checked: boolean, input: HTMLInputElement): void;
+  onChange(input: HTMLInputElement): void;
+  /** Visible label. */
   title: string;
+  /** Read after the title, not shown ("Auto" + " (match device)"). */
+  titleMore?: string;
   hint: string;
-  /** Hint on the same line as the title (the raid speed radios). */
-  inline?: boolean;
+  icon: ReactElement;
 }
 
 /**
- * One settings choice. Its accessible name is just the title; the hint is its description
- * (aria-describedby), so "Wobbly hand-drawn lines" isn't also named "…reduced motion".
+ * One choice as a picture button: a mouse icon over its label. The real radio covers the tile
+ * (invisible), so native arrow keys, `check()` and labels all still work. Its accessible name is the
+ * title; the hint is its description (aria-describedby).
  */
-function Option({ type, group, checked, onChange, title, hint, inline }: OptionProps): ReactElement {
+function Tile({ group, checked, onChange, title, titleMore, hint, icon }: TileProps): ReactElement {
   const id = useId();
   return (
-    <label className={inline ? styles.radio : styles.check}>
+    <label className={styles.tile}>
       <input
-        type={type}
+        className={styles.tileInput}
+        type="radio"
         name={group}
         checked={checked}
-        onChange={(e) => onChange(e.target.checked, e.target)}
+        onChange={(e) => onChange(e.target)}
         aria-labelledby={`${id}-t`}
         aria-describedby={`${id}-h`}
       />
-      <span>
-        <b id={`${id}-t`}>{title}</b>
-        {inline ? ' ' : null}
-        <small id={`${id}-h`}>{hint}</small>
+      <span className={styles.tileFace}>
+        <span className={styles.tileIcon} aria-hidden>
+          {icon}
+        </span>
+        <b id={`${id}-t`}>
+          {title}
+          {titleMore ? <span className="sr-only">{titleMore}</span> : null}
+        </b>
+        <small id={`${id}-h`} className="sr-only">
+          {hint}
+        </small>
+      </span>
+    </label>
+  );
+}
+
+interface Choice<V extends string> {
+  value: V;
+  title: string;
+  titleMore?: string;
+  hint: string;
+  icon: MouseKind;
+}
+
+/** A row of picture buttons (one radio group) with the picked one's hint written underneath. */
+function Tiles<V extends string>({
+  group,
+  value,
+  choices,
+  onPick,
+}: {
+  group: string;
+  value: V;
+  choices: readonly Choice<V>[];
+  onPick(value: V, input: HTMLInputElement): void;
+}): ReactElement {
+  const picked = choices.find((c) => c.value === value);
+  return (
+    <>
+      <div className={styles.tiles} data-cols={choices.length}>
+        {choices.map((c) => (
+          <Tile
+            key={c.value}
+            group={group}
+            checked={c.value === value}
+            onChange={(input) => onPick(c.value, input)}
+            title={c.title}
+            titleMore={c.titleMore}
+            hint={c.hint}
+            icon={<SettingMouse kind={c.icon} />}
+          />
+        ))}
+      </div>
+      {/* Each radio already carries its hint as its description. */}
+      <p className={styles.tileHint} aria-hidden>
+        {picked?.hint}
+      </p>
+    </>
+  );
+}
+
+interface ToggleProps {
+  checked: boolean;
+  onChange(checked: boolean): void;
+  title: string;
+  hint: string;
+  icon: ReactElement;
+}
+
+/** An on/off setting as one wide picture button (a checkbox underneath). */
+function Toggle({ checked, onChange, title, hint, icon }: ToggleProps): ReactElement {
+  const id = useId();
+  return (
+    <label className={`${styles.tile} ${styles.toggle}`}>
+      <input
+        className={styles.tileInput}
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-labelledby={`${id}-t`}
+        aria-describedby={`${id}-h`}
+      />
+      <span className={styles.tileFace}>
+        <span className={styles.tileIcon} aria-hidden>
+          {icon}
+        </span>
+        <span className={styles.toggleText}>
+          <b id={`${id}-t`}>{title}</b>
+          <small id={`${id}-h`}>{hint}</small>
+        </span>
+        <span className={styles.toggleState} aria-hidden>
+          {checked ? 'On' : 'Off'}
+        </span>
       </span>
     </label>
   );
@@ -63,7 +156,6 @@ export function Settings(): ReactElement {
   const reducedOS = useGame((s) => s.reducedMotionOS);
   const graphics = useGame((s) => s.graphics);
   const lowPowerDetected = useGame((s) => s.lowPowerDetected);
-  const wobble = useGame((s) => s.wobble);
   const busy = useGame((s) => s.busy);
   const theme = useGame((s) => s.theme);
   const painted = useResolvedTheme();
@@ -171,85 +263,61 @@ export function Settings(): ReactElement {
         ) : null}
         <fieldset className={styles.field}>
           <legend>Theme</legend>
-          {(
-            [
-              ['auto', 'Auto (match device)', `Follows your device: ${painted} right now.`],
-              ['light', 'Light', 'Daylight burrow.'],
-              ['dark', 'Dark', 'Lantern-lit tunnels.'],
-            ] as const satisfies readonly (readonly [ThemeSetting, string, string])[]
-          ).map(([value, label, hint]) => (
-            <Option
-              key={value}
-              type="radio"
-              group={`${panelId}-theme`}
-              checked={theme === value}
-              onChange={(_, input) => switchTheme(value, input)}
-              title={label}
-              hint={hint}
-            />
-          ))}
+          <Tiles<ThemeSetting>
+            group={`${panelId}-theme`}
+            value={theme}
+            onPick={(value, input) => switchTheme(value, input)}
+            choices={[
+              { value: 'auto', title: 'Auto', titleMore: ' (match device)', hint: `Follows your device: ${painted} right now.`, icon: 'themeAuto' },
+              { value: 'light', title: 'Light', hint: 'Daylight burrow.', icon: 'themeLight' },
+              { value: 'dark', title: 'Dark', hint: 'Lantern-lit tunnels.', icon: 'themeDark' },
+            ]}
+          />
         </fieldset>
         {mock ? (
           <fieldset className={styles.field}>
             <legend>Raid speed (mock chain)</legend>
-            <Option
-              type="radio"
+            <Tiles<typeof latency>
               group={`${panelId}-lat`}
-              inline
-              checked={latency === 'fast'}
-              onChange={() => useGame.getState().setLatency('fast')}
-              title="Fast"
-              hint="0.6 s per step"
-            />
-            <Option
-              type="radio"
-              group={`${panelId}-lat`}
-              inline
-              checked={latency === 'sepolia'}
-              onChange={() => useGame.getState().setLatency('sepolia')}
-              title="Like Sepolia"
-              hint="about 12 s per step"
+              value={latency}
+              onPick={(value) => useGame.getState().setLatency(value)}
+              choices={[
+                { value: 'fast', title: 'Fast', hint: '0.6 s per step.', icon: 'speedFast' },
+                { value: 'sepolia', title: 'Like Sepolia', hint: 'About 12 s per step.', icon: 'speedSlow' },
+              ]}
             />
           </fieldset>
         ) : null}
         <div className={styles.field}>
-          <Option
-            type="checkbox"
+          <span className={styles.fieldTitle} aria-hidden>
+            Motion
+          </span>
+          <Toggle
             checked={reduced}
             onChange={(on) => useGame.getState().setReducedMotion(on)}
             title="Reduce motion"
-            hint={reducedOS ? 'Your system already asks for less motion.' : 'No shake, zooms or wobble.'}
+            hint={reducedOS ? 'Your system already asks for less motion.' : 'No shake or zooms.'}
+            icon={<SettingMouse kind={reduced || reducedOS ? 'motionCalm' : 'motionFull'} />}
           />
         </div>
         <fieldset className={styles.field}>
           <legend>Graphics</legend>
-          {(
-            [
-              ['auto', 'Auto', 'Switches to low power if frames get slow.'],
-              ['full', 'Full', 'Wobbly lines, paper grain, every particle.'],
-              ['low', 'Low power', 'Plain lines, fewer particles, lower resolution.'],
-            ] as const
-          ).map(([value, label, hint]) => (
-            <Option
-              key={value}
-              type="radio"
-              group={`${panelId}-gfx`}
-              checked={graphics === value}
-              onChange={() => useGame.getState().setGraphics(value)}
-              title={label}
-              hint={value === 'auto' && lowPowerDetected ? 'Low power is on: frames were slow.' : hint}
-            />
-          ))}
-        </fieldset>
-        <div className={styles.field}>
-          <Option
-            type="checkbox"
-            checked={wobble}
-            onChange={(on) => useGame.getState().setWobble(on)}
-            title="Wobbly hand-drawn lines"
-            hint="Off in low power and reduced motion."
+          <Tiles<GraphicsMode>
+            group={`${panelId}-gfx`}
+            value={graphics}
+            onPick={(value) => useGame.getState().setGraphics(value)}
+            choices={[
+              {
+                value: 'auto',
+                title: 'Auto',
+                hint: lowPowerDetected ? 'Low power is on: frames were slow.' : 'Switches to low power if frames get slow.',
+                icon: 'gfxAuto',
+              },
+              { value: 'full', title: 'Full', hint: 'Paper grain, every particle.', icon: 'gfxFull' },
+              { value: 'low', title: 'Low power', hint: 'Fewer particles, lower resolution.', icon: 'gfxLow' },
+            ]}
           />
-        </div>
+        </fieldset>
         <div className={styles.field}>
           <span className={styles.fieldTitle}>Sound</span>
           <SoundControls />

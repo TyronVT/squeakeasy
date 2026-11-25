@@ -367,7 +367,7 @@ export class SplashScene {
     const tiles = tilesParts.filter((p) => p.key === 'tile.lantern');
     this.kit = ArtKit.bake(app.renderer, [...mouseParts, ...fxParts, ...tiles, ...pickaxeParts, ...splashParts], {
       resolution: res,
-      boilVariants: !settings.lowPower,
+      boilVariants: false,
     });
 
     app.stage.addChild(this.root);

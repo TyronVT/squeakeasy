@@ -40,7 +40,7 @@ export function ResourceBar({ className }: ResourceBarProps): ReactElement {
         tone={observer ? 'cipher' : 'gold'}
         value={s ? (observer ? <Handle value={s.handles.vault} label="Vault" /> : s.vault) : dash}
         format={goldNum}
-        sub={s ? 'behind the back door' : undefined}
+        sub={s ? 'Vault · back door' : undefined}
         testId="hud-vault"
       />
       <ResourcePill
