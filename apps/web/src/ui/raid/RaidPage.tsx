@@ -498,7 +498,8 @@ export default function RaidPage(): ReactElement {
       {/* Briefing + intel + the sealed route (route mode). A plain column: an <aside> here would be
           a complementary landmark nested in this section. */}
       {isRoute && (
-        <div className={styles.side}>
+        // Focusable: on desktop this column scrolls, and with the sniff panel closed nothing inside takes focus.
+        <div className={styles.side} role="group" aria-label="Briefing and intel" tabIndex={0}>
           <div className={styles.brief2}>
             <p className={styles.briefSub}>
               {camp ? 'Contract-run bandit camp' : 'Rival burrow, owner offline'} · traps hit for {PIECE_DAMAGE}, guards for {GUARD_DAMAGE}, double when
