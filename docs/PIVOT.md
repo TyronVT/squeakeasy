@@ -2,7 +2,7 @@
 
 > Written 2026-11-23. Status: **go, decided 2026-11-23 on the P1 simulation's round-4 rules**, plus the quarter vault share from P6's round 5 (`docs/balance/report.md`; changes in §2.9). Extends `SPEC.md`; where the two disagree, this file wins.
 >
-> Submission Dec 14 (AoE). Feature freeze stays Dec 10. That leaves 17 days.
+> Submission Dec 14 (AoE).
 
 ## 1. Why pivot
 
@@ -179,7 +179,7 @@ Limits: bots show whether decisions matter mathematically, not whether they feel
 | P4 | Dec 1–4 | Screens on the mock client | Editor with palette, budget and manifest; target cards with manifest; crew picker; replay with the three new beats; mock rivals and camps use v2 layouts. Playwright smoke walks rig → raid → replay. |
 | P5 | Dec 5–6 | Sniff + revenge | Both work in mock and on the local chain; the asker alone can decrypt a sniff answer (chain test); revenge token expires and is single-use. |
 | P6 | Dec 7–8 | Upgrades, tutorial, balance re-run | New upgrade keys end to end; tutorial updated; simulation re-run on final constants, gates still pass. |
-| P7 | Dec 9–10 | Sepolia v2 + freeze | Redeployed; two wallets play seal → sniff → raid → replay → revenge; axe, a11y and perf checks from SPEC §11 still pass. |
+| P7 | Dec 9–10 | Sepolia v2 + polish | Redeployed; two wallets play seal → sniff → raid → replay → revenge; axe, a11y and perf checks from SPEC §11 still pass. |
 | — | Dec 11–13 | Demo, README, X thread | As in SPEC §13, with the manifest → sniff → counter moment as the centrepiece of the video. |
 
 **Cut line.** Checked on Dec 4. If P4 is not done: drop guards and the revenge raid, keep kinds, elements, manifest and sniff. If P2's cost gate cannot be met at all: submit `v0-baseline` plus whatever runs in a single transaction.

@@ -41,8 +41,7 @@
 | P4 | Pivot: screens on the mock client | ✅ done (rig → raid → replay on rules v2) ([below](#p4-screens-on-the-mock-client--done-2026-11-23)) |
 | P5 | Pivot: sniff + revenge | ✅ done in mock mode and on the local chain; asker-only decryption checked on chain ([below](#p5-sniff--revenge--done-2026-11-24)) |
 | P6 | Pivot: upgrades, tutorial, balance re-run | ✅ done: round 5 (a vaulted raid takes a quarter) passes G1–G6; v2 upgrade keys end to end; Heist school on rules v2 ([below](#p6-upgrades-tutorial-balance-re-run--done-2026-11-24)) |
-| P7 | Pivot: Sepolia v2 + freeze | ✅ cloud prep done; **V2 deployed to Sepolia** 2026-11-24 (`0x4884…484A`, block 12202400, PR #13). **Two-wallet loop played and gas measured 2026-12-03** ([below](#p7-sepolia-two-wallet-play-2026-12-03)); `rig`, `bank`, `raidCamp` and `sniff` not yet sent on Sepolia |
-| — | Feature freeze, Dec 10 | |
+| P7 | Pivot: Sepolia v2 + polish | ✅ cloud prep done; **V2 deployed to Sepolia** 2026-11-24 (`0x4884…484A`, block 12202400, PR #13). **Two-wallet loop played and gas measured 2026-12-03** ([below](#p7-sepolia-two-wallet-play-2026-12-03)); `rig`, `bank`, `raidCamp` and `sniff` not yet sent on Sepolia |
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
 
@@ -958,7 +957,7 @@ I added the settings, the frame monitor and low-power plumbing, the particle bud
 - **Before coding:** confirm the contract names and ABI, the current Zama relayer/React SDK package names, and the HP-trajectory privacy requirement (§12).
 
 ### Open questions (M7)
-1. **The 4× CPU throttle doesn't throttle the GPU.** It is the spec's proxy, and we hold 60 fps under it. §11 still asks for one real mid-range Android check before the freeze.
+1. **The 4× CPU throttle doesn't throttle the GPU.** It is the spec's proxy, and we hold 60 fps under it. §11 still asks for one real mid-range Android check before submission.
 2. ~~**Tab order in the phone More sheet** reaches Settings before the observer switch, while the sheet shows them the other way round.~~ Resolved: the UI revision put them in reading order. `m7-keyboard` now asserts that a full Tab cycle through the sheet follows its layout (top to bottom, left to right).
 
 ## M6 Mobile portrait — done (2026-11-21)
@@ -1014,7 +1013,7 @@ I did the follow camera, the stage sizing, the touch fix, the scroll-into-view a
 
 ### Open questions (M6)
 1. **Route picking on a phone scrolls the page** through the whole full-size burrow (about 900 px at 375). The alternative is a fixed box with the follow camera, which would mean scrolling inside the canvas. I chose page scroll because it feels native. Say if you prefer the box.
-2. **A real phone still needs checking.** Everything here was tested in Chromium device emulation; §11 asks for one real-phone check before the freeze.
+2. **A real phone still needs checking.** Everything here was tested in Chromium device emulation; §11 asks for one real-phone check before submission.
 
 ## M5 Game screens on MockGameClient — done (2026-11-21)
 
