@@ -362,4 +362,6 @@ export interface ChainSession {
   hasInjected: boolean;
   /** Local chain: the Hardhat dev accounts can be used without a browser wallet. */
   canUseDevWallet: boolean;
+  /** A wallet prompt (connect, signature, transaction) is open and not answered yet. */
+  walletWaiting?: boolean;
 }

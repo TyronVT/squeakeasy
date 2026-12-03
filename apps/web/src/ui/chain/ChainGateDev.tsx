@@ -1,7 +1,8 @@
 'use client';
 // /dev/chain-gate: the chain gate with a fake session in the store, one status per URL
 // (?status=disconnected|connecting|wrongNetwork|unregistered|error|ready, ?injected=0, ?devwallet=0,
-// ?error=…). The buttons walk a fake flow so the whole gate can be clicked through on the mock.
+// ?error=…, ?waiting=1 for a wallet prompt left unanswered). The buttons walk a fake flow so the whole
+// gate can be clicked through on the mock.
 import Link from 'next/link';
 import { useEffect, type ReactElement } from 'react';
 import type { ChainSession, ChainSessionStatus } from '@/client';
@@ -22,11 +23,13 @@ export function ChainGateDev({
   injected,
   devWallet,
   error,
+  waiting = false,
 }: {
   status?: string;
   injected: boolean;
   devWallet: boolean;
   error?: string;
+  waiting?: boolean;
 }): ReactElement {
   const start: ChainSessionStatus = isStatus(status) ? status : 'disconnected';
 
@@ -37,6 +40,7 @@ export function ChainGateDev({
       chainName: 'Local Hardhat',
       hasInjected: injected,
       canUseDevWallet: devWallet,
+      walletWaiting: waiting,
     };
     const extra: Partial<ChainSession> =
       start === 'wrongNetwork'
@@ -52,11 +56,11 @@ export function ChainGateDev({
     const realDisconnect = useGame.getState().disconnectWallet;
     const fakeDisconnect = async () => {
       const c = useGame.getState().chain;
-      if (c) useGame.setState({ chain: { ...c, status: 'disconnected', address: undefined, name: undefined, error: undefined } });
+      if (c) useGame.setState({ chain: { ...c, status: 'disconnected', address: undefined, name: undefined, error: undefined, walletWaiting: false } });
     };
     useGame.setState({ chain: { ...base, ...extra }, busy: false, disconnectWallet: fakeDisconnect });
     return () => useGame.setState({ chain: null, busy: false, disconnectWallet: realDisconnect });
-  }, [start, injected, devWallet, error]);
+  }, [start, injected, devWallet, error, waiting]);
 
   const patch = (p: Partial<ChainSession>) => {
     const c = useGame.getState().chain;
@@ -92,6 +96,16 @@ export function ChainGateDev({
             </Link>
           </li>
         ))}
+        <li>
+          <Link href="/dev/chain-gate?status=connecting&waiting=1" prefetch={false}>
+            connecting, wallet sitting on the request
+          </Link>
+        </li>
+        <li>
+          <Link href="/dev/chain-gate?status=ready&waiting=1" prefetch={false}>
+            ready, wallet waiting on a signature
+          </Link>
+        </li>
         <li>
           <Link href="/dev/chain-gate?status=disconnected&injected=0" prefetch={false}>
             disconnected, no browser wallet

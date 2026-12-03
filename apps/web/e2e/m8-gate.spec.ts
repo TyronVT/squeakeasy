@@ -154,6 +154,35 @@ test.describe('chain gate bench', () => {
     await expect(page.getByRole('button', { name: 'Connect wallet' })).toBeFocused();
   });
 
+  test('a wallet sitting on a request: the note says where to look, and the gate offers a way out', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/dev/chain-gate?status=connecting&waiting=1');
+    await expect(page.getByRole('dialog', { name: 'Check your wallet…' })).toBeVisible();
+    await expect(page.getByTestId('wallet-waiting')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Start over' })).toHaveCount(0);
+
+    await page.clock.fastForward(3000);
+    await expect(page.getByTestId('wallet-waiting')).toContainText('Click its icon in the browser toolbar');
+    await page.clock.fastForward(10_000);
+    await expect(page.getByRole('button', { name: 'Start over' })).toBeVisible();
+    // Real time for the receipt's print-in (settle() waits on page timers, which the fake clock holds).
+    await page.waitForTimeout(700);
+    expect(await axeViolations(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Start over' }).click();
+    await expect(page.getByRole('dialog', { name: 'Connect a wallet to dig in' })).toBeVisible();
+    await expect(page.getByTestId('wallet-waiting')).toHaveCount(0);
+  });
+
+  test('ready with a signature pending: the note shows over the game', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/dev/chain-gate?status=ready&waiting=1');
+    await expect(page.getByTestId('chain-gate')).toHaveCount(0);
+    await page.clock.fastForward(3000);
+    await expect(page.getByRole('status').getByTestId('wallet-waiting')).toBeVisible();
+    await page.waitForTimeout(700);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
   test('wrong network and error show the reason', async ({ page }) => {
     await page.goto('/dev/chain-gate?status=wrongNetwork');
     await expect(page.getByText('Your wallet is on Ethereum Mainnet (chain 1).')).toBeVisible();

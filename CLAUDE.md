@@ -1,6 +1,6 @@
 # Squeakeasy
 
-Zama Developer Program Season 5 (Confidential Gaming) entry: mice raid other players' FHE-encrypted burrows. Submission Dec 14, 2026 (AoE). **Feature freeze Dec 10.**
+Zama Developer Program Season 5 (Confidential Gaming) entry: mice raid other players' FHE-encrypted burrows. Submission Dec 14, 2026 (AoE).
 
 ## Read first
 

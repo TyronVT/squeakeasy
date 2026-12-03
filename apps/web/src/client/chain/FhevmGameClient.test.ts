@@ -1,9 +1,9 @@
 // Pure helpers of the chain client (no chain needed). The full loop on a local node is in
 // FhevmGameClient.it.test.ts (CHAIN_IT=1).
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { budgetFor, budgetOf, manifestProblem, pieceCount, REVENGE_TTL_MIN, UPGRADE_KEYS } from '@squeakeasy/rules/v2';
 import { BlockNotFoundError, InvalidParamsRpcError, RpcRequestError } from 'viem';
-import { CAMP_MANIFESTS, chainErrorText, gasLimit, isHeadLagError, logWindows, TX_GAS_CAP, retryHeadLag, revengeClock, settledDeckSize, settledLevels, v2Levels } from './FhevmGameClient';
+import { CAMP_MANIFESTS, chainErrorText, FhevmGameClient, gasLimit, isHeadLagError, logWindows, TX_GAS_CAP, retryHeadLag, revengeClock, settledDeckSize, settledLevels, v2Levels } from './FhevmGameClient';
 
 describe('v2Levels', () => {
   it('reads the contract levels in rules v2 UPGRADE_KEYS order', () => {
@@ -151,5 +151,38 @@ describe('gasLimit', () => {
     expect(gasLimit(10_000_000n)).toBe(12_000_000n);
     // register on Sepolia used 11,912,674; a wallet padded it to 18,012,579.
     expect(gasLimit(15_000_000n)).toBe(TX_GAS_CAP);
+  });
+});
+
+describe('wallet prompts', () => {
+  const g = globalThis as { window?: unknown };
+  afterEach(() => {
+    delete g.window;
+  });
+
+  it('flags a prompt the wallet sits on, and Start over abandons the connect', async () => {
+    let answer: (accounts: string[]) => void = () => {};
+    const methods: string[] = [];
+    g.window = {
+      ethereum: {
+        request: ({ method }: { method: string }) => {
+          methods.push(method);
+          return method === 'eth_requestAccounts' ? new Promise((r) => (answer = r)) : Promise.resolve('0x7a69');
+        },
+      },
+    };
+    const client = new FhevmGameClient();
+    const pending = client.connect('injected');
+    await Promise.resolve();
+    expect(client.session()).toMatchObject({ status: 'connecting', walletWaiting: true });
+
+    await client.disconnect();
+    expect(client.session()).toMatchObject({ status: 'disconnected', walletWaiting: false });
+
+    // The wallet answers late: the abandoned connect neither writes the session nor goes on.
+    answer(['0x70997970C51812dc3A010C7d01b50e0d17dc79C8']);
+    await pending;
+    expect(client.session()).toMatchObject({ status: 'disconnected', walletWaiting: false });
+    expect(methods).toEqual(['eth_requestAccounts']);
   });
 });
