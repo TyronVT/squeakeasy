@@ -220,7 +220,22 @@ export function chainErrorText(err: unknown): string {
     if (/user rejected|denied/i.test(err.message)) return 'You cancelled that in your wallet.';
     return err.shortMessage || err.message;
   }
-  return err instanceof Error ? err.message : String(err);
+  if (err instanceof Error) return err.message;
+  // A raw EIP-1193 provider error is a plain { code, message } object.
+  if (err && typeof err === 'object' && 'message' in err) {
+    if ((err as { code?: unknown }).code === 4001) return 'You cancelled that in your wallet.';
+    return String((err as { message: unknown }).message);
+  }
+  return String(err);
+}
+
+/** The per-transaction gas cap (EIP-7825, 2^24). */
+export const TX_GAS_CAP = 16_777_216n;
+
+/** Gas limit to send: the estimate plus 20% headroom, never past the cap (wallets pad by more, up to 1.5x). */
+export function gasLimit(estimate: bigint): bigint {
+  const padded = (estimate * 6n) / 5n;
+  return padded < TX_GAS_CAP ? padded : TX_GAS_CAP;
 }
 
 /**
@@ -243,6 +258,16 @@ export async function retryHeadLag<T>(fn: () => Promise<T>, tries = 6, waitMs = 
       await new Promise((r) => setTimeout(r, waitMs));
     }
   }
+}
+
+/** publicnode refuses `getLogs` over more than 50,000 blocks; stay under it. */
+export const LOG_SPAN = 40_000n;
+
+/** Split [from, to] into inclusive block windows of at most `span` blocks. */
+export function logWindows(from: bigint, to: bigint, span = LOG_SPAN): [bigint, bigint][] {
+  const out: [bigint, bigint][] = [];
+  for (let a = from; a <= to; a += span) out.push([a, a + span - 1n < to ? a + span - 1n : to]);
+  return out;
 }
 
 function storageGet(key: string): string | null {
@@ -371,14 +396,30 @@ export class FhevmGameClient implements GameClient {
         if (!address) throw new Error('The wallet shared no account.');
         const chainHex = (await eth.request({ method: 'eth_chainId' })) as string;
         if (Number(chainHex) !== this.cfg.chainId) {
+          const chainId = `0x${this.cfg.chainId.toString(16)}` as const;
           try {
-            await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: `0x${this.cfg.chainId.toString(16)}` }] });
-          } catch {
-            return this.setSession({
-              status: 'wrongNetwork',
-              address,
-              error: `Your wallet is on another network. Switch it to ${this.cfg.chainName}.`,
-            });
+            await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId }] });
+          } catch (switchErr) {
+            // The wallet may not know the chain yet: offer to add it (adding also switches). Not after a "no".
+            let err: unknown = switchErr;
+            if ((switchErr as { code?: unknown })?.code !== 4001) {
+              try {
+                await eth.request({
+                  method: 'wallet_addEthereumChain',
+                  params: [{ chainId, chainName: this.cfg.chainName, nativeCurrency: this.chain.nativeCurrency, rpcUrls: [this.cfg.rpcUrl], blockExplorerUrls: this.chain.blockExplorers ? [this.chain.blockExplorers.default.url] : undefined }],
+                });
+                err = null;
+              } catch (addErr) {
+                err = addErr;
+              }
+            }
+            if (err !== null || Number(await eth.request({ method: 'eth_chainId' })) !== this.cfg.chainId) {
+              return this.setSession({
+                status: 'wrongNetwork',
+                address,
+                error: `Switch your wallet to ${this.cfg.chainName}${err ? ` (${chainErrorText(err)})` : ''}.`,
+              });
+            }
           }
         }
         this.walletClient = createWalletClient({ account: address, chain: this.chain, transport: custom(eth) });
@@ -486,7 +527,9 @@ export class FhevmGameClient implements GameClient {
         args: args as never,
         account: wallet.account,
       });
-      const hash = await wallet.writeContract(request as never);
+      // Our own limit: a wallet's padded estimate for register (~12M used) went past the 2^24 cap.
+      const gas = gasLimit(await this.publicClient.estimateContractGas(request as never));
+      const hash = await wallet.writeContract({ ...request, gas } as never);
       const receipt = await this.publicClient.waitForTransactionReceipt({ hash });
       if (receipt.status !== 'success') return { ok: false, tx: hash, error: 'The transaction reverted.' };
       return { ok: true, tx: hash, logs: receipt.logs };
@@ -574,15 +617,15 @@ export class FhevmGameClient implements GameClient {
     // No cache: viem caches the block number for a few seconds, which would skip a fresh tx's events.
     const latest = await this.publicClient.getBlockNumber({ cacheTime: 0 });
     const from = this.logsTo === null ? this.cfg.deployBlock : this.logsTo + 1n;
-    if (from <= latest) {
-      const fresh = await retryHeadLag(() => this.publicClient.getLogs({ address: this.game, fromBlock: from, toBlock: latest }));
+    for (const [fromBlock, toBlock] of logWindows(from, latest)) {
+      const fresh = await retryHeadLag(() => this.publicClient.getLogs({ address: this.game, fromBlock, toBlock }));
       for (const l of fresh) {
         const id = `${l.transactionHash}:${l.logIndex}`;
         if (this.seen.has(id)) continue;
         this.seen.add(id);
         this.logs.push(l);
       }
-      this.logsTo = latest;
+      this.logsTo = toBlock;
     }
     return this.logs;
   }

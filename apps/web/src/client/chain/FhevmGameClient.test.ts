@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { budgetFor, budgetOf, manifestProblem, pieceCount, REVENGE_TTL_MIN, UPGRADE_KEYS } from '@squeakeasy/rules/v2';
 import { BlockNotFoundError, InvalidParamsRpcError, RpcRequestError } from 'viem';
-import { CAMP_MANIFESTS, isHeadLagError, retryHeadLag, revengeClock, settledDeckSize, settledLevels, v2Levels } from './FhevmGameClient';
+import { CAMP_MANIFESTS, chainErrorText, gasLimit, isHeadLagError, logWindows, TX_GAS_CAP, retryHeadLag, revengeClock, settledDeckSize, settledLevels, v2Levels } from './FhevmGameClient';
 
 describe('v2Levels', () => {
   it('reads the contract levels in rules v2 UPGRADE_KEYS order', () => {
@@ -120,5 +120,36 @@ describe('retryHeadLag', () => {
       throw new Error('execution reverted');
     }, 3, 0)).rejects.toThrow('execution reverted');
     expect(calls).toBe(1);
+  });
+});
+
+describe('logWindows', () => {
+  it('covers the range in inclusive windows no wider than the span', () => {
+    expect(logWindows(100n, 349n, 100n)).toEqual([
+      [100n, 199n],
+      [200n, 299n],
+      [300n, 349n],
+    ]);
+    expect(logWindows(5n, 5n, 100n)).toEqual([[5n, 5n]]);
+    expect(logWindows(6n, 5n, 100n)).toEqual([]);
+  });
+
+  it('keeps the Sepolia deploy-to-head scan under publicnode 50,000-block cap', () => {
+    for (const [a, b] of logWindows(12_202_400n, 12_260_065n)) expect(b - a + 1n).toBeLessThanOrEqual(50_000n);
+  });
+});
+
+describe('chainErrorText', () => {
+  it('reads raw EIP-1193 errors instead of printing [object Object]', () => {
+    expect(chainErrorText({ code: 4001, message: 'User rejected the request.' })).toBe('You cancelled that in your wallet.');
+    expect(chainErrorText({ code: 4902, message: 'Unrecognized chain ID' })).toBe('Unrecognized chain ID');
+  });
+});
+
+describe('gasLimit', () => {
+  it('pads the estimate by 20% and never passes the 2^24 cap', () => {
+    expect(gasLimit(10_000_000n)).toBe(12_000_000n);
+    // register on Sepolia used 11,912,674; a wallet padded it to 18,012,579.
+    expect(gasLimit(15_000_000n)).toBe(TX_GAS_CAP);
   });
 });
