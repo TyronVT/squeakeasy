@@ -18,7 +18,8 @@
 - **Raid side column** (`RaidPage`): on desktop it scrolls, and with shutters down (no sniff panel) nothing in it took focus (axe `scrollable-region-focusable`). It is now a focusable group, "Briefing and intel".
 - **`/dev/gallery` DOM slots** had a fixed height, so taller demos (rig kit, manifest slip, rival card with a grudge) spilled over their own play buttons and the gallery actions test timed out on blocked clicks. DOM slots now use `minHeight`.
 - **`m5-shell`** was stale: upgrade copy ("gold an hour", "layouts take turns defending", "Unlocks the swinging axe") and the chain log's 5 rows (the rival's sniff before its first raid, owner decision 11).
-- Not run: the chain config (`m8-chain`, needs a local node). Screenshots in `docs/shots` were not updated.
+- **Chain config** (`m8-chain`, 2026-12-03): passes against a local node and a fresh V2 deploy. `playwright.chain.config.ts` now sets `NEXT_PUBLIC_CHAIN_ID=31337` and blanks the address, block, RPC and relayer for its build, so a Sepolia `.env.local` can no longer point the local test build at Sepolia (Next keeps a variable already set in the environment, even an empty one).
+- Screenshots in `docs/shots` were not updated.
 
 | # | Milestone | Status |
 |---|---|---|
@@ -44,7 +45,7 @@
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
 
-Playwright's default and gallery configs pass on a real machine as of 2026-12-02 (above); the chain config has not been run since M8.
+Playwright's default and gallery configs pass on a real machine as of 2026-12-02 (above); so does the chain config (2026-12-03).
 
 **Repo:** https://github.com/TyronVT/squeakeasy, branch `main`, first commit `4d2b84b`. It is bound to the tyronvt account, and origin uses the `github.com-tyronvt` ssh alias.
 
