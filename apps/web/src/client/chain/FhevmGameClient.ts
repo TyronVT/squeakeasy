@@ -229,6 +229,17 @@ export function chainErrorText(err: unknown): string {
   return String(err);
 }
 
+/** Wallet methods that open a prompt the player has to answer. */
+export const WALLET_PROMPTS: ReadonlySet<string> = new Set([
+  'eth_requestAccounts',
+  'eth_sendTransaction',
+  'eth_signTypedData_v4',
+  'eth_signTypedData',
+  'personal_sign',
+  'wallet_switchEthereumChain',
+  'wallet_addEthereumChain',
+]);
+
 /** The per-transaction gas cap (EIP-7825, 2^24). */
 export const TX_GAS_CAP = 16_777_216n;
 
@@ -323,6 +334,10 @@ export class FhevmGameClient implements GameClient {
   private lastStore = 0;
   private lastCap: number = STORE_CAP[0];
   private rivals = new Map<Address, { sdk: ZamaSDK; wallet: WalletClient; account: Account }>();
+  /** Wallet prompts still open (see `watched`); cleared on disconnect. */
+  private prompts = new Set<object>();
+  /** Bumped by every connect and disconnect: a connect that was abandoned doesn't write the session. */
+  private connectRun = 0;
 
   constructor() {
     this.cfg = chainConfig();
@@ -381,7 +396,32 @@ export class FhevmGameClient implements GameClient {
     }
   }
 
+  /** The injected wallet, counting open prompts so the UI can say when the wallet is waiting on the player. */
+  private watched(eth: EIP1193Provider): EIP1193Provider {
+    const request = async (args: { method: string; params?: unknown }) => {
+      const token = {};
+      const prompt = WALLET_PROMPTS.has(args.method);
+      if (prompt) {
+        this.prompts.add(token);
+        this.syncWaiting();
+      }
+      try {
+        return await eth.request(args as never);
+      } finally {
+        if (prompt && this.prompts.delete(token)) this.syncWaiting();
+      }
+    };
+    return { ...eth, request, on: eth.on?.bind(eth), removeListener: eth.removeListener?.bind(eth) } as EIP1193Provider;
+  }
+
+  private syncWaiting(): void {
+    const waiting = this.prompts.size > 0;
+    if (waiting !== !!this._session.walletWaiting) this.setSession({ walletWaiting: waiting });
+  }
+
   async connect(kind: WalletKind): Promise<ChainSession> {
+    const run = ++this.connectRun;
+    const settle = (patch: Partial<ChainSession>) => (run === this.connectRun ? this.setSession(patch) : this.session());
     this.setSession({ status: 'connecting', error: undefined });
     try {
       if (kind === 'dev') {
@@ -390,9 +430,11 @@ export class FhevmGameClient implements GameClient {
         this.walletClient = createWalletClient({ account, chain: this.chain, transport: http(this.cfg.rpcUrl) });
         this.account = account;
       } else {
-        const eth = (window as { ethereum?: EIP1193Provider }).ethereum;
-        if (!eth) throw new Error('No browser wallet found. Install one (e.g. MetaMask) to play on chain.');
+        const injected = (window as { ethereum?: EIP1193Provider }).ethereum;
+        if (!injected) throw new Error('No browser wallet found. Install one (e.g. MetaMask) to play on chain.');
+        const eth = this.watched(injected);
         const [address] = (await eth.request({ method: 'eth_requestAccounts' })) as Address[];
+        if (run !== this.connectRun) return this.session();
         if (!address) throw new Error('The wallet shared no account.');
         const chainHex = (await eth.request({ method: 'eth_chainId' })) as string;
         if (Number(chainHex) !== this.cfg.chainId) {
@@ -414,7 +456,7 @@ export class FhevmGameClient implements GameClient {
               }
             }
             if (err !== null || Number(await eth.request({ method: 'eth_chainId' })) !== this.cfg.chainId) {
-              return this.setSession({
+              return settle({
                 status: 'wrongNetwork',
                 address,
                 error: `Switch your wallet to ${this.cfg.chainName}${err ? ` (${chainErrorText(err)})` : ''}.`,
@@ -424,7 +466,7 @@ export class FhevmGameClient implements GameClient {
         }
         this.walletClient = createWalletClient({ account: address, chain: this.chain, transport: custom(eth) });
         this.account = address;
-        this.watchInjected(eth);
+        this.watchInjected(injected);
       }
       this.walletKind = kind;
       this.plain.clear();
@@ -435,9 +477,9 @@ export class FhevmGameClient implements GameClient {
       this.spm = Number(await this.publicClient.readContract({ address: this.game, abi, functionName: 'secondsPerMinute' }));
       if (!this.epoch) this.epoch = Number((await this.publicClient.getBlock({ blockNumber: this.cfg.deployBlock })).timestamp);
       const p = await this.readPlayer(address);
-      return this.setSession({ status: p.registered ? 'ready' : 'unregistered', address, name: p.registered ? p.name : undefined });
+      return settle({ status: p.registered ? 'ready' : 'unregistered', address, name: p.registered ? p.name : undefined });
     } catch (err) {
-      return this.setSession({ status: 'error', error: chainErrorText(err) });
+      return settle({ status: 'error', error: chainErrorText(err) });
     }
   }
 
@@ -461,13 +503,15 @@ export class FhevmGameClient implements GameClient {
   }
 
   async disconnect(): Promise<void> {
+    this.connectRun++;
+    this.prompts.clear();
     this.walletClient = null;
     this.account = null;
     this.sdk = null;
     this.walletKind = null;
     this.plain.clear();
     storageSet('squeakeasy.wallet', '');
-    this.setSession({ status: 'disconnected', address: undefined, name: undefined, error: undefined });
+    this.setSession({ status: 'disconnected', address: undefined, name: undefined, error: undefined, walletWaiting: false });
   }
 
   async registerPlayer(name: string): Promise<TxReceipt> {

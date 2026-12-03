@@ -207,8 +207,11 @@ export const useGame = create<GameStore>((set, get) => {
           // Chain mode: the game data needs a connected, registered wallet first.
           set({ chain: c.session() });
           c.onSessionChange((session: ChainSession) => {
+            const was = get().chain?.status;
             set({ chain: session });
-            if (session.status === 'ready') void get().refresh().catch((err: unknown) => get().say(errorText(err), 'bad'));
+            // Only on arriving at "ready": other changes while ready (a wallet prompt opening) must not
+            // refresh, or a refresh's decrypt could open yet another prompt.
+            if (session.status === 'ready' && was !== 'ready') void get().refresh().catch((err: unknown) => get().say(errorText(err), 'bad'));
           });
           if (c.session().status !== 'ready') {
             set({ ready: true });
@@ -257,7 +260,8 @@ export const useGame = create<GameStore>((set, get) => {
     async disconnectWallet() {
       const c = getClient();
       await c.disconnect?.();
-      if (c.session) set({ chain: c.session(), state: null, targets: [], log: [] });
+      // busy: false too, since an abandoned connect may still be waiting on the wallet.
+      if (c.session) set({ chain: c.session(), state: null, targets: [], log: [], busy: false });
     },
 
     say(text, tone = 'info') {
