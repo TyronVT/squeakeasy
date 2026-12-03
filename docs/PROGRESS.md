@@ -14,6 +14,14 @@
 - **Gates:** `pnpm check`, build and the bundle check pass; the Playwright specs touching these screens pass. `.env.local` sets `NEXT_PUBLIC_CHAIN_MODE=fhevm`, so the suite needs `NEXT_PUBLIC_CHAIN_MODE=mock` in front.
 - **Stale e2e fixed (branch `fix/stale-e2e`):** `m5-shell` (upgrade copy; the chain log has a fifth row, the rival's sniff), `p5-sniff-revenge` and `m7-a11y` (the scout peg's computed name is "Scout Lane 1 , forks 1 to 3"; the tests now accept the space). One app change: the raid side column is focusable (`role="group"`, `tabIndex={0}`), which clears axe's `scrollable-region-focusable` on routes with no sniff panel. `m5-shell`, `p5-sniff-revenge` and all four `m7-a11y` walks pass: zero axe violations, start to finish.
 
+**E2E fixes (2026-12-02, branch `fix/e2e-failing-specs`):** the default and gallery Playwright suites pass in full on a real machine (Mac, mock mode): **67/67** on the production build and **51/51** on `next dev`, no console errors, zero axe violations.
+- **Scout pegs' accessible name** read "Scout Lane 2 , forks 1 to 3" (Chrome adds a space between the grid's spans), so `p5-sniff-revenge`, `m7-a11y` and `m8-chain` could not find them. `ScoutPickerChip` now speaks one sr-only line ("Scout Lane 2, forks 1 to 3") and hides the visible "Lane 2 / F1–F3" from the name. An `aria-label` was tried and fails axe `label-content-name-mismatch`.
+- **Raid side column** (`RaidPage`): on desktop it scrolls, and with shutters down (no sniff panel) nothing in it took focus (axe `scrollable-region-focusable`). It is now a focusable group, "Raid briefing".
+- **`/dev/gallery` DOM slots** had a fixed height, so taller demos (rig kit, manifest slip, rival card with a grudge) spilled over their own play buttons and the gallery actions test timed out on blocked clicks. DOM slots now use `minHeight`.
+- **`m5-shell`** was stale: upgrade copy ("gold an hour", "layouts take turns defending", "Unlocks the swinging axe") and the chain log's 5 rows (the rival's sniff before its first raid, owner decision 11).
+- **Chain config** (`m8-chain`, 2026-12-03): passes against a local node and a fresh V2 deploy. `playwright.chain.config.ts` now sets `NEXT_PUBLIC_CHAIN_ID=31337` and blanks the address, block, RPC and relayer for its build, so a Sepolia `.env.local` can no longer point the local test build at Sepolia (Next keeps a variable already set in the environment, even an empty one).
+- Screenshots in `docs/shots` were not updated.
+
 | # | Milestone | Status |
 |---|---|---|
 | M0 | Scaffold | ✅ done |
@@ -33,18 +41,18 @@
 | P4 | Pivot: screens on the mock client | ✅ done (rig → raid → replay on rules v2) ([below](#p4-screens-on-the-mock-client--done-2026-11-23)) |
 | P5 | Pivot: sniff + revenge | ✅ done in mock mode and on the local chain; asker-only decryption checked on chain ([below](#p5-sniff--revenge--done-2026-11-24)) |
 | P6 | Pivot: upgrades, tutorial, balance re-run | ✅ done: round 5 (a vaulted raid takes a quarter) passes G1–G6; v2 upgrade keys end to end; Heist school on rules v2 ([below](#p6-upgrades-tutorial-balance-re-run--done-2026-11-24)) |
-| P7 | Pivot: Sepolia v2 + freeze | ✅ **cloud prep done** (deploy path, local V2 deploy and integration test, freeze polish, docs). **Sepolia deploy and two-wallet play waiting on you** ([below](#p7-freeze-prep-cloud--done-2026-11-24)) |
+| P7 | Pivot: Sepolia v2 + freeze | ✅ cloud prep done; **V2 deployed to Sepolia** 2026-11-24 (`0x4884…484A`, block 12202400, PR #13). **Two-wallet play and Sepolia gas still waiting on you** ([below](#p7-freeze-prep-cloud--done-2026-11-24)) |
 | — | Feature freeze, Dec 10 | |
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
 
-Playwright has not been run on a real machine since M8. P4–P7 were checked by `pnpm check`, `pnpm build` and the bundle check only; that is step (a) below.
+Playwright's default and gallery configs pass on a real machine as of 2026-12-02 (above); so does the chain config (2026-12-03).
 
 **Repo:** https://github.com/TyronVT/squeakeasy, branch `main`, first commit `4d2b84b`. It is bound to the tyronvt account, and origin uses the `github.com-tyronvt` ssh alias.
 
 **Quality gates:**
 - Last run 2026-11-24 (owner decisions, in the cloud container): `pnpm check` passes (139 rules tests, 39 contract tests, 882 web tests with 1 skipped: the chain integration test, which needs `CHAIN_IT=1`). `pnpm build` and `pnpm --filter @squeakeasy/web check:bundles` pass. The chain integration test passed on three fresh local deployments.
-- Last full Playwright run on a real machine 2026-11-21 (M7): 36 tests on the production build and 20 on `next dev`, no console errors or warnings, zero axe violations on every page, 60 fps on desktop and on a phone with a 4× CPU throttle.
+- Last full Playwright run on a real machine 2026-12-02: 67 tests on the production build and 51 on `next dev`, all passing, zero axe violations (fps budgets in `m7-perf` and the gallery stress test included). Before that, 2026-11-21 (M7): 36 tests on the production build and 20 on `next dev`, no console errors or warnings, zero axe violations on every page, 60 fps on desktop and on a phone with a 4× CPU throttle.
 
 **CI has never run on GitHub.** The first run (on push of `4d2b84b`) was refused before it started: *"recent account payments have failed or your spending limit needs to be increased"*. That's a billing setting on the TyronVT account, not a code problem. Fix it under GitHub → Settings → Billing & plans (or make the repo public), then re-run the workflow.
 

@@ -335,7 +335,8 @@ export default function GalleryApp() {
           <div className="gallery-grid">
             {s.entries.map((e) => (
               <figure key={e.id} className="gallery-card" data-entry={e.id}>
-                <div className="gallery-slot dom" style={{ width: e.width ?? DEFAULT_W, height: e.height ?? DEFAULT_H }}>
+                {/* minHeight: a DOM demo that outgrows its slot would spill over its own action buttons. */}
+                <div className="gallery-slot dom" style={{ width: e.width ?? DEFAULT_W, minHeight: e.height ?? DEFAULT_H }}>
                   {e.render()}
                 </div>
                 <figcaption>{e.label}</figcaption>

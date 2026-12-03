@@ -23,5 +23,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 300_000,
+    // Beat a Sepolia .env.local (Next keeps a variable already set, even empty): the local chain and its fresh deployment.
+    env: { NEXT_PUBLIC_CHAIN_ID: '31337', NEXT_PUBLIC_RPC_URL: '', NEXT_PUBLIC_GAME_ADDRESS: '', NEXT_PUBLIC_GAME_DEPLOY_BLOCK: '', NEXT_PUBLIC_RELAYER_URL: '' },
   },
 });

@@ -23,11 +23,15 @@ export function ScoutPickerChip({ lane, from, state = 'default', onSelect, locke
         {lock.locked ? <KnotGlyph size={18} className={`${styles.knot} ${styles.pegKnot}`} /> : null}
       </span>
       <span className={styles.pegText}>
-        <span className="sr-only">Scout </span>
-        <span className={styles.pegLane}>{laneLabel(lane)}</span>
-        <span className={styles.pegSpan}>
-          <span aria-hidden>{spanLabel(from)}</span>
-          <span className="sr-only">, {spanSpoken(from)}</span>
+        {/* One spoken span: split across grid items, Chrome reads "Lane 2 , forks 1 to 3". */}
+        <span className="sr-only">
+          Scout {laneLabel(lane)}, {spanSpoken(from)}
+        </span>
+        <span className={styles.pegLane} aria-hidden>
+          {laneLabel(lane)}
+        </span>
+        <span className={styles.pegSpan} aria-hidden>
+          {spanLabel(from)}
         </span>
       </span>
     </>
