@@ -29,7 +29,7 @@
 
 **Repo:** https://github.com/TyronVT/squeakeasy, branch `main`. It is bound to the tyronvt account, and origin uses the `github.com-tyronvt` ssh alias.
 
-**Quality gates (2026-12-03, on a Mac):** `pnpm check`, `pnpm build` and `check:bundles` pass. Playwright passes in full: default config 67/67 (production build, mock mode; about 10.5 minutes, 9.8 of them in `m7-a11y`), gallery config 51/51 on `main` (53/53 with PR #21's two gate tests), chain config 1/1 (`m8-chain` against a local node and a fresh V2 deploy). Zero axe violations, no console errors.
+**Quality gates (2026-12-03, on a Mac):** `pnpm check`, `pnpm build` and `check:bundles` pass. Playwright passes in full: default config 67/67 (production build, mock mode; about 10.5 minutes, 9.8 of them in `m7-a11y`), gallery config 53/53, chain config 1/1 (`m8-chain` against a local node and a fresh V2 deploy). Zero axe violations, no console errors.
 
 **CI** runs on GitHub on every merge to `main` (and by hand from the Actions tab), not on pull requests. The first two runs, for PRs #18 and #19, passed.
 
@@ -45,7 +45,6 @@
 
 **Known bugs:**
 - Tab crash ("Aw, Snap!", error code 5) right after "Skip tutorial" on Sepolia; a reload recovered. No repro yet.
-- A wallet that queues a request behind its toolbar icon (Rabby did, for the decrypt signature) left the HUD on "…" with no hint, and a connect once stayed on "Check your wallet…" for good. Fixed in PR #21 (open): a "your wallet is waiting" note and a "Start over" button.
 
 **Waiting on your decision:**
 1. **The camp "no sniffing" note.** The route view on a camp shows a short paper note ("Camps keep no seal to sniff. Save your whiskers for a rival.") where the sniff panel used to vanish without a word. Keep it, or hide the panel silently again?
@@ -73,6 +72,8 @@
 ---
 
 ## Recent fixes (2026-11-25 to 2026-12-03)
+
+**Wallet waiting (2026-12-03):** the chain client counts open wallet prompts (`ChainSession.walletWaiting`). After 2.5 s unanswered, the toast region keeps a receipt up ("Your wallet is waiting on you. No window? Click its icon in the browser toolbar."); after 12 s on "Check your wallet…" the gate offers **Start over**, and a connect abandoned that way never writes the session. The store refreshes only on arriving at "ready", so a prompt opening can't start a refresh that opens another prompt. Bench: `/dev/chain-gate?status=connecting&waiting=1` and `?status=ready&waiting=1`.
 
 **UI polish pass (2026-11-25, PR #16):**
 - **Settings:** theme, raid speed and graphics are picture buttons with a mouse icon each (`SettingMouse`, in `/dev/gallery`); Reduce motion is one wide on/off key. The inputs are still real radios and a checkbox.
@@ -157,8 +158,8 @@ Bugs found and fixed (PR #19):
 
 Seen but not fixed (no reliable repro yet):
 - Tab crash ("Aw, Snap!", error code 5) right after "Skip tutorial"; a reload recovered.
-- After approving a connect, the gate once stayed on "Check your wallet…" with no popup and no timeout; a reload recovered. (PR #21 adds "Start over".)
-- Rabby queued the `UserDecryptRequestVerification` signature behind its toolbar badge instead of opening a popup, so the HUD read "…" until it was signed. (PR #21 adds a "your wallet is waiting" note.)
+- After approving a connect, the gate once stayed on "Check your wallet…" with no popup and no timeout; a reload recovered. (Fixed: "Start over" after 12 s.)
+- Rabby queued the `UserDecryptRequestVerification` signature behind its toolbar badge instead of opening a popup, so the HUD read "…" until it was signed. (Fixed: a "your wallet is waiting" note.)
 
 ## P7 Freeze prep (cloud) — done (2026-11-24)
 
