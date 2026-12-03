@@ -1,26 +1,8 @@
 # Squeakeasy — Progress
 
-## Status at a glance (2026-11-24)
+## Status at a glance (2026-12-03)
 
-**M0–M8 are done (plus the UI revision), and so are P1–P6 of the "Crews & Kinds" pivot (`docs/PIVOT.md`; go decided 2026-11-23). The game plays fully in mock mode on rules v2, and end to end on a local FHEVM chain against `SqueakeasyGameV2`. P7's cloud part is done ([below](#p7-freeze-prep-cloud--done-2026-11-24)): the V2 deploy path is ready and tested locally, the freeze polish is in, and SPEC §4, §5 and §12 now describe v2 as shipped. What is left needs you: the Playwright suite on a real machine, the V2 deploy to Sepolia with two-wallet play, and the P0 baseline loop. The owner's decisions on the open questions are applied ([below](#owner-decisions-applied-2026-11-24)). The checklist is in [Next steps](#next-steps). Nothing from P7 or the decisions is committed yet.**
-
-**UI polish pass (2026-11-25, branch `polish/ui-pass`):**
-- **Settings:** theme, raid speed and graphics are picture buttons with a mouse icon each (`SettingMouse`, in `/dev/gallery`); Reduce motion is one wide on/off key. The inputs are still real radios and a checkbox.
-- **Wobbly lines are gone:** the setting, `selectBoil` and the baked boil variants are removed (SPEC §7.5 boil is retired; the `BoilClock` code stays for the dev gallery toggle).
-- **Upgrades:** the card being built turns amber and shows the dig in a timber frame with a "Building · time left" tag.
-- **Raid targets:** clicking a raidable card starts the raid (a tap picks first, raids on the second tap). The dossier's clip is a drawn steel paperclip.
-- **Bank:** the amount can be typed (arrows step by 50), the slider follows and reaches the fuller balance, and 25% / 50% / 75% / Max buttons take a share of the pantry.
-- **HUD / ledger:** the vault ticket reads "Vault · back door"; the ledger's "Live · n calls" chip is removed.
-- **Gates:** `pnpm check`, build and the bundle check pass; the Playwright specs touching these screens pass. `.env.local` sets `NEXT_PUBLIC_CHAIN_MODE=fhevm`, so the suite needs `NEXT_PUBLIC_CHAIN_MODE=mock` in front.
-- **Stale e2e fixed (branch `fix/stale-e2e`):** `m5-shell` (upgrade copy; the chain log has a fifth row, the rival's sniff), `p5-sniff-revenge` and `m7-a11y` (the scout peg's computed name is "Scout Lane 1 , forks 1 to 3"; the tests now accept the space). One app change: the raid side column is focusable (`role="group"`, `tabIndex={0}`), which clears axe's `scrollable-region-focusable` on routes with no sniff panel. `m5-shell`, `p5-sniff-revenge` and all four `m7-a11y` walks pass: zero axe violations, start to finish.
-
-**E2E fixes (2026-12-02, branch `fix/e2e-failing-specs`):** the default and gallery Playwright suites pass in full on a real machine (Mac, mock mode): **67/67** on the production build and **51/51** on `next dev`, no console errors, zero axe violations.
-- **Scout pegs' accessible name** read "Scout Lane 2 , forks 1 to 3" (Chrome adds a space between the grid's spans), so `p5-sniff-revenge`, `m7-a11y` and `m8-chain` could not find them. `ScoutPickerChip` now speaks one sr-only line ("Scout Lane 2, forks 1 to 3") and hides the visible "Lane 2 / F1–F3" from the name. An `aria-label` was tried and fails axe `label-content-name-mismatch`.
-- **Raid side column** (`RaidPage`): on desktop it scrolls, and with shutters down (no sniff panel) nothing in it took focus (axe `scrollable-region-focusable`). It is now a focusable group, "Raid briefing".
-- **`/dev/gallery` DOM slots** had a fixed height, so taller demos (rig kit, manifest slip, rival card with a grudge) spilled over their own play buttons and the gallery actions test timed out on blocked clicks. DOM slots now use `minHeight`.
-- **`m5-shell`** was stale: upgrade copy ("gold an hour", "layouts take turns defending", "Unlocks the swinging axe") and the chain log's 5 rows (the rival's sniff before its first raid, owner decision 11).
-- **Chain config** (`m8-chain`, 2026-12-03): passes against a local node and a fresh V2 deploy. `playwright.chain.config.ts` now sets `NEXT_PUBLIC_CHAIN_ID=31337` and blanks the address, block, RPC and relayer for its build, so a Sepolia `.env.local` can no longer point the local test build at Sepolia (Next keeps a variable already set in the environment, even an empty one).
-- Screenshots in `docs/shots` were not updated.
+**The game is built.** M0–M8, the UI revision and P1–P7 of the "Crews & Kinds" pivot (`docs/PIVOT.md`) are done and merged. It plays fully in mock mode on rules v2, end to end on a local FHEVM chain, and on Sepolia against `SqueakeasyGameV2` (`0x4884…484A`): two wallets registered, raided, took revenge and ran an upgrade on 2026-12-03 ([P7 Sepolia play](#p7-sepolia-two-wallet-play-2026-12-03)). There is no feature freeze; submission is Dec 14 (AoE). What is left is in [Next steps](#next-steps).
 
 | # | Milestone | Status |
 |---|---|---|
@@ -34,7 +16,7 @@
 | M7 | A11y + perf pass | ✅ done |
 | — | UI revision ("Burrow Ops" HUD, light mode) | ✅ done (PR #1) |
 | M8 | Chain integration (contract + FhevmGameClient) | ✅ done on a local FHEVM chain; v1 deployed on Sepolia (`0xE83f…73c4`, block 12193539), the web app now talks to V2 |
-| P0 | Pivot: baseline on Sepolia | **waiting on wallets**: v1 is deployed, but the two-wallet loop is not recorded as played and there is no `v0-baseline` tag |
+| P0 | Pivot: baseline on Sepolia | optional: v1 is deployed, but the two-wallet loop is not recorded as played and there is no `v0-baseline` tag |
 | P1 | Pivot: rules v2 + simulation | ✅ done; go decided 2026-11-23 on round 4's rules ([below](#p1-rules-v2--simulation--done-2026-11-23-stopped-at-the-gate)) |
 | P2 | Pivot: contract v2 | ✅ done (`SqueakeasyGameV2` + `SqueakeasyV2Logic` beside v1); cost gate passes with at least 38% HCU headroom ([below](#p2-contract-v2--done-2026-11-23)) |
 | P3 | Pivot: asset packs A–F | ✅ done, every item in `/dev/gallery` ([below](#p3-asset-packs--done-2026-11-23)) |
@@ -45,56 +27,70 @@
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
 
-Playwright's default and gallery configs pass on a real machine as of 2026-12-02 (above); so does the chain config (2026-12-03).
+**Repo:** https://github.com/TyronVT/squeakeasy, branch `main`. It is bound to the tyronvt account, and origin uses the `github.com-tyronvt` ssh alias.
 
-**Repo:** https://github.com/TyronVT/squeakeasy, branch `main`, first commit `4d2b84b`. It is bound to the tyronvt account, and origin uses the `github.com-tyronvt` ssh alias.
+**Quality gates (2026-12-03, on a Mac):** `pnpm check`, `pnpm build` and `check:bundles` pass. Playwright passes in full: default config 67/67 (production build, mock mode; about 10.5 minutes, 9.8 of them in `m7-a11y`), gallery config 51/51 on `main` (53/53 with PR #21's two gate tests), chain config 1/1 (`m8-chain` against a local node and a fresh V2 deploy). Zero axe violations, no console errors.
 
-**Quality gates:**
-- Last run 2026-11-24 (owner decisions, in the cloud container): `pnpm check` passes (139 rules tests, 39 contract tests, 882 web tests with 1 skipped: the chain integration test, which needs `CHAIN_IT=1`). `pnpm build` and `pnpm --filter @squeakeasy/web check:bundles` pass. The chain integration test passed on three fresh local deployments.
-- Last full Playwright run on a real machine 2026-12-02: 67 tests on the production build and 51 on `next dev`, all passing, zero axe violations (fps budgets in `m7-perf` and the gallery stress test included). Before that, 2026-11-21 (M7): 36 tests on the production build and 20 on `next dev`, no console errors or warnings, zero axe violations on every page, 60 fps on desktop and on a phone with a 4× CPU throttle.
+**CI** runs on GitHub on every merge to `main` (and by hand from the Actions tab), not on pull requests. The first two runs, for PRs #18 and #19, passed.
 
-**CI has never run on GitHub.** The first run (on push of `4d2b84b`) was refused before it started: *"recent account payments have failed or your spending limit needs to be increased"*. That's a billing setting on the TyronVT account, not a code problem. Fix it under GitHub → Settings → Billing & plans (or make the repo public), then re-run the workflow.
-
-**Run it:** `pnpm install`, then `pnpm dev` → http://localhost:3000. Follow the home page checklist. Dev pages: `/dev/gallery`, `/dev/replay` and `/dev/seal`.
+**Run it:** `pnpm install`, then `pnpm dev` → http://localhost:3000. Follow the home page checklist. Dev pages: `/dev/gallery`, `/dev/replay`, `/dev/seal` and `/dev/chain-gate`. For Sepolia, `apps/web/.env.local` needs the values in `docs/CHAIN.md` ("Deploy V2 to Sepolia").
 
 ## Next steps
 
-First review the uncommitted P7 work and commit it on a branch (the chain-readiness files and the freeze-polish files are listed in the [P7 section](#p7-freeze-prep-cloud--done-2026-11-24); they can go in one PR or two), plus the owner-decision changes listed in [Owner decisions applied](#owner-decisions-applied-2026-11-24). Then, in order:
+1. **Send the last four calls on Sepolia and record their gas:** `rig` (seal a layout), `bank`, `raidCamp` and `sniff`. `raidCamp` matters most: 11.0M gas locally. Add them to the [P7 Sepolia play](#p7-sepolia-two-wallet-play-2026-12-03) table.
+2. **The hosted app.** Vercel deploys the repo. Its environment needs the same Sepolia values as `.env.local` (`NEXT_PUBLIC_CHAIN_MODE`, `NEXT_PUBLIC_CHAIN_ID`, `NEXT_PUBLIC_GAME_ADDRESS`, `NEXT_PUBLIC_GAME_DEPLOY_BLOCK`, and the server-only `ZAMA_RELAYER_API_KEY`; see `docs/CHAIN.md`). Then play it once from the deployed URL.
+3. **One real mid-range Android:** frame rate (SPEC §11 asks for ≥ 45 fps) and phone route picking.
+4. **Demo video, README and X thread** (SPEC §13), Dec 11–13. The video's centrepiece is the manifest → sniff → counter moment.
+5. **Optional: the P0 v1 baseline.** v1 is on Sepolia (`0xE83f4C73EAB2A9Dc53d10250dCaDfb7B693273c4`, block 12193539). Play its two-wallet loop from a worktree of `main` and tag `v0-baseline` (`docs/CHAIN.md`, "The v1 baseline (P0)"). Only if the submission wants a before/after.
 
-**(a) Run the full Playwright suite on your machine** (from the repo root; each config starts its own server):
-```sh
-pnpm --filter @squeakeasy/web exec playwright test                                    # default: production build on :3100, mock mode
-pnpm --filter @squeakeasy/web exec playwright test -c playwright.gallery.config.ts   # next dev on :3101: gallery, replay, seal, m8-gate
-pnpm --filter @squeakeasy/contracts node                                              # chain config only: start the local node first, in another terminal
-pnpm --filter @squeakeasy/web exec playwright test -c playwright.chain.config.ts     # deploys locally, builds in chain mode on :3300: m8-chain
-```
-Check for zero axe violations and no console errors. The failures recorded in the cloud container (P1 section, "Quality gates") came from having no GPU: software WebGL at about 3 fps. They were the fps budgets in `m7-perf` and the gallery stress test, the gallery bake and action timeouts, the axe audit outliving the stepper in `m7-a11y`, the "submitted" stage race in `m5-raid`, `replay` "down-f2" finishing before Skip, and `onboarding` failing only inside the full suite. They should not happen on a real machine; if one does, it is a real failure. Not covered by any spec yet: axe on `/tutorial`'s v2 steps. Afterwards, `git checkout -- docs/shots` drops the rewritten screenshots if you don't want them.
+**Known bugs:**
+- Tab crash ("Aw, Snap!", error code 5) right after "Skip tutorial" on Sepolia; a reload recovered. No repro yet.
+- A wallet that queues a request behind its toolbar icon (Rabby did, for the decrypt signature) left the HUD on "…" with no hint, and a connect once stayed on "Check your wallet…" for good. Fixed in PR #21 (open): a "your wallet is waiting" note and a "Start over" button.
 
-**(b) P0: the v1 baseline.** v1 is already on Sepolia (`0xE83f4C73EAB2A9Dc53d10250dCaDfb7B693273c4`, block 12193539). From a git worktree of `main`, point main's web app at it, play the two-wallet loop (seal, bank, raid a camp, wallet B raids wallet A, A watches the defense replay), and tag that commit `v0-baseline`. Steps: `docs/CHAIN.md`, "The v1 baseline (P0), from a checkout of main". Redeploy v1 from that worktree only if you want a fresh baseline.
+**Waiting on your decision:**
+1. **The camp "no sniffing" note.** The route view on a camp shows a short paper note ("Camps keep no seal to sniff. Save your whiskers for a rival.") where the sniff panel used to vanish without a word. Keep it, or hide the panel silently again?
+2. **No view for a pair's newest revenge token.** Clients work it out from `Raided` events (the newest non-revenge raid per rival); a getter would cost bytes the game contract does not have (103 left). Accept?
+3. **Slower e2e.** `m5-raid` and `m7-a11y` run at 'sepolia' mock latency (about 48 s per raid). The default config now takes about 10.5 minutes. Accept, or speed them back up?
 
-**(c) P7: deploy V2 to Sepolia and play it with two wallets.** Follow `docs/CHAIN.md`, "Deploy V2 to Sepolia": fund a throwaway deployer (about 16.5M gas for the deploy) and a second player wallet; run `pnpm --filter @squeakeasy/contracts deploy:sepolia` yourself (add `SECONDS_PER_MINUTE=6` in front for a 10x clock); paste the four printed `NEXT_PUBLIC_*` lines and `ZAMA_RELAYER_API_KEY` into `apps/web/.env.local`; then play seal → sniff → raid → replay → revenge with both wallets. Note the real gas of `register` and `raid` against the 16,777,216 cap. Commit the new `deployments/11155111.json` on a branch.
+**Kept as is (decided 2026-11-24; listed so nobody reopens them by accident):**
+- **RPC load on Sepolia:** revenge tokens, the log and "Noses at your door" are rebuilt from events (logs now read in 40,000-block windows). (P5 Q11)
+- **Deck rotation** removes the repeat snowball unless a defender fills every slot alike; no nudge. (P6 Q3)
+- **Whiskers right after a `nose` build on chain:** the client shows the new cap before the contract applies it. (P5 Q5–6, P6 Q5)
+- **Template fork order is public** for auto-fill and camp layouts (only lanes and the vault are secret). (P2 Q1)
+- **A countered fork is drawn as a hazard** of the element the lead beats, even when it was a guard. (P4 Q5)
+- **P4 design calls:** green countered intel dot, crew kept between raids, guard placement and size in the replay, the phone rig kit not sticky, the 32-bit register in the rail. (P4 Q6)
+- **Tutorial:** the fixed scout question, all six forks to seal, Nyx's counter-raid taking no gold once banked; its crew cards load `raid.module.css`. (P6 Q7, Q9)
+- **No sniffs on target cards** (the other half of P5 Q8).
+- **No single test spans rules, mock and contract**; parity is mock vs rules plus contract vs rules. (P6 Q6)
+- **The revenge stamp's own Pixi canvas** (a second WebGL context on /burrow). (P5 Q9)
+- **The element palette** (`ELEMENT_TONE`) is not in SPEC §7.2. (P3 Q3)
+- **The swinging axe's armed and triggered stills** look almost the same. (P3 Q5)
+- **Asset-pack API and sound nits** (`Mouse.kit` / `NECK_Y`, shared test helpers, `SpikeHazard.setState('countered')`, end poses, `C.bad`, the 20.6 KB sizzle files, no ffmpeg re-run of `pnpm sfx`). (P3 Q6–7)
+- **Freeze polish leftovers** (ink dots for `IconButton` and `RouteVeil`, `skewX` light glints, a "not yet" tag). (P7)
 
-**(d) Open questions.** The owner decided the P1–P7 list on 2026-11-24 ([Owner decisions applied](#owner-decisions-applied-2026-11-24)). What is left, renumbered; unless noted, current behaviour stays ("kept as is"):
-1. **Sepolia gas: measured for register, raid, revenge, settle and upgrades** ([P7 Sepolia play](#p7-sepolia-two-wallet-play-2026-12-03)). The heaviest is `register` at 11.91M (71% of the cap). `rig`, `bank`, `raidCamp` and `sniff` are still unmeasured on Sepolia. (P2 Q2, P7)
-2. **Deck rotation** removes the repeat snowball unless a defender fills every slot alike. Kept as is (no nudge). (P6 Q3)
-3. **Whiskers right after a `nose` build on chain:** the client shows the new cap before the contract applies it. Kept as is; the game contract has 103 bytes left, so no new view. (P5 Q5–6, P6 Q5)
-4. **RPC load on Sepolia:** revenge tokens, the log and now "Noses at your door" (one block-time and one name lookup per recent sniff on you, five at most) are rebuilt from events. Kept as is; watch it in step (c). (P5 Q11)
-5. **Template fork order is public** for auto-fill and camp layouts (only lanes and the vault are secret). Kept as is. (P2 Q1)
-6. **A countered fork is drawn as a hazard** of the element the lead beats, even when it was a guard. Kept as is. (P4 Q5)
-7. **P4 design calls** (green countered intel dot, crew kept between raids, guard placement and size in the replay, the phone rig kit not sticky, the 32-bit register in the rail). Kept as is. (P4 Q6)
-8. **Tutorial:** the fixed scout question, all six forks to seal, Nyx's counter-raid taking no gold once banked; its crew cards load `raid.module.css`. Kept as is. (P6 Q7, Q9)
-9. **Sniffs left on target cards** (the other half of P5 Q8): not added. Kept as is.
-10. **No single test spans rules, mock and contract**; parity is mock vs rules plus contract vs rules (now also for the guard price, shutters and the newest token). Kept as is. (P6 Q6)
-11. **The revenge stamp's own Pixi canvas** (a second WebGL context on /burrow). Kept as is. (P5 Q9)
-12. **The element palette** (`ELEMENT_TONE`) is not in SPEC §7.2. Kept as is. (P3 Q3)
-13. **The swinging axe's armed and triggered stills** look almost the same. Kept as is. (P3 Q5)
-14. **Asset-pack API and sound nits** (`Mouse.kit` / `NECK_Y`, shared test helpers, `SpikeHazard.setState('countered')`, end poses, `C.bad`, the 20.6 KB sizzle files, no ffmpeg re-run of `pnpm sfx`). Kept as is. (P3 Q6–7)
-15. **Freeze polish** (ink dots for `IconButton` and `RouteVeil`, `skewX` light glints, a "not yet" tag). Kept as is. (P7)
-16. **New: the camp "no sniffing" note.** The route view on a camp now shows a short paper note ("Camps keep no seal to sniff. Save your whiskers for a rival.") where the sniff panel used to vanish without a word. Keep it, or hide the panel silently again?
-17. **New: no view for a pair's newest revenge token.** Clients work it out from `Raided` events (the newest non-revenge raid per rival); a getter would cost bytes the game contract does not have (103 left).
-18. **New: slower e2e.** `m5-raid` and `m7-a11y` now run at 'sepolia' mock latency (about 48 s per raid; timeouts raised). Confirm the suite still finishes in reasonable time.
+**Still open from before the pivot:** the M5–M6 decisions (defender replay doors, game clock, screenshots in git; see their sections) and bake time on `/burrow` (M1 Q3). Screenshots in `docs/shots` were last committed before the pivot screens; a full Playwright run rewrites them.
 
-Not in this checklist but still open from before the pivot: the M5–M6 decisions (defender replay doors, game clock, phone route picking, screenshots in git; see their sections), the GitHub Actions billing so CI runs, a test on one real mid-range Android, bake time on `/burrow` (M1 Q3), and the Dec 11–13 demo video and README (SPEC §13).
+---
+
+## Recent fixes (2026-11-25 to 2026-12-03)
+
+**UI polish pass (2026-11-25, PR #16):**
+- **Settings:** theme, raid speed and graphics are picture buttons with a mouse icon each (`SettingMouse`, in `/dev/gallery`); Reduce motion is one wide on/off key. The inputs are still real radios and a checkbox.
+- **Wobbly lines are gone:** the setting, `selectBoil` and the baked boil variants are removed (SPEC §7.5 boil is retired; the `BoilClock` code stays for the dev gallery toggle).
+- **Upgrades:** the card being built turns amber and shows the dig in a timber frame with a "Building · time left" tag.
+- **Raid targets:** clicking a raidable card starts the raid (a tap picks first, raids on the second tap). The dossier's clip is a drawn steel paperclip.
+- **Bank:** the amount can be typed (arrows step by 50), the slider follows and reaches the fuller balance, and 25% / 50% / 75% / Max buttons take a share of the pantry.
+- **HUD / ledger:** the vault ticket reads "Vault · back door"; the ledger's "Live · n calls" chip is removed.
+- **Gates:** `pnpm check`, build and the bundle check pass; the Playwright specs touching these screens pass. `.env.local` sets `NEXT_PUBLIC_CHAIN_MODE=fhevm`, so the suite needs `NEXT_PUBLIC_CHAIN_MODE=mock` in front.
+- **Stale e2e fixed (PR #17):** `m5-shell` (upgrade copy; the chain log has a fifth row, the rival's sniff), `p5-sniff-revenge` and `m7-a11y` (the scout peg's computed name is "Scout Lane 1 , forks 1 to 3"; the tests now accept the space). One app change: the raid side column is focusable (`role="group"`, `tabIndex={0}`), which clears axe's `scrollable-region-focusable` on routes with no sniff panel. `m5-shell`, `p5-sniff-revenge` and all four `m7-a11y` walks pass: zero axe violations, start to finish.
+
+**E2E fixes (2026-12-02, PR #18):** the default and gallery Playwright suites pass in full on a real machine (Mac, mock mode): **67/67** on the production build and **51/51** on `next dev`, no console errors, zero axe violations.
+- **Scout pegs' accessible name** read "Scout Lane 2 , forks 1 to 3" (Chrome adds a space between the grid's spans), so `p5-sniff-revenge`, `m7-a11y` and `m8-chain` could not find them. `ScoutPickerChip` now speaks one sr-only line ("Scout Lane 2, forks 1 to 3") and hides the visible "Lane 2 / F1–F3" from the name. An `aria-label` was tried and fails axe `label-content-name-mismatch`.
+- **Raid side column** (`RaidPage`): on desktop it scrolls, and with shutters down (no sniff panel) nothing in it took focus (axe `scrollable-region-focusable`). It is now a focusable group, "Raid briefing".
+- **`/dev/gallery` DOM slots** had a fixed height, so taller demos (rig kit, manifest slip, rival card with a grudge) spilled over their own play buttons and the gallery actions test timed out on blocked clicks. DOM slots now use `minHeight`.
+- **`m5-shell`** was stale: upgrade copy ("gold an hour", "layouts take turns defending", "Unlocks the swinging axe") and the chain log's 5 rows (the rival's sniff before its first raid, owner decision 11).
+- **Chain config** (`m8-chain`, 2026-12-03): passes against a local node and a fresh V2 deploy. `playwright.chain.config.ts` now sets `NEXT_PUBLIC_CHAIN_ID=31337` and blanks the address, block, RPC and relayer for its build, so a Sepolia `.env.local` can no longer point the local test build at Sepolia (Next keeps a variable already set in the environment, even an empty one).
+- Screenshots in `docs/shots` were not updated.
 
 ---
 
@@ -153,7 +149,7 @@ Played on V2 (`0x4884…484A`) from a local production build in fhevm mode, with
 
 `register` costs more on Sepolia than locally; `raid` and `revenge` cost less. Not sent on Sepolia this session: `rig` (seal a layout), `bank`, `raidCamp`, `sniff`.
 
-Bugs found and fixed on branch `fix/sepolia-play`:
+Bugs found and fixed (PR #19):
 - **The home screen never loaded.** `fetchLogs` asked for every log since the deploy block in one `getLogs`, and publicnode refuses ranges over 50,000 blocks (`exceed maximum block range: 50000`). The deploy had passed that age, so every player was stuck on "Waking the crew…". Logs are now read in 40,000-block windows (`logWindows`).
 - **Wallet gas limits went past the cap.** The app sent no gas limit, and Rabby padded `register`'s estimate to 18,012,579 (Sepolia accepted it). `send()` now sets its own limit: the estimate plus 20%, capped at 16,777,216 (`gasLimit`).
 - **"[object Object]" on the gate.** A raw EIP-1193 rejection is a plain `{ code, message }`; `chainErrorText` now reads it (4001 reads as "You cancelled that in your wallet.").
@@ -161,8 +157,8 @@ Bugs found and fixed on branch `fix/sepolia-play`:
 
 Seen but not fixed (no reliable repro yet):
 - Tab crash ("Aw, Snap!", error code 5) right after "Skip tutorial"; a reload recovered.
-- After approving a connect, the gate once stayed on "Check your wallet…" with no popup and no timeout; a reload recovered.
-- Rabby queued the `UserDecryptRequestVerification` signature behind its toolbar badge instead of opening a popup, so the HUD read "…" until it was signed. A hint on the HUD while a decrypt waits on the wallet would help.
+- After approving a connect, the gate once stayed on "Check your wallet…" with no popup and no timeout; a reload recovered. (PR #21 adds "Start over".)
+- Rabby queued the `UserDecryptRequestVerification` signature behind its toolbar badge instead of opening a popup, so the HUD read "…" until it was signed. (PR #21 adds a "your wallet is waiting" note.)
 
 ## P7 Freeze prep (cloud) — done (2026-11-24)
 
