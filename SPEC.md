@@ -4,7 +4,7 @@
 >
 > The concept doc and prototype still use the working title "Tunnel Raiders". Treat it as the same game; use **Squeakeasy** everywhere new (§1.1).
 >
-> **Deadline:** submission Dec 14, 2026 (AoE). **Feature freeze:** Dec 10.
+> **Deadline:** submission Dec 14, 2026 (AoE).
 > **Reference files to keep in the repo:** `docs/concept.md` (game design + contract sketch), `docs/prototype.html` (working HTML prototype of the rules and screens), `docs/art-research.md` (style research). When this spec and those files disagree, **this spec wins**.
 
 ---
@@ -32,7 +32,7 @@
 **Non-goals (do not build)**
 - Real-time or reflex gameplay (the "runner" skin is out of scope).
 - Any wagering, token stakes, loot boxes or randomized pre-reveal effects (see §9.4).
-- 3D, sprite-sheet pipelines, Spine, Rive (may be added after freeze, not before).
+- 3D, sprite-sheet pipelines, Spine, Rive (not before submission).
 - Backend accounts or databases. The NestJS keeper is a separate spec.
 
 ### 1.1 Name, voice and terms
@@ -444,7 +444,7 @@ When `prefers-reduced-motion: reduce` or the in-app toggle is on: no shake, no z
 - All controls ≥ 44 px, visible focus rings; colour is never the only signal (traps also differ by shape, intel dots also have icons).
 
 **Performance budgets**
-- 60 fps desktop; ≥ 45 fps on a mid-range Android (test in Chrome device mode with 4× CPU throttle as a proxy, and on one real phone before freeze).
+- 60 fps desktop; ≥ 45 fps on a mid-range Android (test in Chrome device mode with 4× CPU throttle as a proxy, and on one real phone before submission).
 - Bake all textures once; ≤ 1 `Graphics` redraw per frame (none during replay).
 - Pixi and GSAP load only on `/burrow`, `/raid`, `/dev/gallery` (dynamic import); check `next build` output and note sizes in `PROGRESS.md`.
 - `lowPower` auto-mode: disables boil and paper grain, halves particles, caps resolution at 1.
@@ -491,7 +491,6 @@ Target dates assume one developer driving Claude Code on the frontend, starting 
 | M6 | Dec 7 | Mobile portrait | "Dig down" layout, follow camera, touch input, HUD collapses; no horizontal scroll at 360 px. |
 | M7 | Dec 8–9 | A11y + perf pass | §11 checks done; `lowPower` mode; bundle sizes recorded. |
 | M8 | Dec 8–10 (parallel, with contract dev) | Chain integration | `FhevmGameClient` on Sepolia: seal, bank, raid a camp and a second wallet's base, replay from decrypted data. |
-| — | Dec 10 | **Feature freeze** | Only bug fixes after this. |
 | — | Dec 11–13 | Demo + README | README titled "Squeakeasy" with tagline; credits (fonts, SFX, licences), "no AI-generated art" note, architecture + privacy model; demo video captured from the gallery and a real raid. |
 
 ---
