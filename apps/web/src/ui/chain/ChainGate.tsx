@@ -52,6 +52,9 @@ export function ChainGate({ force = false, actions = storeActions }: ChainGatePr
   return <GateView session={loading ? null : chain} busy={busy} actions={actions} />;
 }
 
+/** After this long on "Check your wallet…", offer a way out (a wallet can sit on a request with no window). */
+export const CONNECT_SLOW_MS = 12_000;
+
 interface ViewProps {
   /** null: still finding out (first load). */
   session: ChainSession | null;
@@ -77,6 +80,14 @@ export function GateView({ session, busy, actions }: ViewProps): ReactElement {
   const chainId = session?.chainId ?? chainConfig().chainId;
   // Which connect button was pressed (for its spinner and for "Try again").
   const [lastKind, setLastKind] = useState<WalletKind | null>(null);
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    setSlow(false);
+    if (status !== 'connecting') return;
+    const t = window.setTimeout(() => setSlow(true), CONNECT_SLOW_MS);
+    return () => window.clearTimeout(t);
+  }, [status]);
 
   // Modal for as long as it shows: Tab cycles inside, focus that wanders out (a page behind calling
   // .focus()) comes straight back, the page behind doesn't scroll. No Escape: there's nothing behind
@@ -132,6 +143,18 @@ export function GateView({ session, busy, actions }: ViewProps): ReactElement {
           title: 'Check your wallet…',
           lede: 'Approve the request in your wallet to let your crew in.',
           art: <LoadingMice size={150} tone="ink" />,
+          body: slow ? (
+            <>
+              <p className={styles.hint} data-testid="connect-slow">
+                Still nothing? Your wallet may be holding the request behind its toolbar icon. Or start over.
+              </p>
+              <div className={styles.actions}>
+                <HudButton variant="paper" size="md" block sound="back" onClick={() => void actions.disconnect()}>
+                  Start over
+                </HudButton>
+              </div>
+            </>
+          ) : undefined,
         };
       case 'wrongNetwork':
         return {
