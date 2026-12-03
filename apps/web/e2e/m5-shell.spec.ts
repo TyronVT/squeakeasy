@@ -202,13 +202,13 @@ test('chain log lists calls with teal handle chips', async ({ page }) => {
   await expect(page).toHaveURL(/\/log$/);
   await expect(page).toHaveTitle('Squeakeasy · Chain log');
   const table = page.getByTestId('chain-log');
-  // The raiding rival always sniffs before its first raid on you (owner decision 11), so 5 rows.
+  // P7: the rival sniffs your seal before raiding, so the night adds two rows.
   await expect(table.locator('tbody tr')).toHaveCount(5);
   await expect(table).toContainText('createBurrow()');
   await expect(table).toContainText('startUpgrade(kinds)');
   await expect(table).toContainText('finishUpgrade(kinds)');
-  await expect(table).toContainText(/raid\(you, encRoute\) by /);
   await expect(table).toContainText(/sniff\(you, 0x[0-9a-f]+\) by /);
+  await expect(table).toContainText(/raid\(you, encRoute\) by /);
   await expect(table.locator('[data-handle]').first()).toContainText(/0x[0-9a-f]{4}…[0-9a-f]{2}/);
   await toastGone(page);
   await page.screenshot({ path: shot('M5-log'), fullPage: true });

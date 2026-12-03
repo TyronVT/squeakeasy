@@ -82,7 +82,7 @@ test.describe('P5 sniff + revenge', () => {
     expect(await axe(page), 'route view with the sniff panel').toEqual([]);
 
     // Pick a scout: the tin previews the cost; a second press un-picks it.
-    const peg = panel.getByRole('button', { name: /^Scout Lane 2, forks 1 to 3$/ });
+    const peg = panel.getByRole('button', { name: /^Scout Lane 2 ?, forks 1 to 3$/ });
     await peg.click();
     await expect(peg).toHaveAttribute('aria-pressed', 'true');
     await expect(panel.getByRole('img', { name: 'Whiskers 3 of 3, this question uses 1' })).toBeVisible();
@@ -108,7 +108,7 @@ test.describe('P5 sniff + revenge', () => {
     await page.screenshot({ path: shot('P5-raid-sniff') });
 
     // A second scout uses up the seal: everything locks.
-    await panel.getByRole('button', { name: /^Scout Lane 4, forks 4 to 6$/ }).click();
+    await panel.getByRole('button', { name: /^Scout Lane 4 ?, forks 4 to 6$/ }).click();
     await panel.getByTestId('sniff-ask').click();
     await expect(panel.getByTestId('sniff-answer')).toHaveCount(2, { timeout: 30_000 });
     await expect(panel.getByTestId('sniffs-left')).toContainText('No sniffs left on this seal');

@@ -130,7 +130,7 @@ test('the whole loop on chain: wallet, burrow, raid, replay, upgrade, raided rep
   const panel = page.getByTestId('sniff-panel');
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId('sniffs-left')).toHaveText('2 sniffs left on this seal', { timeout: 60_000 });
-  await panel.getByRole('button', { name: /^Scout Lane 2, forks 1 to 3$/ }).click();
+  await panel.getByRole('button', { name: /^Scout Lane 2 ?, forks 1 to 3$/ }).click();
   await panel.getByTestId('sniff-ask').click();
   await expect(panel.getByTestId('sniff-answer')).toHaveCount(1, { timeout: 120_000 });
   await expect(panel.getByTestId('sniff-status')).toHaveText(/^(Lane 2 runs clear|Blocked at)/);
