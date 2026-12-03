@@ -41,7 +41,7 @@
 | P4 | Pivot: screens on the mock client | ✅ done (rig → raid → replay on rules v2) ([below](#p4-screens-on-the-mock-client--done-2026-11-23)) |
 | P5 | Pivot: sniff + revenge | ✅ done in mock mode and on the local chain; asker-only decryption checked on chain ([below](#p5-sniff--revenge--done-2026-11-24)) |
 | P6 | Pivot: upgrades, tutorial, balance re-run | ✅ done: round 5 (a vaulted raid takes a quarter) passes G1–G6; v2 upgrade keys end to end; Heist school on rules v2 ([below](#p6-upgrades-tutorial-balance-re-run--done-2026-11-24)) |
-| P7 | Pivot: Sepolia v2 + freeze | ✅ cloud prep done; **V2 deployed to Sepolia** 2026-11-24 (`0x4884…484A`, block 12202400, PR #13). **Two-wallet play and Sepolia gas still waiting on you** ([below](#p7-freeze-prep-cloud--done-2026-11-24)) |
+| P7 | Pivot: Sepolia v2 + freeze | ✅ cloud prep done; **V2 deployed to Sepolia** 2026-11-24 (`0x4884…484A`, block 12202400, PR #13). **Two-wallet loop played and gas measured 2026-12-03** ([below](#p7-sepolia-two-wallet-play-2026-12-03)); `rig`, `bank`, `raidCamp` and `sniff` not yet sent on Sepolia |
 | — | Feature freeze, Dec 10 | |
 | — | Demo + README, Dec 11–13 | |
 | — | Submission, Dec 14 (AoE) | |
@@ -76,7 +76,7 @@ Check for zero axe violations and no console errors. The failures recorded in th
 **(c) P7: deploy V2 to Sepolia and play it with two wallets.** Follow `docs/CHAIN.md`, "Deploy V2 to Sepolia": fund a throwaway deployer (about 16.5M gas for the deploy) and a second player wallet; run `pnpm --filter @squeakeasy/contracts deploy:sepolia` yourself (add `SECONDS_PER_MINUTE=6` in front for a 10x clock); paste the four printed `NEXT_PUBLIC_*` lines and `ZAMA_RELAYER_API_KEY` into `apps/web/.env.local`; then play seal → sniff → raid → replay → revenge with both wallets. Note the real gas of `register` and `raid` against the 16,777,216 cap. Commit the new `deployments/11155111.json` on a branch.
 
 **(d) Open questions.** The owner decided the P1–P7 list on 2026-11-24 ([Owner decisions applied](#owner-decisions-applied-2026-11-24)). What is left, renumbered; unless noted, current behaviour stays ("kept as is"):
-1. **Sepolia gas and HCU have never been measured.** A local raid uses 11.47M gas (Hardhat estimates about 13.2M, 79% of the cap). If raids fail on Sepolia, look here first. Still to measure in step (c). (P2 Q2, P7)
+1. **Sepolia gas: measured for register, raid, revenge, settle and upgrades** ([P7 Sepolia play](#p7-sepolia-two-wallet-play-2026-12-03)). The heaviest is `register` at 11.91M (71% of the cap). `rig`, `bank`, `raidCamp` and `sniff` are still unmeasured on Sepolia. (P2 Q2, P7)
 2. **Deck rotation** removes the repeat snowball unless a defender fills every slot alike. Kept as is (no nudge). (P6 Q3)
 3. **Whiskers right after a `nose` build on chain:** the client shows the new cap before the contract applies it. Kept as is; the game contract has 103 bytes left, so no new view. (P5 Q5–6, P6 Q5)
 4. **RPC load on Sepolia:** revenge tokens, the log and now "Noses at your door" (one block-time and one name lookup per recent sniff on you, five at most) are rebuilt from events. Kept as is; watch it in step (c). (P5 Q11)
@@ -139,6 +139,31 @@ The owner decided the open questions from [Next steps](#next-steps) (numbers are
 - Chain config (`-c playwright.chain.config.ts`, after `pnpm --filter @squeakeasy/contracts node` and a fresh deploy, since the contract changed): `m8-chain` (sniff and revenge refusals, sniffs on you). Also the chain integration test (`CHAIN_IT=1`, see P7 Tests).
 
 ---
+
+## P7 Sepolia two-wallet play (2026-12-03)
+
+Played on V2 (`0x4884…484A`) from a local production build in fhevm mode, with two Rabby wallets in Brave: A `0x3a27…77b1` ("Tester A Den") and B `0xdb52…0b15` ("Tester B Den"). Both registered, B raided A, A took revenge on B, and B started and confirmed an upgrade. Every transaction succeeded. Gas used, from the receipts:
+
+| Call | Gas used | % of 16,777,216 | Local (P7 cost table) |
+|---|---|---|---|
+| `register` (A, B) | 11,912,678 / 11,912,674 | 71.0% | 10.57M |
+| `raid` (B on A) | 10,396,712 | 62.0% | 11.47M |
+| `revenge` (A on B) | 10,415,605 | 62.1% | 10.68M |
+| `settle` (raid, revenge) | 515,485 / 417,553 | 3.1% / 2.5% | |
+| `startUpgrade` / `confirmUpgrade` | 1,451,115 / 390,819 | 8.6% / 2.3% | |
+
+`register` costs more on Sepolia than locally; `raid` and `revenge` cost less. Not sent on Sepolia this session: `rig` (seal a layout), `bank`, `raidCamp`, `sniff`.
+
+Bugs found and fixed on branch `fix/sepolia-play`:
+- **The home screen never loaded.** `fetchLogs` asked for every log since the deploy block in one `getLogs`, and publicnode refuses ranges over 50,000 blocks (`exceed maximum block range: 50000`). The deploy had passed that age, so every player was stuck on "Waking the crew…". Logs are now read in 40,000-block windows (`logWindows`).
+- **Wallet gas limits went past the cap.** The app sent no gas limit, and Rabby padded `register`'s estimate to 18,012,579 (Sepolia accepted it). `send()` now sets its own limit: the estimate plus 20%, capped at 16,777,216 (`gasLimit`).
+- **"[object Object]" on the gate.** A raw EIP-1193 rejection is a plain `{ code, message }`; `chainErrorText` now reads it (4001 reads as "You cancelled that in your wallet.").
+- **Switching network failed silently.** When `wallet_switchEthereumChain` fails (other than a "no"), the client now offers `wallet_addEthereumChain` and, if that fails too, shows the wallet's reason.
+
+Seen but not fixed (no reliable repro yet):
+- Tab crash ("Aw, Snap!", error code 5) right after "Skip tutorial"; a reload recovered.
+- After approving a connect, the gate once stayed on "Check your wallet…" with no popup and no timeout; a reload recovered.
+- Rabby queued the `UserDecryptRequestVerification` signature behind its toolbar badge instead of opening a popup, so the HUD read "…" until it was signed. A hint on the HUD while a decrypt waits on the wallet would help.
 
 ## P7 Freeze prep (cloud) — done (2026-11-24)
 
