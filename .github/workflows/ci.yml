@@ -1,10 +1,8 @@
 name: CI
-# Disabled for now (owner's request): runs only when started by hand from the Actions tab.
-# To re-enable, restore:
-#   push:
-#     branches: [main]
-#   pull_request:
+# Runs on merges to main (owner's request), and by hand from the Actions tab. Not on pull requests.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
