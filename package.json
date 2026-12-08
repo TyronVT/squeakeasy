@@ -1,6 +1,7 @@
 {
   "name": "squeakeasy",
   "private": true,
+  "license": "BSD-3-Clause-Clear",
   "packageManager": "pnpm@12.16.1",
   "engines": {
     "node": ">=22.12"

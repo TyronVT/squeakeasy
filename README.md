@@ -14,7 +14,7 @@ Entry for the Zama Developer Program, Season 5 (Confidential Gaming).
 
 ## How it plays
 
-**Rig and seal.** Your burrow is a grid: six forks deep, four lanes wide, with a vault behind one of four back doors. Fill the forks with spikes, ember grates, swinging axes, frost vents and guard mice, within a 10-point budget. Sealing encrypts the layout in your browser before it goes on chain. What you publish is the **manifest**, a count of each piece ("5 ember grates"). Where the pieces sit, and which door hides the vault, stays secret.
+**Rig and seal.** Your burrow is a grid: six forks deep, four lanes wide, with a vault behind one of four back doors. Fill the forks with spikes, ember grates, swinging axes, frost vents and guard mice, within a 12-point budget. Sealing encrypts the layout in your browser before it goes on chain. What you publish is the **manifest**, a count of each piece ("5 ember grates"). Where the pieces sit, and which door hides the vault, stays secret.
 
 ![Rigging a layout: the rig kit, budget pips and the seal button](docs/readme/burrow.png)
 
@@ -22,7 +22,7 @@ Entry for the Zama Developer Program, Season 5 (Confidential Gaming).
 
 ![Picking a crew against a rival's manifest](docs/readme/crew.png)
 
-**Sniff, then raid.** Before raiding you may ask a sealed burrow a yes/no question: "Is there an ember piece in forks 1–3?" or "Is the vault in the top two lanes?" The contract answers on ciphertext, and only you can decrypt the answer. Scouts work the same way: they report which forks of one lane are clear, and only to you. Then you pick one lane per fork and a back door, and launch.
+**Sniff, then raid.** Before raiding you can spend whiskers to ask a sealed burrow a question. A scout walks one lane through three forks and reports which of them are blocked. The vault question asks "Is the vault in the top two lanes?" The contract answers on ciphertext, and only you can decrypt the answer. Then you pick one lane per fork and a back door, and launch.
 
 ![A sealed rival burrow: every fork locked, a scout's private report on the side](docs/readme/sniff.png)
 
@@ -114,6 +114,10 @@ pnpm --filter @squeakeasy/contracts test         # contract tests on a local FHE
 - **Sound effects:** synthesized from scratch by `apps/web/scripts/sfx/generate.mjs` (no samples), CC0. List in [`apps/web/public/sfx/CREDITS.md`](apps/web/public/sfx/CREDITS.md).
 - **Music:** six tracks supplied by the author (`apps/web/public/music`).
 - **Built with:** [Zama FHEVM](https://docs.zama.ai/protocol), [Next.js](https://nextjs.org), [PixiJS](https://pixijs.com), [GSAP](https://gsap.com), [howler.js](https://howlerjs.com), [viem](https://viem.sh).
+
+## Licence
+
+[BSD-3-Clause-Clear](LICENSE).
 
 ## Docs
 
