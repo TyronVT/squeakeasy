@@ -128,7 +128,7 @@ Copy `apps/web/.env.example` to `apps/web/.env.local` and fill it in:
 | `NEXT_PUBLIC_CHAIN_ID` | browser | `11155111` |
 | `NEXT_PUBLIC_GAME_ADDRESS` | browser | `address` from `deployments/11155111.json` (the `SqueakeasyGameV2`, not the library) |
 | `NEXT_PUBLIC_GAME_DEPLOY_BLOCK` | browser | `deployBlock` from the same file (event scans start here) |
-| `NEXT_PUBLIC_RPC_URL` | browser | a Sepolia JSON-RPC URL for reads (default: a public node) |
+| `NEXT_PUBLIC_RPC_URL` | browser | a Sepolia JSON-RPC URL for reads (default: publicnode). On Sepolia, a read it refuses goes to a second public RPC (Tenderly's gateway): publicnode prunes old logs (`pruned history unavailable`), and the event scan starts at the deploy block |
 | `ZAMA_RELAYER_API_KEY` | **server only** | your Zama relayer API key |
 
 `NEXT_PUBLIC_*` values are baked into the client bundle at build time, so rebuild or restart `pnpm dev` after

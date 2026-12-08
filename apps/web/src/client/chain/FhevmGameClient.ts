@@ -12,6 +12,7 @@ import {
   createPublicClient,
   createWalletClient,
   custom,
+  fallback,
   http,
   parseEventLogs,
   type Account,
@@ -271,6 +272,11 @@ export async function retryHeadLag<T>(fn: () => Promise<T>, tries = 6, waitMs = 
   }
 }
 
+/** Reads go to the configured RPC; what it refuses (old logs on a pruned node) goes to the fallback RPC. */
+export function readTransport(cfg: Pick<ChainConfig, 'rpcUrl' | 'rpcFallbackUrl'>) {
+  return cfg.rpcFallbackUrl ? fallback([http(cfg.rpcUrl), http(cfg.rpcFallbackUrl)]) : http(cfg.rpcUrl);
+}
+
 /** publicnode refuses `getLogs` over more than 50,000 blocks; stay under it. */
 export const LOG_SPAN = 40_000n;
 
@@ -342,7 +348,7 @@ export class FhevmGameClient implements GameClient {
   constructor() {
     this.cfg = chainConfig();
     this.chain = this.cfg.local ? viemHardhat : this.cfg.chainId === viemSepolia.id ? viemSepolia : { ...viemHardhat, id: this.cfg.chainId };
-    this.publicClient = createPublicClient({ chain: this.chain, transport: http(this.cfg.rpcUrl) }) as PublicClient;
+    this.publicClient = createPublicClient({ chain: this.chain, transport: readTransport(this.cfg) }) as PublicClient;
     this._session = {
       status: 'disconnected',
       chainId: this.cfg.chainId,
