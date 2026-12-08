@@ -45,6 +45,8 @@ export interface ChainConfig {
   chainId: number;
   chainName: string;
   rpcUrl: string;
+  /** Second RPC for reads the first one refuses (publicnode prunes old logs: "pruned history unavailable"). */
+  rpcFallbackUrl: string | null;
   gameAddress: `0x${string}` | null;
   deployBlock: bigint;
   /** Real seconds per game minute (the contract's clock); read on chain, this is the fallback. */
@@ -79,6 +81,7 @@ export function chainConfig(): ChainConfig {
     chainId,
     chainName: local ? 'Local Hardhat' : chainId === SEPOLIA_CHAIN_ID ? 'Sepolia' : `Chain ${chainId}`,
     rpcUrl: env('NEXT_PUBLIC_RPC_URL') ?? (local ? 'http://127.0.0.1:8545' : 'https://ethereum-sepolia-rpc.publicnode.com'),
+    rpcFallbackUrl: chainId === SEPOLIA_CHAIN_ID ? 'https://sepolia.gateway.tenderly.co' : null,
     gameAddress: address ? (address as `0x${string}`) : null,
     deployBlock: BigInt(env('NEXT_PUBLIC_GAME_DEPLOY_BLOCK') ?? dep?.deployBlock ?? 0),
     secondsPerMinute: dep?.secondsPerMinute ?? 60,

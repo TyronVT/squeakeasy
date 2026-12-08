@@ -71,7 +71,9 @@
 
 ---
 
-## Recent fixes (2026-11-25 to 2026-12-03)
+## Recent fixes (2026-11-25 to 2026-12-08)
+
+**Old logs refused (2026-12-08):** on Sepolia a red slip read "RPC Request failed … eth_getLogs" soon after connecting. publicnode now answers `pruned history unavailable` (code 4444) for logs more than a few thousand blocks old, and the event scan starts at the deploy block (about 92,000 blocks back), so every first sync failed. The read client now uses viem's `fallback` transport on Sepolia (`readTransport`): a read the configured RPC refuses goes to `https://sepolia.gateway.tenderly.co` (`ChainConfig.rpcFallbackUrl`). Checked live: publicnode alone fails the deploy-to-head scan; with the fallback it returns all 22 events. Recent blocks still come from publicnode. If both public RPCs ever refuse, set `NEXT_PUBLIC_RPC_URL` to an archive RPC.
 
 **Wallet waiting (2026-12-03):** the chain client counts open wallet prompts (`ChainSession.walletWaiting`). After 2.5 s unanswered, the toast region keeps a receipt up ("Your wallet is waiting on you. No window? Click its icon in the browser toolbar."); after 12 s on "Check your wallet…" the gate offers **Start over**, and a connect abandoned that way never writes the session. The store refreshes only on arriving at "ready", so a prompt opening can't start a refresh that opens another prompt. Bench: `/dev/chain-gate?status=connecting&waiting=1` and `?status=ready&waiting=1`.
 

@@ -1,9 +1,9 @@
 // Pure helpers of the chain client (no chain needed). The full loop on a local node is in
 // FhevmGameClient.it.test.ts (CHAIN_IT=1).
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { budgetFor, budgetOf, manifestProblem, pieceCount, REVENGE_TTL_MIN, UPGRADE_KEYS } from '@squeakeasy/rules/v2';
-import { BlockNotFoundError, InvalidParamsRpcError, RpcRequestError } from 'viem';
-import { CAMP_MANIFESTS, chainErrorText, FhevmGameClient, gasLimit, isHeadLagError, logWindows, TX_GAS_CAP, retryHeadLag, revengeClock, settledDeckSize, settledLevels, v2Levels } from './FhevmGameClient';
+import { BlockNotFoundError, createPublicClient, InvalidParamsRpcError, RpcRequestError } from 'viem';
+import { CAMP_MANIFESTS, chainErrorText, FhevmGameClient, gasLimit, isHeadLagError, logWindows, readTransport, TX_GAS_CAP, retryHeadLag, revengeClock, settledDeckSize, settledLevels, v2Levels } from './FhevmGameClient';
 
 describe('v2Levels', () => {
   it('reads the contract levels in rules v2 UPGRADE_KEYS order', () => {
@@ -136,6 +136,27 @@ describe('logWindows', () => {
 
   it('keeps the Sepolia deploy-to-head scan under publicnode 50,000-block cap', () => {
     for (const [a, b] of logWindows(12_202_400n, 12_260_065n)) expect(b - a + 1n).toBeLessThanOrEqual(50_000n);
+  });
+});
+
+describe('readTransport', () => {
+  it('asks the fallback RPC for logs a pruned node refuses', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string | URL | Request) => {
+      const u = String(url instanceof Request ? url.url : url);
+      asked.push(u);
+      const body = u.includes('pruned') ? { error: { code: 4444, message: 'pruned history unavailable' } } : { result: [] };
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, ...body }), { headers: { 'content-type': 'application/json' } });
+    });
+    try {
+      const both = createPublicClient({ transport: readTransport({ rpcUrl: 'https://pruned.test', rpcFallbackUrl: 'https://full.test' }) });
+      expect(await both.getLogs({ fromBlock: 1n, toBlock: 2n })).toEqual([]);
+      expect(asked).toEqual(['https://pruned.test/', 'https://full.test/']);
+      const alone = createPublicClient({ transport: readTransport({ rpcUrl: 'https://pruned.test', rpcFallbackUrl: null }) });
+      await expect(alone.getLogs({ fromBlock: 1n, toBlock: 2n })).rejects.toThrow(/pruned history/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
