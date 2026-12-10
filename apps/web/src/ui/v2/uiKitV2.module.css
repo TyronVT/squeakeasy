@@ -315,6 +315,35 @@ button.tag[data-state='default']:active { transform: translateY(1px); filter: dr
 }
 .medal[data-empty] { border-style: dashed; background: rgba(43, 26, 20, 0.05); box-shadow: none; }
 .medal > svg { display: block; }
+/* The crew mouse with its element medal pinned at its feet. */
+.portrait { position: relative; display: block; margin: 0 0 2px; }
+.crewMouse { display: block; overflow: visible; }
+.medalBadge { position: absolute; left: -16px; bottom: -2px; width: 32px; height: 32px; margin: 0; }
+.pivot { transform-box: view-box; transform-origin: 0 0; }
+.card[data-state='locked'] .crewMouse { opacity: 0.55; filter: grayscale(0.8); }
+/* Picked: a hop with a squash on landing, a happy nod and a tail swish. */
+.card[data-state='selected'] .mouseHop { animation: crew-hop 560ms var(--ease-out); }
+.card[data-state='selected'] .mouseNod { animation: crew-nod 700ms ease-in-out 120ms; }
+.card[data-state='selected'] .mouseSwish { animation: crew-swish 800ms ease-in-out; }
+@keyframes crew-hop {
+  0% { transform: scale(1.12, 0.86); }
+  30% { transform: translateY(-11px) scale(0.94, 1.08); }
+  62% { transform: translateY(0) scale(1.1, 0.9); }
+  80% { transform: scale(0.97, 1.03); }
+  100% { transform: none; }
+}
+@keyframes crew-nod {
+  0%, 100% { transform: none; }
+  25% { transform: rotate(-12deg); }
+  50% { transform: rotate(8deg); }
+  75% { transform: rotate(-5deg); }
+}
+@keyframes crew-swish {
+  0%, 100% { transform: none; }
+  25% { transform: rotate(22deg); }
+  50% { transform: rotate(-16deg); }
+  75% { transform: rotate(10deg); }
+}
 .cardElement { font: 600 0.95rem/1.15 var(--font-heading), system-ui, sans-serif; }
 .cardLeads { font: 600 0.78rem/1.2 var(--font-heading), system-ui, sans-serif; color: var(--ink-soft); }
 
