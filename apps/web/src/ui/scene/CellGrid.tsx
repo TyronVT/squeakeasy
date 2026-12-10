@@ -89,20 +89,29 @@ export function CellGrid({ scene, onPick, describe, isPressed, disabled, label }
 
   if (!scene || cells.length === 0) return null;
   return (
-    <div className={styles.grid} role="group" aria-label={label} data-orientation={orientation}>
-      {/* Column tags (F1–F6, Door) on each column's first cell. Decorative: the cells say "Fork 3". */}
+    <div className={styles.grid} role="group" aria-label={label}>
+      {/* Board tags: forks (F1–F6, Door) on each column's first cell, lanes on each lane's first
+          cell. Each sits on the cell edge that faces its axis' start: top for whichever axis runs
+          across, left for the one that runs down. Decorative: the cells say "Fork 3, lane 2". */}
       {cells
-        .filter((c) => c.lane === 0)
-        .map((c) => (
-          <span
-            key={`tag${c.col}`}
-            className={styles.tag}
-            style={orientation === 'landscape' ? { left: c.x + c.w / 2, top: c.y } : { left: c.x, top: c.y + c.h / 2 }}
-            aria-hidden
-          >
-            {c.col === GATE_COL ? 'Door' : `F${c.col + 1}`}
-          </span>
-        ))}
+        .filter((c) => c.lane === 0 || c.col === 0)
+        .flatMap((c) => {
+          const tags: { key: string; text: string; top: boolean }[] = [];
+          const land = orientation === 'landscape';
+          if (c.lane === 0) tags.push({ key: `f${c.col}`, text: c.col === GATE_COL ? 'Door' : `F${c.col + 1}`, top: land });
+          if (c.col === 0) tags.push({ key: `l${c.lane}`, text: `Lane ${c.lane + 1}`, top: !land });
+          return tags.map((t) => (
+            <span
+              key={t.key}
+              className={styles.tag}
+              data-edge={t.top ? 'top' : 'left'}
+              style={t.top ? { left: c.x + c.w / 2, top: c.y } : { left: c.x, top: c.y + c.h / 2 }}
+              aria-hidden
+            >
+              {t.text}
+            </span>
+          ));
+        })}
       {cells.map((c) => {
         const extra = describe?.(c.col, c.lane);
         const pressed = isPressed?.(c.col, c.lane);
