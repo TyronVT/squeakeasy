@@ -37,3 +37,21 @@
 .cell:focus-visible { outline: 4px solid var(--ui-paper); outline-offset: -4px; box-shadow: inset 0 0 0 8px var(--ui-ink); }
 .cell:focus-visible::before { opacity: 1; transform: none; }
 :root[data-power='low'] .cell::before { filter: none; }
+/* Column tag: a paper label pinned to the column's first cell, straddling its top edge (its left
+   edge in portrait, where columns run down). Paper and ink in both themes. */
+.tag {
+  position: absolute;
+  z-index: 1;
+  translate: -50% -50%;
+  padding: 2px 9px;
+  border: 2px solid var(--ui-ink);
+  border-radius: 8px;
+  background: var(--ui-paper);
+  box-shadow: 0 2px 0 var(--ui-ink);
+  color: var(--ui-ink);
+  font: 400 0.85rem / 1.1 var(--font-display), var(--font-heading), system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.grid[data-orientation='portrait'] .tag { translate: -15% -50%; }
