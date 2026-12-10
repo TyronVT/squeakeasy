@@ -435,6 +435,43 @@
 /* Tile sub lines (wrapped so the phone layout can trim them). */
 .subLine { display: block; }
 
+/* =================================== LOADER =================================== */
+/* First load: a paper card centred over the art (left of the tile column on desktop). Fades in after
+   a beat so a fast load never flashes it. */
+.loading {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: calc((100% - var(--cw) - 34px) / 2);
+  width: min(360px, calc(100vw - 32px));
+  translate: -50% -50%;
+  animation: load-in var(--dur-3) var(--ease-out) backwards 250ms;
+}
+@keyframes load-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+.loadBody { display: grid; justify-items: center; gap: 10px; }
+.loadBar { width: 100%; }
+/* The battery cells march while a read is out, so the bar never looks frozen. */
+.loadBar [role='progressbar'] i { min-width: 18px; animation: load-march 0.9s linear infinite; }
+@keyframes load-march { to { background-position: 0 0, 16px 0; } }
+.loadSteps { display: grid; gap: 4px; width: 100%; margin: 0; padding: 0; list-style: none; font-weight: 600; font-size: 0.92rem; color: var(--ink-soft); }
+.loadSteps li { display: flex; align-items: center; gap: 8px; }
+.loadSteps li[data-done] { color: var(--ui-ink); }
+.loadTick {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px dashed var(--ui-ink);
+  border-radius: 50%;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+li:not([data-done]) .loadTick { animation: load-spin 2.4s linear infinite; }
+@keyframes load-spin { to { rotate: 1turn; } }
+li[data-done] .loadTick { border-style: solid; background: var(--grass); }
+.loadNote { margin: 0; text-align: center; font-weight: 600; color: var(--ui-ink); }
+
 /* =================================== MISSIONS =================================== */
 .missions {
   /* A clipboard: hardboard backing, a ruled paper sheet, a steel clip on the top edge. Paper in both
@@ -701,6 +738,7 @@
 
 /* =================================== PHONES (< 760 px) =================================== */
 @media (max-width: 759.98px) {
+  .loading { left: 50%; }
   .hud {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;

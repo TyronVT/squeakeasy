@@ -4,11 +4,12 @@
 // top-right, the slanted tile cluster and Missions down the calm right side, the wordmark and the
 // news crawl bottom-left. Phones: plate + resource strip on top, the splash in the middle, a chunky
 // 2-column tile grid and a giant RAID slab at the bottom (Bloons / Axie).
-// DOM order is the keyboard order: the wordmark, the tiles (RAID first), Missions, then the chrome.
+// DOM order is the keyboard order: the first-load card (and its retry), the wordmark, the tiles (RAID first), Missions, then the chrome.
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
 import { TAGLINE, type HowTab } from '@/copy';
 import SplashStageLazy from '@/scene/splash/SplashStageLazy';
 import { PlayerPlate, ResourceBar, SystemButtons } from '@/ui/hud';
+import { HomeLoading } from './HomeLoading';
 import { HomeTiles } from './HomeTiles';
 import { Greeting, NewsTicker } from './HomeNews';
 import { HowItWorks } from './HowItWorks';
@@ -61,6 +62,8 @@ export function HomeScreen(): ReactElement {
           <span className={styles.rail} />
         </div>
       </div>
+
+      <HomeLoading />
 
       <div className={styles.hud}>
         <div className={styles.brand}>

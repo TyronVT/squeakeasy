@@ -79,6 +79,9 @@ export interface GameStore {
   /** The first snapshot has loaded (client only). */
   ready: boolean;
   state: PlayerState | null;
+  /** First load of the game data (while `state` is null): which reads are in, and why it failed. */
+  loaded: LoadStep[];
+  loadError: string | null;
   targets: TargetSummary[];
   log: ChainLogEntry[];
   /** "Chain observer view" (SPEC §6 HUD): every encrypted number shows as its handle. */
@@ -142,6 +145,10 @@ export interface GameStore {
   reset(): Promise<void>;
 }
 
+/** The reads behind the first snapshot, in the order the home loader lists them. */
+export const LOAD_STEPS = ['burrow', 'rivals', 'log'] as const;
+export type LoadStep = (typeof LOAD_STEPS)[number];
+
 let toastSeq = 0;
 
 /** A player-facing message from any thrown value (wallet rejections, reverts, network errors). */
@@ -175,6 +182,8 @@ export const useGame = create<GameStore>((set, get) => {
   return {
     ready: false,
     state: null,
+    loaded: [],
+    loadError: null,
     targets: [],
     log: [],
     observer: false,
@@ -231,8 +240,18 @@ export const useGame = create<GameStore>((set, get) => {
     async refresh() {
       const c = getClient();
       if (c.session && c.session().status !== 'ready') return;
-      const [state, targets, log] = await Promise.all([c.getState(), c.listTargets(), c.getLog()]);
-      set({ state, targets, log });
+      // Only the first load reports progress; later refreshes keep the old numbers on screen.
+      const first = !get().state;
+      const tick = <T>(step: LoadStep, p: Promise<T>): Promise<T> =>
+        first ? p.then((v) => (set((g) => ({ loaded: g.loaded.includes(step) ? g.loaded : [...g.loaded, step] })), v)) : p;
+      if (first) set({ loadError: null });
+      try {
+        const [state, targets, log] = await Promise.all([tick('burrow', c.getState()), tick('rivals', c.listTargets()), tick('log', c.getLog())]);
+        set({ state, targets, log });
+      } catch (err) {
+        if (first) set({ loadError: errorText(err) });
+        throw err;
+      }
     },
 
     async connectWallet(kind) {
@@ -261,7 +280,7 @@ export const useGame = create<GameStore>((set, get) => {
       const c = getClient();
       await c.disconnect?.();
       // busy: false too, since an abandoned connect may still be waiting on the wallet.
-      if (c.session) set({ chain: c.session(), state: null, targets: [], log: [], busy: false });
+      if (c.session) set({ chain: c.session(), state: null, loaded: [], targets: [], log: [], busy: false });
     },
 
     say(text, tone = 'info') {
