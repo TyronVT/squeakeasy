@@ -89,7 +89,20 @@ export function CellGrid({ scene, onPick, describe, isPressed, disabled, label }
 
   if (!scene || cells.length === 0) return null;
   return (
-    <div className={styles.grid} role="group" aria-label={label}>
+    <div className={styles.grid} role="group" aria-label={label} data-orientation={orientation}>
+      {/* Column tags (F1–F6, Door) on each column's first cell. Decorative: the cells say "Fork 3". */}
+      {cells
+        .filter((c) => c.lane === 0)
+        .map((c) => (
+          <span
+            key={`tag${c.col}`}
+            className={styles.tag}
+            style={orientation === 'landscape' ? { left: c.x + c.w / 2, top: c.y } : { left: c.x, top: c.y + c.h / 2 }}
+            aria-hidden
+          >
+            {c.col === GATE_COL ? 'Door' : `F${c.col + 1}`}
+          </span>
+        ))}
       {cells.map((c) => {
         const extra = describe?.(c.col, c.lane);
         const pressed = isPressed?.(c.col, c.lane);
