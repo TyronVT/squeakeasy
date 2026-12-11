@@ -1383,6 +1383,7 @@ svg.stepMark path { stroke: var(--ui-ink); stroke-width: 3; stroke-linecap: squa
     overflow-y: auto;
     background: var(--raid-result-dim);
   }
+  @media (max-height: 780px) { .resultLayer { padding-block: 8px; } }
 }
 
 /* ======================================================================================
@@ -1654,4 +1655,4 @@ svg.stepMark path { stroke: var(--ui-ink); stroke-width: 3; stroke-linecap: squa
   box-shadow: 0 4px 0 var(--shadow-ink);
   font: 600 0.98rem/1.35 var(--font-heading), system-ui, sans-serif;
 }
-.revengeDone { margin: 0; font: 600 1.05rem/1.3 var(--font-heading), system-ui, sans-serif; color: var(--bad-text); }
+.revengeDone { margin: 0; font: 600 1.05rem/1.3 var(--font-heading), system-ui, sans-serif; color: var(--danger); } /* the result card is always paper: --bad-text is pale pink in the dark theme */
