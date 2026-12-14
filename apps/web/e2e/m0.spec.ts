@@ -2,7 +2,7 @@ import { expect, test, type ConsoleMessage } from '@playwright/test';
 import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 
 function collectConsole(page: import('@playwright/test').Page): string[] {
   const problems: string[] = [];
@@ -40,7 +40,7 @@ test('burrow renders the soil background client-side', async ({ page }) => {
 
   // Sample pixels from a screenshot (the WebGL back buffer is cleared after present):
   // sky near the top, dark bedrock near the bottom. The HUD layers a vignette and panels over the
-  // stage (docs/ui-revision.md), so hide everything but the canvas for the sample.
+  // stage, so hide everything but the canvas for the sample.
   const onlyCanvas =
     'body * { visibility: hidden !important; } *::before, *::after { display: none !important; } ' +
     '[data-testid="pixi-stage"], [data-testid="pixi-stage"] * { visibility: visible !important; }';

@@ -1,6 +1,6 @@
-// The DOM twin of the Pixi raider rig (SPEC §7.4) for the screen backdrops: one inline-SVG mouse in
+// The DOM twin of the Pixi raider rig for the screen backdrops: one inline-SVG mouse in
 // 3/4 view facing right, with posable arms, a hand prop slot, swappable faces and headpieces.
-// Built from the §7.2 tokens and the §7.3 rules (primitives, one ink outline, eyes set low, stubby
+// Built from the colour tokens and the character rules (primitives, one ink outline, eyes set low, stubby
 // limbs). Scenes compose several of these and animate them with CSS (see scenes.module.css).
 //
 // Coordinates: origin = between the feet on the ground, +x = the way the mouse faces, mouse is
@@ -14,7 +14,7 @@ import { css } from '@/art/tokens';
 export const O = css('outline');
 const FUR = css('mouseFur');
 const SHADE = css('mouseFurShade');
-/** Bandit camp crew: "same rig, darker fur tint" (SPEC §7.4). */
+/** Bandit camp crew: "same rig, darker fur tint". */
 const DARK_FUR = '#bfa992';
 const DARK_SHADE = '#9c8670';
 

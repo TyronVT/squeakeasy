@@ -89,7 +89,7 @@ function liveEntry(kind: GuardKind): GalleryEntry {
     height: H,
     create(ctx): GalleryItem {
       const { view, guard, unsync } = stage(ctx, kind);
-      // Read the toggle at action time (SPEC §9.6); stop() hands the rig to the new motion.
+      // Read the toggle at action time; stop() hands the rig to the new motion.
       const opts = () => ({ reducedMotion: ctx.settings.reducedMotion });
       return {
         view,

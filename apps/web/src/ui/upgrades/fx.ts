@@ -2,7 +2,7 @@
 // One-shot celebration bursts for the workshop (paying for an upgrade, a level landing): coins and
 // lantern sparks thrown from a point. Pooled-free on purpose (a handful of nodes, a few times per
 // session): each node is fixed-positioned on <body>, animated with WAAPI on transform/opacity only,
-// and removed on finish. Nothing under reduced motion (SPEC §9.6); a thinner burst in low power (§11).
+// and removed on finish. Nothing under reduced motion; a thinner burst in low power.
 import { lowPower, motionReduced } from '@/ui/kit';
 
 export type BurstKind = 'coins' | 'sparks';

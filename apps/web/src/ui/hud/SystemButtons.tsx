@@ -1,5 +1,5 @@
 'use client';
-// System cluster (SPEC §6 HUD): clock + shutters plate, +1h / Sleep 8h (when the client can skip
+// System cluster (HUD): clock + shutters plate, +1h / Sleep 8h (when the client can skip
 // time: the mock and the local chain, not Sepolia), the wallet chip (chain mode), the chain
 // observer switch and Settings. One DOM tree for every width: on desktop/tablet the "More" sheet is
 // `display: contents` and its pieces sit in a row; on phones (< 760 px) only the More button shows

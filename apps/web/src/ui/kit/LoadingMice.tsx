@@ -21,7 +21,7 @@ const O = css('outline');
 
 /**
  * A miner mouse swinging a pickaxe at a rock, chips flying (inline SVG + CSS loop; static under
- * reduced motion by the global kill switch). Procedural art from the SPEC §7.2 tokens.
+ * reduced motion by the global kill switch). Procedural art from the colour tokens.
  */
 export function LoadingMice({ label, size = 120, tone = 'auto', live = false, className }: LoadingMiceProps): ReactElement {
   return (

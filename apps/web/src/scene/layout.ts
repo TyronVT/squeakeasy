@@ -1,4 +1,4 @@
-// Scene layout (SPEC §8.2). Pure geometry, no Pixi: maps (column, lane) to world rects.
+// Scene layout. Pure geometry, no Pixi: maps (column, lane) to world rects.
 //
 // Columns 0..5 are forks, column 6 is the gate (GATE_SCALE wider). Lanes 0..3.
 // Landscape: columns left→right, lanes top→bottom. Portrait: the grid is rotated,
@@ -65,7 +65,7 @@ export interface SceneLayout {
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** Landscape iff width ≥ 720 and width > height (SPEC §8.2). */
+/** Landscape iff width ≥ 720 and width > height. */
 export function orientationFor(width: number, height: number): Orientation {
   return width >= LANDSCAPE_MIN_W && width > height ? 'landscape' : 'portrait';
 }

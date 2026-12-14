@@ -3,7 +3,7 @@ import type { Pen } from '../pen';
 import { capsulePts, type Pts } from '../shapes';
 import { C } from '../tokens';
 
-// Baked environment decorations (SPEC §7.4 Environment). Placed by `placeDecor` in art/tiles.ts.
+// Baked environment decorations. Placed by `placeDecor` in art/tiles.ts.
 //   tile.root.a / tile.root.b      hanging root tendrils, origin = attach point at the top
 //   tile.pebble.a / .b / .c        pebbles, origin = bottom centre (resting point)
 //   tile.lantern                   hanging lantern, origin = hook at the top

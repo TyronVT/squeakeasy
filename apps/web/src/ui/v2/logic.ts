@@ -110,7 +110,7 @@ export function forkName(i: number): string {
   return `F${i + 1}`;
 }
 
-/** Mouse i leads forks i and i + 3 (PIVOT §2.4): "leads F1 & F4". */
+/** Mouse i leads forks i and i + 3: "leads F1 & F4". */
 export function leadsLabel(index: 0 | 1 | 2): string {
   return `leads ${forkName(index)} & ${forkName(index + 3)}`;
 }

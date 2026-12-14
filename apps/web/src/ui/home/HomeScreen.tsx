@@ -1,5 +1,5 @@
 'use client';
-// Home (docs/ui-revision.md "Home"): the animated splash fills the viewport and the HUD floats on
+// Home: the animated splash fills the viewport and the HUD floats on
 // top, Arknights style. Desktop: player plate, system cluster and speech bubble top-left, resources
 // top-right, the slanted tile cluster and Missions down the calm right side, the wordmark and the
 // news crawl bottom-left. Phones: plate + resource strip on top, the splash in the middle, a chunky

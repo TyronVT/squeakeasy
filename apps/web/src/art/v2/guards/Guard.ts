@@ -97,7 +97,7 @@ function poseTo(s: GuardState): GuardPose {
 }
 
 /**
- * Guard mouse (PIVOT §2.2, §4 pack B): a defender of one element. Origin at the feet, ~UNIT tall
+ * Guard mouse (art pack B): a defender of one element. Origin at the feet, ~UNIT tall
  * at scale 1 (plus its crest), facing +x.
  *
  * ```

@@ -1,4 +1,4 @@
-// Sniffs (PIVOT §2.5, §2.9): the scout and the vault question. The question is public calldata; the
+// Sniffs: the scout and the vault question. The question is public calldata; the
 // contract computes the answer on ciphertext and only the asker can decrypt it. A sniff answer is the one
 // deliberate exception to the privacy rule: it reveals exactly what it says, to the asker only.
 import { isLane } from '../resolveRaid';

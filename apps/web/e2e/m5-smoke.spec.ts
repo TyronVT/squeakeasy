@@ -3,13 +3,13 @@ import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
 /**
- * SPEC §13 M5 and PIVOT §6 P4: walk the whole loop on MockGameClient (rules v2), as a judge would:
+ * Walk the whole loop on MockGameClient (rules v2), as a judge would:
  * rig pieces within the budget and seal → bank → raid a rival (read its manifest, pick a crew, pick a
- * route) → replay (a counter beat plays: the owner's call on P7 open question 16, since camps hold
+ * route) → replay (a counter beat plays, since camps hold
  * nothing a level-0 crew counters) → result → loot → upgrade; sleep → raided report.
  * Runs on the production build.
  */
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 const STORAGE_KEY = 'squeakeasy.mock.v2';
 
 type Kind = 'empty' | 'spike' | 'grate' | 'axe' | 'vent' | 'guardEmber' | 'guardIron' | 'guardFrost';

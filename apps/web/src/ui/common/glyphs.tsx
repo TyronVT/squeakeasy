@@ -3,7 +3,7 @@ import { css } from '@/art/tokens';
 import type { IconProps } from '@/ui/icons';
 
 // Extra DOM glyphs for the HUD and pages, in the same flat-fill + single ink outline language
-// as `src/ui/icons.tsx` (32 x 32 viewBox, no text glyphs). Colour rules (SPEC §7.2): gold only on
+// as `src/ui/icons.tsx` (32 x 32 viewBox, no text glyphs). Colour rules: gold only on
 // the vault, cipher teal only on encryption visuals, trap red only on traps.
 
 const INK = css('outline');

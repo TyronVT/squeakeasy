@@ -1,7 +1,7 @@
-// Decorative backdrops for the overlay menus (docs/ui-revision.md "Menu screens"): pure CSS + inline
+// Decorative backdrops for the overlay menus: pure CSS + inline
 // SVG, so they cost nothing to load and blur nicely under ScreenFrame's dim layer. The workshop
 // has turning cogs, a forge glow and rising embers; the ledger has a conveyor of chained blocks
-// and falling cipher bits (teal is fine here: it is encryption imagery, SPEC §7.2).
+// and falling cipher bits (teal is fine here: it is encryption imagery).
 // Low power hides the moving layers; reduced motion freezes them (globals.css kill switch).
 import type { CSSProperties, ReactElement } from 'react';
 import { css } from '@/art/tokens';

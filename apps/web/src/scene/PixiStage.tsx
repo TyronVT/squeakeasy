@@ -20,7 +20,7 @@ export interface PixiStageProps {
 }
 
 /**
- * Client-only Pixi host (SPEC §8.4). Mount through `PixiStageLazy`, never directly from a server file.
+ * Client-only Pixi host. Mount through `PixiStageLazy`, never directly from a server file.
  */
 export default function PixiStage({ seed, className, label = 'Burrow cross-section', onScene }: PixiStageProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -59,7 +59,7 @@ export default function PixiStage({ seed, className, label = 'Burrow cross-secti
         if (disposed) return;
         app.canvas.setAttribute('aria-hidden', 'true');
         // Pixi sets touch-action: none for its own pointer events; we take input through the DOM
-        // CellGrid, so let a finger on the burrow scroll the page (SPEC §8.3, M6 touch).
+        // CellGrid, so let a finger on the burrow scroll the page (M6 touch).
         app.canvas.style.touchAction = 'manipulation';
         host.appendChild(app.canvas);
 
@@ -73,7 +73,7 @@ export default function PixiStage({ seed, className, label = 'Burrow cross-secti
         observer.observe(host);
         document.addEventListener('visibilitychange', onVisibility);
 
-        // Graphics settings (SPEC §11 lowPower): applied now and whenever they change. The §7.5 boil
+        // Graphics settings (lowPower): applied now and whenever they change. The boil
         // (wobbly lines) was retired: the kit bakes no variants and its clock stays off.
         const apply = () => {
           const g = useGame.getState();

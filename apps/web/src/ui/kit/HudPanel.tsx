@@ -9,7 +9,7 @@ export interface HudPanelProps extends Omit<HTMLAttributes<HTMLElement>, 'title'
   kicker?: ReactNode;
   /** `glass` = dark HUD glass, paper text (default); `paper` = paper card, ink text. */
   tone?: 'glass' | 'paper';
-  /** Colour of the folder tab (and the tape's tint). `cipher` only for encryption panels (SPEC §7.2). */
+  /** Colour of the folder tab (and the tape's tint). `cipher` only for encryption panels. */
   accent?: 'play' | 'ops' | 'glow' | 'cipher';
   /** Element to render (default `section`). */
   as?: ElementType;

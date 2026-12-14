@@ -1,4 +1,4 @@
-// Theme plumbing with no React or store imports (docs/ui-revision.md "Theming"), so the store,
+// Theme plumbing with no React or store imports, so the store,
 // the no-flash <head> script and the unit tests can all share it.
 
 /** The settings object every persisted UI preference lives in (src/store/useGame.ts). */

@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { isConsoleProblem } from './console';
 
 /**
- * P4 replay v2 (PIVOT §3.3): the three new beats (counter, weak hit, guard fight) play on /dev/replay
+ * P4 replay v2: the three new beats (counter, weak hit, guard fight) play on /dev/replay
  * from both sides, at full motion and reduced, with no console errors. Runs on `next dev` via
  * playwright.gallery.config.ts.
  */
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 
 interface Built {
   traps: number;

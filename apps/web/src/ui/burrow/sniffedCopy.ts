@@ -1,4 +1,4 @@
-// Words for the "you were sniffed" note on /burrow (owner's call, P7 open question 11). Pure: no React.
+// Words for the "you were sniffed" note on /burrow. Pure: no React.
 // A sniff's question is public calldata; its answer is sealed to the asker, so the defender only ever
 // learns what was asked, never what it told them.
 import { SCOUT_FORKS } from '@squeakeasy/rules/v2';

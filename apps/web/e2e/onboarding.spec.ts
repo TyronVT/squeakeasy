@@ -10,7 +10,7 @@ import { ONBOARDED } from './onboarded';
 // A first-time player: no onboarded flag.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];

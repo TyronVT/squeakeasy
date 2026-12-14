@@ -1,4 +1,4 @@
-/* ResourcePill: a ticket stub (docs/ui-revision.md "Shapes and materials"). The medal rides on the
+/* ResourcePill: a ticket stub. The medal rides on the
    tear-off stub, the value on the ticket; between them a dashed perforation with a half-circle
    notch bitten out of the top and bottom edges. Stub and ticket are two pieces that meet at the
    perforation, so each piece cuts its own quarter of each notch at its own edge (0 / 100%): the notch
@@ -95,7 +95,7 @@
   text-shadow: var(--text-emboss);
   transform-origin: 30% 60%;
 }
-/* Gold amounts only (SPEC §7.2): --loot-text is vault light on dark glass (14:1), dark amber on light. */
+/* Gold amounts only: --loot-text is vault light on dark glass (14:1), dark amber on light. */
 .pill[data-tone='gold'] .value { color: var(--loot-text); }
 .pill[data-tone='cipher'] .value { color: var(--cipher-text); }
 .value code { font-size: 0.72rem; text-shadow: none; letter-spacing: 0; }

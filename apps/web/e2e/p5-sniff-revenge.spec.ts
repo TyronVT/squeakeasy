@@ -4,14 +4,14 @@ import { fileURLToPath } from 'node:url';
 import { isConsoleProblem } from './console';
 
 /**
- * P5 (docs/PIVOT.md §2.5, §2.6, §2.9) on the mock client: the sniff panel on /raid (a scout, the
+ * P5 on the mock client: the sniff panel on /raid (a scout, the
  * vault question at 2 whiskers, the per-seal limit, answers pinned on the route board) and a revenge
  * raid from the defense report through crew → route → replay, with no energy spent. Fresh world per
- * test (empty localStorage). P7 (the owner's calls on open questions 7, 8, 10, 11): no sniff panel on camps or
+ * test (empty localStorage). Also covers: no sniff panel on camps or
  * behind shutters, revenge from the rival's card, and the "Noses at your door" note on /burrow.
  * Run: `PW_DEV=1 npx playwright test e2e/p5-sniff-revenge.spec.ts` (or against a production build).
  */
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const STRUCTURE = ['landmark-one-main', 'landmark-unique', 'page-has-heading-one', 'heading-order', 'empty-heading', 'region'];
 

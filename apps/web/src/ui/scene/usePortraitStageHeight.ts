@@ -1,5 +1,5 @@
 'use client';
-// Portrait "dig down" (SPEC §8.2) for the editor and the route picker: the stage is exactly as
+// Portrait "dig down" for the editor and the route picker: the stage is exactly as
 // tall as the portrait world at scale 1, so every cell is full size and the page scrolls.
 import { useEffect, useState, type RefObject } from 'react';
 import { computeLayout, LANDSCAPE_MIN_W } from '@/scene/layout';

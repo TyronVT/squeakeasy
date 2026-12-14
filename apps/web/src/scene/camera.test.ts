@@ -3,7 +3,7 @@ import { FOLLOW, FollowCamera, followY, lerpStep, type FollowHost } from './came
 
 const bounds = { viewportHeight: 600, worldHeight: 1000, headroom: 40 };
 
-describe('follow camera (SPEC §8.2)', () => {
+describe('follow camera', () => {
   it('puts the focus at the anchor, clamped to the world', () => {
     expect(followY(500, bounds)).toBeCloseTo(600 * FOLLOW.anchor - 500);
     // Near the top: at most the headroom above the world.

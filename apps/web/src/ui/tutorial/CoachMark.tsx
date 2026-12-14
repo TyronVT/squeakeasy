@@ -104,7 +104,7 @@ export function CoachPortrait({ mood = 'happy', size = 72 }: { mood?: Face; size
   );
 }
 
-/** A mouse paw pointing down (fur, pink pads, one ink outline). No gloves (SPEC §7.3). */
+/** A mouse paw pointing down (fur, pink pads, one ink outline). No gloves. */
 function Paw(): ReactElement {
   const o = css('outline');
   return (

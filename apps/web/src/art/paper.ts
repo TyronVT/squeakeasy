@@ -3,10 +3,10 @@ import { Texture, TilingSprite } from 'pixi.js';
 import { rng } from './rng';
 import { C } from './tokens';
 
-// Paper grain (SPEC §7.5): one tiled value-noise texture made at load, multiplied over the soil.
+// Paper grain: one tiled value-noise texture made at load, multiplied over the soil.
 
 export const PAPER_SIZE = 256;
-/** Grain strength over the soil (SPEC: 6–8%). */
+/** Grain strength over the soil. */
 export const PAPER_ALPHA = 0.07;
 
 /** Lattice periods (px) and weights of the noise octaves; every period divides PAPER_SIZE so it tiles. */

@@ -177,7 +177,7 @@ describe('planReplay: duration', () => {
   });
 });
 
-describe('planReplay: reveals (privacy, SPEC §9.3/§9.4)', () => {
+describe('planReplay: reveals (privacy)', () => {
   it('only walked cells in reached columns, at landing time', () => {
     const rand = rng(7);
     for (let i = 0; i < 3000; i++) {

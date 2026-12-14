@@ -1,5 +1,5 @@
-// Replay data model (SPEC §9.2). Pure: no Pixi, no GSAP.
-// v2 since P4 (PIVOT §3.2–3.3): the outcome carries fork events, the input carries the crew, and the
+// Replay data model. Pure: no Pixi, no GSAP.
+// v2 since P4: the outcome carries fork events, the input carries the crew, and the
 // defender's layout carries piece kinds. Everything a beat shows comes from `outcome` (and, for the
 // defender only, `layout`): the replay never recomputes a raid.
 import type { Crew, ForkEvent, Lane, Layout, Manifest, RaidOutcome, RevealKind, Route } from '@squeakeasy/rules/v2';

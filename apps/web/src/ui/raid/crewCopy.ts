@@ -1,4 +1,4 @@
-// Pure crew-step helpers for /raid (PIVOT §2.1, §2.4). No React, no Pixi.
+// Pure crew-step helpers for /raid. No React, no Pixi.
 //
 // Everything here only restates the public tables (BEATS, PIECES, the target's manifest, the
 // player's unlocks). Nothing predicts an outcome: where the pieces sit stays sealed, so the page

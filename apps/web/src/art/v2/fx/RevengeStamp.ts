@@ -1,5 +1,5 @@
 'use client';
-// Pack D: the revenge stamp (docs/PIVOT.md §2.6). A wooden hand stamp thumps down onto a defense
+// Pack D: the revenge stamp. A wooden hand stamp thumps down onto a defense
 // report or target card (squash, a small ink spatter) and lifts away, leaving a rubber-stamp
 // 'REVENGE' in `bad` ink: stroke letters, no Pixi text. Origin = the pin point (impression centre).
 import { Container, type DestroyOptions } from 'pixi.js';

@@ -14,7 +14,7 @@ export interface SlotTabsProps {
   disabled?: boolean;
 }
 
-/** The selected slot's tick: the inverted fill is not the only sign of "selected" (SPEC §11). */
+/** The selected slot's tick: the inverted fill is not the only sign of "selected". */
 function Tick(): ReactElement {
   return (
     <svg width={16} height={16} viewBox="0 0 32 32" aria-hidden focusable={false} className={styles.tick}>
@@ -27,7 +27,7 @@ function Tick(): ReactElement {
 const MAX_SLOTS = 4;
 
 /**
- * Layout slot picker (SPEC §6 /burrow) as folder tabs on one baseline, each with a big index,
+ * Layout slot picker on /burrow as folder tabs on one baseline, each with a big index,
  * Sealed / Empty: auto-fills, and which one defends next.
  */
 export function SlotTabs({ deck, selected, nextSlot, onSelect, disabled }: SlotTabsProps): ReactElement {

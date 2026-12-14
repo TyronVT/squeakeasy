@@ -1,5 +1,5 @@
 // P7 freeze polish: the shared kit's loading and disabled states, and a guard that no stylesheet
-// brings back hatch fills (CLAUDE.md: "No parallelogram or skewed plates, no hatch fills").
+// brings back hatch fills.
 import * as React from 'react';
 import { createElement, type ReactElement } from 'react';
 import { readdirSync, readFileSync, statSync } from 'node:fs';

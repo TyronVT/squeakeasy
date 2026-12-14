@@ -106,7 +106,7 @@ describe('pack D parts', () => {
     for (const k of runtimePartKeys()) expect(baked.has(k), k).toBe(true);
   });
 
-  it('never use trap red, gold or cipher teal (SPEC §7.2)', () => {
+  it('never use trap red, gold or cipher teal', () => {
     const reserved = [C.trapRed, C.vaultGold, C.vaultLight, C.vaultDeep, C.cipher];
     for (const def of packDParts) {
       const used = record(def).colors;

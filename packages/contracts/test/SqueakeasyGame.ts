@@ -1,5 +1,5 @@
 // SqueakeasyGame against the FHEVM cleartext stack (Hardhat 3 plugin). The rules must match
-// packages/rules exactly, and the ACL must enforce the SPEC §12 privacy model.
+// packages/rules exactly, and the ACL must enforce the privacy model.
 import { expect } from 'chai';
 import { network } from 'hardhat';
 import { packColumns, resolveRaid, STORE_CAP, type Lane } from '@squeakeasy/rules';
@@ -200,7 +200,7 @@ describe('SqueakeasyGame', function () {
     }
   });
 
-  it('privacy (SPEC §12): only raider and defender read the replay; only the stars are public', async function () {
+  it('privacy: only raider and defender read the replay; only the stars are public', async function () {
     const { game, addr } = await deploy();
     await (await game.connect(alice).register('alice')).wait();
     await (await game.connect(bob).register('bob')).wait();

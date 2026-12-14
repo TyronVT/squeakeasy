@@ -1,9 +1,9 @@
-// What each walked fork plays and shows in a v2 replay (PIVOT §3.2–3.3, P4 "replay v2").
+// What each walked fork plays and shows in a v2 replay (P4 "replay v2").
 // Pure: no Pixi, no GSAP. Everything here comes from the rules' derive helpers on the decrypted
 // outcome (`eventAt`, `damageAt`, `hitSource`) plus the crew's lead order (`leadAt`), so the replay
 // never recomputes a raid.
 //
-// Raider privacy (SPEC §4, PIVOT §3.2): for the raider, a look is a function of (route, crew, outcome)
+// Raider privacy: for the raider, a look is a function of (route, crew, outcome)
 // only. The art it asks for is the least the outcome implies:
 // - countered → a hazard of the element the lead beats (`BEATS[lead]`);
 // - weak hit → a hazard (or, when `hitSource` says so, a guard) of the element that beats the lead;

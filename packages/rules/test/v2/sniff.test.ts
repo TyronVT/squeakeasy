@@ -201,7 +201,7 @@ describe('packSniff / unpackSniff', () => {
 });
 
 /**
- * Privacy (PIVOT §2.9): a sniff answer is a paid reveal of exactly what it asks. A scout says, for its three
+ * Privacy: a sniff answer is a paid reveal of exactly what it asks. A scout says, for its three
  * forks, whether something covers its lane: not what, not which lane a guard stands on, nothing about other
  * forks, lanes or the vault. The vault question says only whether the vault is in the top two lanes.
  */

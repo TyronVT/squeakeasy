@@ -203,7 +203,7 @@ describe('compileReplay', () => {
     ctl.destroy();
   });
 
-  it('NO-REVEAL RULE: never touches a cell off the route or past where the crew fell (SPEC §9.4)', () => {
+  it('NO-REVEAL RULE: never touches a cell off the route or past where the crew fell', () => {
     const rand = rng(2026);
     for (let i = 0; i < 1500; i++) {
       const { route, crew, layout, outcome } = randomRaid(rand);
@@ -301,7 +301,7 @@ describe('juice and sound cues (M4)', () => {
     }
   }
 
-  it('reveal sounds are the same for traps and safe cells (SPEC §9.4: sound leaks nothing)', () => {
+  it('reveal sounds are the same for traps and safe cells', () => {
     gsap.ticker.sleep();
     try {
       const input = scenarioById('full-run')!.input;
@@ -385,7 +385,7 @@ describe('juice and sound cues (M4)', () => {
   });
 });
 
-describe('flashes (WCAG 2.3.1, SPEC §11)', () => {
+describe('flashes (WCAG 2.3.1)', () => {
   it('never more than 3 per second, even at 2x speed, over random raids', () => {
     const rand = rng(334);
     let checked = 0;
@@ -504,7 +504,7 @@ describe('v2 beats (P4): counter, weak hit, guard fight', () => {
     ctl.destroy();
   });
 
-  it('burst sounds follow PIVOT §2.1: ember sizzles, frost freezes, iron clangs', () => {
+  it('burst sounds: ember sizzles, frost freezes, iron clangs', () => {
     expect(BURST_SOUND).toEqual({ ember: 'sizzle', frost: 'freeze', iron: 'clang' });
   });
 });

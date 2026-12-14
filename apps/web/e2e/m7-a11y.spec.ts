@@ -2,18 +2,18 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * M7 accessibility audit (SPEC §11). On every page and every state a player can reach, at desktop
+ * M7 accessibility audit. On every page and every state a player can reach, at desktop
  * 1280 × 800 and phone 360 × 740, in both themes (dark and light):
  *  - axe-core with the WCAG 2.0 / 2.1 / 2.2 A + AA rule sets: zero violations;
  *  - axe's landmark and heading rules (one `main`, labelled unique landmarks, headings in order);
- *  - our own SPEC §11 rule: every control is at least 44 × 44 px (WCAG 2.5.8 asks for 24).
+ *  - our own rule: every control is at least 44 × 44 px (WCAG 2.5.8 asks for 24).
  * No rule is disabled and nothing is excluded: the Pixi <canvas> is aria-hidden inside a labelled
  * role="img" host, and axe has nothing to say about it.
  * Runs on the production build; also passes with PW_DEV=1 against `next dev`.
  */
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-/** Best-practice rules axe files outside the WCAG tags; SPEC §11 wants them too. */
+/** Best-practice rules axe files outside the WCAG tags; we want them too. */
 const STRUCTURE = [
   'landmark-one-main',
   'landmark-no-duplicate-main',
@@ -89,7 +89,7 @@ async function audit(page: Page, state: string, found: Found[], settle = 350): P
     });
   }
   const small = await smallControls(page);
-  if (small.length) found.push({ state, rule: 'target-44px', help: 'Controls are at least 44 × 44 px (SPEC §11)', targets: small.map((s) => `${s.name} ${s.w}×${s.h}`) });
+  if (small.length) found.push({ state, rule: 'target-44px', help: 'Controls are at least 44 × 44 px', targets: small.map((s) => `${s.name} ${s.w}×${s.h}`) });
 }
 
 function report(found: Found[]): void {
@@ -99,7 +99,7 @@ function report(found: Found[]): void {
 
 /**
  * Fresh mock world per test (the first load only; reloads keep the world), at 'sepolia' mock latency
- * (12 s a stage, as in Settings) so the audits never race the raid stepper (owner's call, P7 open question 19).
+ * (12 s a stage, as in Settings) so the audits never race the raid stepper.
  */
 async function fresh(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -290,7 +290,7 @@ async function expectTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 }
 
-// Both themes (docs/ui-revision.md "Theming"): every state must pass in light and in dark.
+// Both themes: every state must pass in light and in dark.
 for (const theme of ['dark', 'light'] as const) {
   test.describe(`axe: desktop 1280 x 800, ${theme}`, () => {
     test.use({ viewport: { width: 1280, height: 800 }, colorScheme: theme });
@@ -318,7 +318,7 @@ for (const theme of ['dark', 'light'] as const) {
 }
 
 /**
- * SPEC §9.6 with prefers-reduced-motion: reduce. After a second on each screen, nothing may still be
+ * Reduced motion (prefers-reduced-motion: reduce). After a second on each screen, nothing may still be
  * animating except short fades (opacity only, ≤ 200 ms). The raid replay must still play to the end.
  */
 test.describe('reduced motion', () => {

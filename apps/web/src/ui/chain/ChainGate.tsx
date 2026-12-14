@@ -1,5 +1,5 @@
 'use client';
-// Chain gate (M8, SPEC §12): in chain mode nothing in the game works until a wallet is connected,
+// Chain gate (M8): in chain mode nothing in the game works until a wallet is connected,
 // on the right network, and has a burrow on chain. This full-screen dialog walks the player through
 // those steps over the (blurred) game. Mounted once in the root layout; /dev pages aren't gated.
 import { usePathname } from 'next/navigation';

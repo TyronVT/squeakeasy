@@ -1,4 +1,4 @@
-// v2 layout helpers shared by the clients, the tutorial sandbox and the screens (PIVOT §2.2–2.3).
+// v2 layout helpers shared by the clients, the tutorial sandbox and the screens.
 // Pure TS: no React, no Pixi. Game rules stay in @squeakeasy/rules/v2; this file only builds
 // layouts (auto-fill, mock rivals and camps) and converts between lane lists and v2 layouts.
 import { COLUMNS, FORKS, GATE, LANES } from '@squeakeasy/rules';
@@ -55,7 +55,7 @@ export function cloneLayout(l: Layout): Layout {
 }
 
 /**
- * How a generated layout spends its budget (PIVOT §5's defender bots):
+ * How a generated layout spends its budget (the defender bots):
  * - `random`: any unlocked piece, a few bare forks;
  * - `stacker`: one element, as much of it as fits;
  * - `spreader`: a different piece at each fork, cheapest first;

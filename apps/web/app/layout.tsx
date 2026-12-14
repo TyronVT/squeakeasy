@@ -13,7 +13,7 @@ import './globals.css';
 
 const heading = Fredoka({ subsets: ['latin'], weight: ['500', '600'], variable: '--font-heading' });
 const body = Nunito({ subsets: ['latin'], variable: '--font-body' });
-// Display face for the HUD: tile labels, big numbers, splash titles (docs/ui-revision.md "Type").
+// Display face for the HUD: tile labels, big numbers, splash titles.
 const display = Lilita_One({ subsets: ['latin'], weight: '400', variable: '--font-display' });
 
 export const metadata: Metadata = {
@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // The inline script sets data-theme + color-scheme on <html> before hydration, hence the warning opt-out.
     <html lang="en" className={`${heading.variable} ${body.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
-        {/* Paint the saved / device theme and the browser tint before first paint (no flash). docs/ui-revision.md "Theming". */}
+        {/* Paint the saved / device theme and the browser tint before first paint (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* First visit: straight to the tutorial before anything paints (src/tutorial/onboarded.ts). */}
         <script dangerouslySetInnerHTML={{ __html: ONBOARDING_GATE_SCRIPT }} />

@@ -1,5 +1,5 @@
 'use client';
-// /log (SPEC §6, prototype `vLog`): what a block explorer shows per call vs what stays encrypted,
+// /log (prototype `vLog`): what a block explorer shows per call vs what stays encrypted,
 // as a terminal-style HUD feed inside the ledger menu. Still a real <table> (one row per call,
 // newest first) so screen readers get the column headers; rows slide in as they land.
 import { useState, type CSSProperties, type ReactElement } from 'react';

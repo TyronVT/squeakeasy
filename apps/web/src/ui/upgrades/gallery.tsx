@@ -1,5 +1,5 @@
 'use client';
-// /dev/gallery cards for P6 upgrades (PIVOT §2.7): the work-order text and the UI-kit preview of the
+// /dev/gallery cards for P6 upgrades: the work-order text and the UI-kit preview of the
 // next level for the four option tracks (kinds, crew, budget, nose). Actions step the level, so every
 // preview state can be seen. Listed in /dev/gallery through `domGalleryEntries` in `dev/gallery/registry.ts`.
 import { useSyncExternalStore, type ReactElement } from 'react';

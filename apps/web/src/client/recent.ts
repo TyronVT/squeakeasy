@@ -1,4 +1,4 @@
-// Pure list helpers both clients and the UI share (owner's calls on P7 open questions 9 and 11). No React, no
+// Pure list helpers both clients and the UI share. No React, no
 // chain. The revenge rule itself lives in rules v2 (`newestRevenge`); this only adapts the clients' lists to it.
 import { newestRevenge, type RevengeToken } from '@squeakeasy/rules/v2';
 import { SNIFFED_KEEP, SNIFFED_KEEP_MIN, type RevengeEntry } from './GameClient';

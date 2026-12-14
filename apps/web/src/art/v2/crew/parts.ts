@@ -8,7 +8,7 @@ import { ELEMENT_TONE, type CrewWeapon, type Element } from '@/art/v2/contracts'
 import { crystalPts, dome, ribbon, starPts, teardrop } from './geom';
 
 /*
- * Crew gear (PIVOT §4 pack C) equips the raider `Mouse` rig (art/Mouse.ts), drawn at UNIT 64.
+ * Crew gear (art pack C) equips the raider `Mouse` rig (art/Mouse.ts), drawn at UNIT 64.
  * Pivots:
  *   cap.*                     origin = the mouse's neck (like the raider headpieces); the gear
  *                             re-pivots it at CREW_GEO.capPivot so a knock tilts it on the crown

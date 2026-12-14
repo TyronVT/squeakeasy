@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { css } from '@/art/tokens';
 
 // Phone tab bar + "More" glyphs. Same flat-fill + single ink outline language as `src/ui/icons.tsx`
-// (32 x 32 viewBox). Colour rules (SPEC §7.2): no gold, no cipher teal, no trap red here.
+// (32 x 32 viewBox). Colour rules: no gold, no cipher teal, no trap red here.
 
 const INK = css('outline');
 

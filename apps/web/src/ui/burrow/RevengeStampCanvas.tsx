@@ -1,7 +1,7 @@
 'use client';
 // Pack D's revenge stamp (art/v2/fx/RevengeStamp) on a tiny Pixi canvas of its own, for the defense
 // report's revenge slip. Bakes only the stamp's three parts. Mount through `RevengeStampLazy`
-// (Pixi is browser-only and stays out of first-load bundles, SPEC §11).
+// (Pixi is browser-only and stays out of first-load bundles).
 import { useEffect, useRef, type ReactElement } from 'react';
 import { Application } from 'pixi.js';
 import { ArtKit } from '@/art/ArtKit';

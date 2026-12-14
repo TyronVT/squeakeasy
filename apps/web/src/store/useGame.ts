@@ -1,5 +1,5 @@
 'use client';
-// SPEC §2/§3: game state only (never per-frame scene state). Wraps the GameClient; every action
+// Game state only (never per-frame scene state). Wraps the GameClient; every action
 // refreshes the snapshot the UI renders. Client components only.
 import { useEffect } from 'react';
 import { create } from 'zustand';
@@ -24,7 +24,7 @@ import {
 import { parseThemeSetting, SETTINGS_KEY, type ThemeSetting } from '@/ui/kit/themeCore';
 import { upgradeFinishedNote } from '@/ui/upgrades/effects';
 
-/** SPEC §11 `lowPower`: auto (switch on when frames get slow), always full, always low. */
+/** `lowPower`: auto (switch on when frames get slow), always full, always low. */
 export type GraphicsMode = 'auto' | 'full' | 'low';
 export type { ThemeSetting };
 
@@ -32,7 +32,7 @@ interface Settings {
   latency: MockLatency;
   reducedMotion: boolean;
   graphics: GraphicsMode;
-  /** Light / dark / follow the device (docs/ui-revision.md "Theming"). */
+  /** Light / dark / follow the device. */
   theme: ThemeSetting;
 }
 
@@ -84,7 +84,7 @@ export interface GameStore {
   loadError: string | null;
   targets: TargetSummary[];
   log: ChainLogEntry[];
-  /** "Chain observer view" (SPEC §6 HUD): every encrypted number shows as its handle. */
+  /** "Chain observer view" (HUD): every encrypted number shows as its handle. */
   observer: boolean;
   /** In-app reduced motion (on top of the OS setting). Persisted. */
   reducedMotionSetting: boolean;
@@ -125,7 +125,7 @@ export interface GameStore {
   advance(minutes: number): Promise<void>;
   sleep(): Promise<DefenseReport | null>;
   simulateIncomingRaid(): Promise<DefenseReport | null>;
-  /** Seal a layout with its public manifest (PIVOT §2.3). */
+  /** Seal a layout with its public manifest. */
   seal(slot: number, layout: Layout, manifest: Manifest): Promise<TxReceipt>;
   bank(dir: 'toVault' | 'toStore', amount: number): Promise<TxReceipt>;
   upgrade(key: UpgradeKey): Promise<TxReceipt>;
@@ -134,9 +134,9 @@ export interface GameStore {
    * player-facing message. Holds the HUD's gold and trophies until `releaseHud()`.
    */
   raid(targetId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
-  /** A revenge raid with the token from `raidId` (PIVOT §2.6). Like `raid`, but free and through shutters. */
+  /** A revenge raid with the token from `raidId`. Like `raid`, but free and through shutters. */
   revenge(raidId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
-  /** Ask a target's sealed layout one question (PIVOT §2.5). Throws with a player-facing message. */
+  /** Ask a target's sealed layout one question. Throws with a player-facing message. */
   sniff(targetId: string, question: SniffQuestion): Promise<SniffReceipt>;
   /** Show the settled numbers in the HUD (the replay ended, or the player left it). */
   releaseHud(): void;
@@ -400,13 +400,13 @@ export const useGame = create<GameStore>((set, get) => {
   };
 });
 
-/** Low power graphics (SPEC §11): forced on, or auto and slow frames were seen. */
+/** Low power graphics: forced on, or auto and slow frames were seen. */
 export const selectLowPower = (s: GameStore) => s.graphics === 'low' || (s.graphics === 'auto' && s.lowPowerDetected);
 
 /** The theme setting ('auto' | 'light' | 'dark'). Painted theme: `useResolvedTheme()` from '@/ui/kit'. */
 export const selectTheme = (s: GameStore) => s.theme;
 
-/** Reduced motion = the OS setting or the in-app toggle (SPEC §9.6). */
+/** Reduced motion = the OS setting or the in-app toggle. */
 export const selectReducedMotion = (s: GameStore) => s.reducedMotionOS || s.reducedMotionSetting;
 
 /**

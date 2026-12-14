@@ -1,4 +1,4 @@
-// Rules v2, "Crews & Kinds" (docs/PIVOT.md §2–3). Lives beside v1 until the P1 gate passes.
+// Rules v2, "Crews & Kinds". Lives beside v1 until the P1 gate passes.
 import type { Lane, Stars, TargetKind } from '../types';
 
 export type { Lane, Stars, TargetKind };
@@ -62,7 +62,7 @@ export interface RaidOutcome {
 export type ScoutStart = 0 | 3;
 
 /**
- * A sniff: a question about a sealed burrow (PIVOT §2.5, §2.9). The question is public calldata; only the
+ * A sniff: a question about a sealed burrow. The question is public calldata; only the
  * asker can decrypt the answer, which is a number.
  * - `scout`: send a scout down `lane` through forks from..from+2. Answer: a 3-bit mask, bit i set when fork
  *   from+i covers the lane (any piece; a guard on either of its lanes).
@@ -115,6 +115,6 @@ export interface RulesConfig {
    * ("a spooked mouse drops the sack") costs that fork's slice even if the crew survives.
    */
   hitDropsSlice: boolean;
-  /** A vaulted raid takes floor(vault / vaultLootDiv) (v1 and PIVOT §2: 2). */
+  /** A vaulted raid takes floor(vault / vaultLootDiv) (v1 and the original starting values: 2). */
   vaultLootDiv: number;
 }

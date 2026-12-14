@@ -1,5 +1,5 @@
 'use client';
-// SPEC §7.5 / §11 `lowPower`: watch frame times; when the average frame over 2 s is slower than
+// `lowPower`: watch frame times; when the average frame over 2 s is slower than
 // 22 ms, report once. The page then drops boil, paper grain and half the particles, and caps the
 // canvas resolution at 1.
 import type { Ticker } from 'pixi.js';
@@ -63,7 +63,7 @@ export function watchFrames(ticker: Ticker, onSlow: (avgMs: number) => void): ()
   };
 }
 
-/** Canvas resolution for a device (SPEC §8.4), capped at 1 in low power (SPEC §11). */
+/** Canvas resolution for a device, capped at 1 in low power. */
 export function stageResolution(dpr: number, coarsePointer: boolean, lowPower: boolean): number {
   if (lowPower) return 1;
   return Math.min(dpr || 1, coarsePointer ? 1.5 : 2);

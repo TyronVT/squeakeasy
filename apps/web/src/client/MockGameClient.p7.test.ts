@@ -1,4 +1,4 @@
-// The owner's P7 calls on the mock client: no camp sniffs (Q7), no sniffs through shutters (Q8), only the
+// Design calls on the mock client: no camp sniffs (Q7), no sniffs through shutters (Q8), only the
 // newest revenge token per rival (Q9), and rivals' sniffs on you shown on /burrow (Q11).
 import { describe, expect, it } from 'vitest';
 import { SHIELD_MIN } from '@squeakeasy/rules';

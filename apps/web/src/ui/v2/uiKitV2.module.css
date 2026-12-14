@@ -1,6 +1,6 @@
-/* UI kit v2 (docs/PIVOT.md §4 pack E). In-world objects only: paper tags with string holes, a pine
+/* UI kit v2. In-world objects only: paper tags with string holes, a pine
    peg, a tin lid, a wooden strip with brass tacks, pinned index cards. No skewed plates, no hatch.
-   Paper, pine and brass look the same in both themes (paper is paper, docs/ui-revision.md); the
+   Paper, pine and brass look the same in both themes (paper is paper); the
    budget strip uses the themed --bezel wood and the whisker tin follows the theme.
    States on every control: default; selected = raised + ring + stitching + aria-pressed;
    locked = dimmed, a string knot instead of the tack / loop, aria-disabled + a reason slip.

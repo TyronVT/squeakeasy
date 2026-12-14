@@ -7,7 +7,7 @@ const feed = (w: FrameWindow, ms: number, totalMs: number) => {
   return last;
 };
 
-describe('lowPower frame window (SPEC §7.5: avg frame > 22 ms over 2 s)', () => {
+describe('lowPower frame window', () => {
   it('60 fps never trips it; 30 fps does once the window is full', () => {
     expect(feed(new FrameWindow(), 1000 / 60, 10_000)).toBeLessThan(LOW_POWER.slowFrameMs);
     const w = new FrameWindow();

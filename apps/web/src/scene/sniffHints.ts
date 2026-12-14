@@ -1,6 +1,6 @@
 // Pure sniff-hint helpers for /raid (no Pixi), so the page can use them without pulling the scene
 // into its first-load bundle. A hint repeats the player's own decrypted sniff answer on the route
-// board (PIVOT §2.9: the one deliberate exception to the privacy rule, shown to the asker only).
+// board (the one deliberate exception to the privacy rule, shown to the asker only).
 import { COLUMNS, LANES, type Lane } from '@squeakeasy/rules';
 import { isValidSniff, scoutForks, type SniffAnswer, type SniffQuestion } from '@squeakeasy/rules/v2';
 

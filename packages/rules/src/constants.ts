@@ -1,4 +1,4 @@
-// Placeholder balancing numbers (SPEC §4). Keep every tunable here.
+// Placeholder balancing numbers. Keep every tunable here.
 
 /** Forks F1..F6 occupy columns 0..5; the gate (back door) is column 6. */
 export const FORKS = 6;

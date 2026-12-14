@@ -280,7 +280,7 @@ describe('onboarding gate', () => {
     return to;
   };
 
-  it('sends v1-tutorial finishers through the new tutorial once (P7 open question 21)', () => {
+  it('sends v1-tutorial finishers through the new tutorial once', () => {
     expect(ONBOARDED_VERSION).toBe('2');
     expect(gate('/raid', '1')).toBe('/tutorial?next=%2Fraid');
     expect(gate('/raid', null)).toBe('/tutorial?next=%2Fraid');

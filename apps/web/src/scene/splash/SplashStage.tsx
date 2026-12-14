@@ -13,7 +13,7 @@ export const SPLASH_LABEL = 'Mice in miner gear swinging pickaxes at a gold seam
 /**
  * Animated home splash (UI revision). Fills its positioned parent; mount through
  * `SplashStageLazy`. Reduced motion shows one composed still; low power drops parallax,
- * particles and resolution (SPEC §9.6, §11). Follows the painted theme live (night lanterns in
+ * particles and resolution. Follows the painted theme live (night lanterns in
  * dark, the daylight burrow in light).
  */
 export default function SplashStage({ className, label = SPLASH_LABEL }: SplashStageProps) {

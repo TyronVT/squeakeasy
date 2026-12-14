@@ -1,10 +1,10 @@
 // Sniff questions the simulation can ask: the shipped families from the rules (the scout S and the
-// vault question B), PIVOT §2.5's original element family A (dropped at the P1 gate; kept here so
+// vault question B), the original element family A (dropped at the P1 gate; kept here so
 // the report can still compare it), and an exploratory lane family C. Answers are numbers: 0/1 for
 // yes/no, a bitmask for a scout.
 import { SCOUT_FORKS, answerSniff, covers, elementOf, type HazardElement, type Lane, type Layout, type SniffQuestion } from '../src/v2';
 
-/** Dropped at the P1 gate (PIVOT §2.9): "is there any piece of `element` in forks from..to (inclusive)?" */
+/** Dropped at the P1 gate: "is there any piece of `element` in forks from..to (inclusive)?" */
 export interface ElementQuestion {
   family: 'element';
   element: HazardElement;
@@ -12,7 +12,7 @@ export interface ElementQuestion {
   to: number;
 }
 
-/** Exploratory, not in PIVOT §2.5: "does anything at fork `fork` cover lane `lane`?" */
+/** Exploratory, not one of the original families: "does anything at fork `fork` cover lane `lane`?" */
 export interface CellQuestion {
   family: 'cell';
   fork: number;

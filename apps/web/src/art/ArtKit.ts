@@ -29,7 +29,7 @@ export interface ArtKitOptions {
 }
 
 /**
- * Bakes every part to textures once (SPEC §7.3) and hands out sprites.
+ * Bakes every part to textures once and hands out sprites.
  * Never redraw Graphics per frame: animate PartSprites instead.
  */
 export class ArtKit {

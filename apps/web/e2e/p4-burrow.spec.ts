@@ -4,13 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { isConsoleProblem } from './console';
 
 /**
- * P4 /burrow on rules v2 (docs/PIVOT.md §2.2–2.3): the rig kit (piece palette with locked tags and
+ * P4 /burrow on rules v2: the rig kit (piece palette with locked tags and
  * the empty tag), placing pieces one per fork within the budget, guards between lanes (and the
  * wrap from lane 4), an over-budget refusal, the manifest preview, the 32-bit packed register, the
  * seal, and axe with zero violations. Mock mode, no wallet.
  * Run: `PW_DEV=1 npx playwright test e2e/p4-burrow.spec.ts` (or against a production build).
  */
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 /** Generous waits: the scene and axe are slow on a loaded CI box. */
 const expect = baseExpect.configure({ timeout: 20_000 });

@@ -35,11 +35,11 @@ function Mark({ state, n }: { state: 'done' | 'now' | 'todo'; n: number }): Reac
 }
 
 /**
- * The 4 phases of one raid transaction, driven by `raid()`'s `onProgress` (SPEC §5, §6), drawn as
- * a heist blueprint (docs/ui-revision.md "Shapes and materials"): a square drafting sheet with
+ * The 4 phases of one raid transaction, driven by `raid()`'s `onProgress`, drawn as
+ * a heist blueprint: a square drafting sheet with
  * registration crosshairs and a title block, a survey line whose dashed "planned" route turns
  * solid stage by stage, and boxed survey nodes (the live one in cipher teal marching ants: these
- * are encryption steps, SPEC §7.2). The digging mouse works while the chain does.
+ * are encryption steps). The digging mouse works while the chain does.
  */
 export function StageStepper({ stage, latency }: StageStepperProps): ReactElement {
   const at = stepIndex(stage);

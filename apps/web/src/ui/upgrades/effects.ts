@@ -1,4 +1,4 @@
-// What each upgrade track does, in plain words (SPEC §1.1, PIVOT §2.7). v2 tracks unlock options and
+// What each upgrade track does, in plain words. v2 tracks unlock options and
 // never raise damage or HP: `kinds` brings pieces, `crew` brings crew elements, `budget` adds rig
 // points, `nose` adds whiskers. Every number comes from the rules package; nothing here is a rule.
 import { BASE_DECK, PRODUCTION_PER_HOUR, STORE_CAP } from '@squeakeasy/rules';

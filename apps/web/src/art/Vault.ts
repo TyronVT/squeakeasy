@@ -16,16 +16,16 @@ const OPEN_SHIFT = -9;
 const ALIGNED = TUMBLER_ANGLES.map((a) => a + Math.PI / 2);
 /** Scrambled offsets while the seal is locked. */
 const SCRAMBLE = [1.1, -1.9, 2.6] as const;
-/** Rattle amplitudes (SPEC §9.2); further rattles keep growing by 2 px. */
+/** Rattle amplitudes; further rattles keep growing by 2 px. */
 const rattleAmp = (i: number) => 2 * (i + 1);
 const BURST = 12;
 const BURST_REDUCED = 3;
 const MOTES = 6;
 
 /**
- * The gate vault (SPEC §7.4). Origin = floor centre under the door.
+ * The gate vault. Origin = floor centre under the door.
  * `setState` is instant; `rattle` / `open` return timelines for the replay compiler.
- * Set `reducedMotion` before calling them to get cross-fades instead of motion (SPEC §9.6).
+ * Set `reducedMotion` before calling them to get cross-fades instead of motion.
  */
 export class Vault extends Container {
   /** When true, animations cross-fade instead of moving (no shake, no hops). */

@@ -1,6 +1,6 @@
-// SqueakeasyGameV2 ("Crews & Kinds", docs/PIVOT.md) against the FHEVM cleartext stack (Hardhat 3 plugin).
+// SqueakeasyGameV2 ("Crews & Kinds") against the FHEVM cleartext stack (Hardhat 3 plugin).
 // The rules must match packages/rules/src/v2 exactly, the ACL must keep v1's privacy model, and raid, raidCamp,
-// rig, sniff and revenge must fit the per-transaction HCU caps with >= 20% headroom (PIVOT §6, P2 cost gate).
+// rig, sniff and revenge must fit the per-transaction HCU caps with >= 20% headroom (P2 cost gate).
 import { expect } from 'chai';
 import { network } from 'hardhat';
 import { STORE_CAP } from '@squeakeasy/rules';
@@ -60,7 +60,7 @@ const { time } = networkHelpers;
 
 /** One game minute = 1 s by default, so time travel stays small. */
 const SPM = 1;
-/** The PIVOT cost gate: every measured transaction stays at or under 80% of each per-transaction cap. */
+/** The cost gate: every measured transaction stays at or under 80% of each per-transaction cap. */
 const HEADROOM = 0.2;
 /** EIP-7825 (Osaka/Fusaka): the per-transaction gas cap, which the local chain enforces like Sepolia does. */
 const TX_GAS_CAP = 16_777_216;
@@ -633,7 +633,7 @@ describe('SqueakeasyGameV2', function () {
   });
 
   describe('privacy property: unwalked lanes at forks the crew reached', function () {
-    // The other half of PIVOT §3.2: at a fork the crew DID reach, nothing on a lane it did not walk may show,
+    // The other half of the privacy rule: at a fork the crew DID reach, nothing on a lane it did not walk may show,
     // and a guard hit must not say which of its two lanes the guard stands on. A guard on lane g covers g and
     // g + 1 (rules v2 `covers`), so the two guard spots that cover a walked lane L are L and L - 1.
     const SLOW = 3600;

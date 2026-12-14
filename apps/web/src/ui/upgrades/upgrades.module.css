@@ -1,11 +1,11 @@
 /* /upgrades: the workshop menu. Builder bar (chrome strip: ink in dark, sand in light), Clash-style
    item cards, balance footer. Inside ScreenFrame's paper menu body (ink text, ink focus ring).
    Cards and the footer are paper/ops/play, the same in both themes; the builder bar, price plates and
-   balance pills are chrome and follow the theme tokens (docs/ui-revision.md "Theming"). */
+   balance pills are chrome and follow the theme tokens. */
 .view {
   position: relative;
   --nail: #c9b59a;
-  /* Gold numbers on chrome: the vault gold itself on ink, the text-safe gold on sand (SPEC §7.2). */
+  /* Gold numbers on chrome: the vault gold itself on ink, the text-safe gold on sand. */
   --cost: var(--vault-gold);
   --pct-shadow: 0 2px 0 var(--shadow-ink), 0 0 4px var(--shadow-ink);
   --pit: radial-gradient(circle at 70% 40%, rgba(255, 210, 122, 0.45), transparent 60%), linear-gradient(180deg, #6b4532, #3f2820);

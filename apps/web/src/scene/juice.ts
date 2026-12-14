@@ -1,8 +1,8 @@
 'use client';
-// SPEC §9.5 juice: trauma shake, hit-stop and flash rules, as data plus seek-safe helpers.
+// Juice: trauma shake, hit-stop and flash rules, as data plus seek-safe helpers.
 import gsap from 'gsap';
 
-/** Per-event juice (SPEC §9.5 table). `freeze` in seconds. */
+/** Per-event juice. `freeze` in seconds. */
 export const JUICE = {
   safe: { freeze: 0, trauma: 0 },
   hit: { freeze: 0.08, trauma: 0.35 },
@@ -26,13 +26,13 @@ export const SHAKE = {
   bias: 0.45,
 } as const;
 
-/** Sparkles per safe-step burst (SPEC §9.5: 4–8) and per burst in reduced motion (§9.6). */
+/** Sparkles per safe-step burst and per burst in reduced motion. */
 export const SPARKLE_COUNT = { min: 4, max: 8, reduced: 3 } as const;
-/** Coins in the vault fountain (SPEC §9.2). */
+/** Coins in the vault fountain. */
 export const FOUNTAIN_COINS = 40;
-/** Coin ting pitch step per consecutive coin (SPEC §9.5). */
+/** Coin ting pitch step per consecutive coin. */
 export const COIN_PITCH_STEP = 1.06;
-/** Minimum gap between two flashes anywhere (WCAG 2.3.1, SPEC §11): ≤ 3 per second. */
+/** Minimum gap between two flashes anywhere (WCAG 2.3.1): ≤ 3 per second. */
 export const FLASH_MIN_GAP = 0.334;
 
 /** Smooth 1D value noise in [-1, 1]: hashed lattice values, smoothstep-interpolated. */
@@ -58,7 +58,7 @@ export interface ShakeOffset {
   rotation: number;
 }
 
-/** Trauma left `t` s after a kick of `trauma` (linear decay, SPEC §9.5). */
+/** Trauma left `t` s after a kick of `trauma` (linear decay). */
 export function traumaAt(trauma: number, t: number): number {
   return Math.max(0, Math.min(1, trauma) - SHAKE.decay * t);
 }
@@ -90,7 +90,7 @@ export interface ShakeTarget {
 /**
  * Append a trauma shake to `tl` at `at`. Seek-safe: one tween on a setter proxy, so any seek
  * re-renders the exact offset for that moment; it ends at rest. Returns its length.
- * Callers skip this in reduced motion (SPEC §9.6: no shake).
+ * Callers skip this in reduced motion.
  */
 export function addShake(tl: gsap.core.Timeline, target: ShakeTarget, trauma: number, at: number, seed: number, dir = 0): number {
   const d = shakeDuration(trauma);

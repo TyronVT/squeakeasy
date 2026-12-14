@@ -134,7 +134,7 @@ const MOTION_LABEL: Partial<Record<MouseRole, string>> = {
   bandit: 'Bandit · fur tint survives the flash',
 };
 
-/** One mouse with a play button per motion (SPEC §9.1). Each action starts from the rest pose. */
+/** One mouse with a play button per motion. Each action starts from the rest pose. */
 function motionEntry(role: MouseRole): GalleryEntry {
   return {
     id: `mouse-motions-${role}`,

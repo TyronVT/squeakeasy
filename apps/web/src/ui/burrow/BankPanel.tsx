@@ -27,7 +27,7 @@ function Amount({ value }: { value: number }): ReactElement {
   return <>{goldNum(shown)}</>;
 }
 
-/** Pantry ↔ vault (SPEC §6 /burrow, prototype `bankCard`). The amount is encrypted; the chain clamps it. */
+/** Pantry ↔ vault on /burrow. The amount is encrypted; the chain clamps it. */
 export function BankPanel({ state, observer, busy, enter = 0 }: BankPanelProps): ReactElement {
   const [amount, setAmount] = useState(200);
   // What is typed in the amount box (may be empty mid-edit); `amount` is the last valid number.

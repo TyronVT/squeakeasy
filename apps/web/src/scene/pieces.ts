@@ -1,7 +1,7 @@
 'use client';
 // Shared contract (P4): v2 pieces on the tunnel scene. The /burrow editor and the replay stage both
 // place hazards (pack A) and guard mice (pack B) through this file, so neither edits the other's
-// scene code. Owned by the P4 lead: pieces read it and ask for a change instead of editing it.
+// scene code.
 import type { ArtKit } from '@/art/ArtKit';
 import { GUARD_KINDS, type GuardKind, type GuardView, type HazardKind, type HazardView } from '@/art/v2/contracts';
 import { createGuard } from '@/art/v2/guards/Guard';

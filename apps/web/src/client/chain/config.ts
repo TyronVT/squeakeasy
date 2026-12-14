@@ -1,4 +1,4 @@
-// Which chain the FHEVM client talks to (SPEC §12, M8). Pure: read from NEXT_PUBLIC_* env at build time.
+// Which chain the FHEVM client talks to (M8). Pure: read from NEXT_PUBLIC_* env at build time.
 //
 //   NEXT_PUBLIC_CHAIN_MODE=fhevm         turn on the chain client (default: mock)
 //   NEXT_PUBLIC_CHAIN_ID=31337|11155111  local Hardhat node (default) or Sepolia

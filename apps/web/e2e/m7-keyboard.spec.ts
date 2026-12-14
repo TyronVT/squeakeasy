@@ -3,13 +3,13 @@ import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
 /**
- * M7 keyboard-only walkthrough (SPEC §8.3, §11): the whole loop with nothing but Tab, Shift+Tab,
+ * M7 keyboard-only walkthrough: the whole loop with nothing but Tab, Shift+Tab,
  * Enter, Space, the arrow keys and Escape. Every stop must show a visible focus indicator
  * (a non-`none` outline or box-shadow in the computed style). No clicks, no `.focus()`.
  * Runs on the production build; also passes with PW_DEV=1 against `next dev`.
  */
 
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];

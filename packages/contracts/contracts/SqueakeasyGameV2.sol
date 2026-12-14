@@ -5,10 +5,10 @@ import { FHE, ebool, euint8, euint16, euint32, euint256, externalEuint32 } from 
 import { ZamaEthereumConfig } from "@fhevm/solidity/config/ZamaConfig.sol";
 import { SqueakeasyV2Logic } from "./SqueakeasyV2Logic.sol";
 
-/// @title Squeakeasy v2, "Crews & Kinds" (docs/PIVOT.md): sealed burrows with public contents.
+/// @title Squeakeasy v2, "Crews & Kinds": sealed burrows with public contents.
 /// @notice Lives beside `SqueakeasyGame` (v1), which stays untouched and deployable until v2 is live.
 ///         Every v1 feature is kept (register, bank, raid, raidCamp, settle, energy, shutters, camps, deck
-///         rotation, two-tx upgrades, secondsPerMinute). What changes (PIVOT §2–3):
+///         rotation, two-tx upgrades, secondsPerMinute). What changes:
 /// - A layout is a `euint32`: fork j at bits 5j..5j+4 (lane in the low 2 bits, 3-bit kind code above),
 ///   vault lane at bits 30–31. Kind code: low two bits = element (0 plain, 1 ember, 2 iron, 3 frost), high
 ///   bit = guard; guard + plain (code 4) is an empty fork. Same packing as rules v2 `packLayout`.
@@ -23,20 +23,20 @@ import { SqueakeasyV2Logic } from "./SqueakeasyV2Logic.sol";
 ///   clear, 1 hit, 2 weak, 3 countered), zeroed for every fork after the crew fell.
 /// - A crew element the raider has not unlocked (`crew` upgrade) is never a revert, since the crew is
 ///   secret: that mouse simply fights as plain. Honest clients never send one.
-/// - Sniff (PIVOT §2.5, §2.9; rules v2 sniff.ts): `sniff(target, question)` asks the target's next-defending
+/// - Sniff (rules v2 sniff.ts): `sniff(target, question)` asks the target's next-defending
 ///   seal a public one-byte question (rules v2 `packSniff`) and pays in whiskers, a public counter (cap 3 + 1
 ///   per `nose` level, lazy regen like energy). A scout (1 whisker) gets a 3-bit cover mask of one lane over
 ///   F1–F3 or F4–F6; the vault question (2 whiskers) gets 1 when the vault lane is 0 or 1. One raider spends
 ///   at most SNIFFS_PER_SEAL whiskers on one seal; a re-seal of that slot starts the count again. The answer
 ///   is computed on the effective layout under encryption and only the asker may decrypt it. `Sniffed` tells
 ///   the defender who asked what.
-/// - Revenge (PIVOT §2.6; rules v2 revenge.ts): a rival raid gives its defender a token against that raider,
+/// - Revenge (rules v2 revenge.ts): a rival raid gives its defender a token against that raider,
 ///   valid REVENGE_TTL_MIN game minutes. `revenge(raidId, route)` raids that raider ignoring their shutters,
 ///   at no energy cost, once. A revenge raid earns no token back (else two players could trade free raids).
 ///   Only the newest token per (defender, raider) pair is valid: a newer raid by that raider replaces it.
 /// - Shutters stop sniffs as well as raids (`Shielded`); only a revenge raid goes through them.
 ///
-/// Privacy (SPEC §9.4, §12; PIVOT §3.2), unchanged from v1:
+/// Privacy, unchanged from v1:
 /// - A sealed layout is readable by nobody but its owner (and the defender's own raid reports).
 /// - Raider and defender may decrypt a raid's hpAfter, forkEvent, pantry slice, loot, vaulted, and the
 ///   route+crew. Nobody else gets anything. Only the stars are publicly decryptable (for `settle`).
@@ -44,7 +44,7 @@ import { SqueakeasyV2Logic } from "./SqueakeasyV2Logic.sol";
 ///   fell: per-fork intermediates are never granted to anyone.
 /// - The raid is one constant-cost transaction: the same FHE ops whatever the route meets.
 ///
-/// How the raid stays cheap (HCU and gas, PIVOT §6 P2): `rig` precomputes, per fork, a "cover" word with one
+/// How the raid stays cheap (HCU and gas): `rig` precomputes, per fork, a "cover" word with one
 /// slot per lane holding the kind of piece that covers it. A raid then reads the walked lane's slot and looks
 /// up (lead element, kind) in a public 256-bit table of (damage, event, clean) bytes: two encrypted lookups
 /// per fork. The ciphertext work lives in the linked library `SqueakeasyV2Logic` (EIP-170 size limit); it

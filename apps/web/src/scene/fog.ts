@@ -1,5 +1,5 @@
 'use client';
-// SPEC §9.3 encryption visuals: drifting glyphs on sealed cells and the reveal-on-step.
+// Encryption visuals: drifting glyphs on sealed cells and the reveal-on-step.
 // CONTRACT (written first; the fog work fills in the bodies). Keep the exported names/signatures.
 //
 // Seek-safety (the replay seeks: restart, skip, resize rebuild): everything returned as a
@@ -70,7 +70,7 @@ export function scrambleFrame(t: number): number {
 
 /**
  * Hex digit shown by glyph sprite `i` at scramble `frame` (≥ 1). A function of (seed, frame, i)
- * only: it cannot know or hint at what is under the fog (SPEC §9.4).
+ * only: it cannot know or hint at what is under the fog.
  */
 export function scrambleDigit(seed: number, frame: number, i: number): string {
   return HEX_DIGITS[hash3(seed, frame, i) % HEX_DIGITS.length]!;
@@ -104,7 +104,7 @@ export interface Drift {
   phy: number;
 }
 
-/** Drift of glyph `i` on a cell seeded `seed`: ±6 px, 4–6 s loops, random phase (SPEC §9.3). */
+/** Drift of glyph `i` on a cell seeded `seed`: ±6 px, 4–6 s loops, random phase. */
 export function driftPlan(seed: number, i: number): Drift {
   const r = rng(hash3(seed, 0xd71f, i));
   const [lo, hi] = FOG.driftPeriod;
@@ -264,7 +264,7 @@ export function revealTimeline(rig: RevealRig, opts: RevealOptions): gsap.core.T
   tl.to({}, { duration: REVEAL_DURATION }, 0);
 
   if (opts.reducedMotion) {
-    // SPEC §9.6: no wipe, no scramble; padlock fades, fog cross-fades.
+    // Reduced motion: no wipe, no scramble; padlock fades, fog cross-fades.
     tl.to(cell.padlock, { alpha: 0, duration: FOG.padlockPop, ease: 'none' }, 0);
     tl.to(cell.fog, { alpha: 0, duration: FOG.crossfade, ease: 'none' }, 0);
     tl.to(cell.glyphs, { alpha: 0, duration: FOG.crossfade, ease: 'none' }, 0);
@@ -339,7 +339,7 @@ export function revealTimeline(rig: RevealRig, opts: RevealOptions): gsap.core.T
 export const SEAL_CELL = {
   /** Fog billows in. */
   fog: 0.42,
-  /** Padlock clicks on (SPEC: pop in 120 ms). */
+  /** Padlock clicks on. */
   padlockAt: 0.24,
   padlock: 0.12,
   /** Glyphs fade in to their sealed alpha. */
@@ -360,8 +360,8 @@ export interface SealInOptions {
 }
 
 /**
- * One cell sealing (editor "Encrypt & seal", SPEC §9.3): the fog rolls in and billows to size,
- * the padlock clicks on (back.out, 120 ms), the glyphs fade in. Reduced motion (§9.6): fades
+ * One cell sealing (editor "Encrypt & seal"): the fog rolls in and billows to size,
+ * the padlock clicks on (back.out, 120 ms), the glyphs fade in. Reduced motion: fades
  * only, same timings. Animates the SealedCell's own x/y/scale/alpha: place it through a holder.
  * Ends in the exact sealed look (fog alpha 0.55 inside the cell, glyphs 0.25, padlock 1).
  */

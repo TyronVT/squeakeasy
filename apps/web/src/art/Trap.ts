@@ -24,7 +24,7 @@ export interface SealedCellOptions {
   seed?: number;
 }
 
-/** Static sealed look (SPEC §9.3), centred on its origin. Drift and reveal wipe are M4. */
+/** Static sealed look, centred on its origin. Drift and reveal wipe are M4. */
 export class SealedCell extends Container {
   readonly fog: PartSprite;
   readonly padlock: PartSprite;
@@ -231,13 +231,13 @@ const BODIES: Record<TrapType, (kit: ArtKit) => TrapBody> = {
 // ---------------------------------------------------------------------------
 
 export interface TriggerOptions {
-  /** SPEC §9.6: no motion, cross-fade to the triggered pose instead. */
+  /** Reduced motion: no motion, cross-fade to the triggered pose instead. */
   reducedMotion?: boolean;
 }
 
 /**
  * A trap on a lane floor, origin = floor centre of its cell (~150 x 110).
- * Sealed hides the trap entirely (nothing leaks through the fog, SPEC §9.4).
+ * Sealed hides the trap entirely (nothing leaks through the fog).
  */
 export class Trap extends Container {
   readonly type: TrapType;

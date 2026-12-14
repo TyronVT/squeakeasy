@@ -1,5 +1,5 @@
 'use client';
-// Runtime theme (docs/ui-revision.md "Theming"). The truth for what is painted is
+// Runtime theme. The truth for what is painted is
 // `<html data-theme="light|dark">`: the inline <head> script sets it before first paint, then
 // useThemeSync (mounted once by the layout's Hud) keeps it in step with the store setting and,
 // while the setting is 'auto', with the OS. JS / Pixi read it through useResolvedTheme().

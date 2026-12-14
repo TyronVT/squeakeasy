@@ -1,5 +1,5 @@
 'use client';
-// /upgrades (SPEC §6, prototype `vUp`) as a Clash-style workshop menu: the builder bar on top, one
+// /upgrades (prototype `vUp`) as a Clash-style workshop menu: the builder bar on top, one
 // chunky item card per track, the spendable balance in a footer strip. Paying fires a card flash,
 // a coin burst and the store's toast; a finished build stamps "Level up!" on its card.
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';

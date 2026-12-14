@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 /** Runs on `next dev` (/dev/replay is dev only) via playwright.gallery.config.ts. */
 const MILESTONE = 'M4';
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 
 /** Mirrors `SCENARIOS` in src/replay/scenarios.ts (checked against the page below). */
 const IDS = [
@@ -13,7 +13,7 @@ const IDS = [
   'vault-found',
   'empty-chamber',
   'defender',
-  // P4 replay v2 (PIVOT §3.3): the new beats, from both sides.
+  // P4 replay v2: the new beats, from both sides.
   'counter',
   'defender-counter',
   'weak-hit',
@@ -110,7 +110,7 @@ test.describe('replay engine (/dev/replay)', () => {
       await playPause('Play').click();
       expect((await ctl(page)).playing).toBe(true);
 
-      // Space toggles pause while the stage has focus (SPEC §11).
+      // Space toggles pause while the stage has focus.
       const stage = page.getByTestId('replay-stage');
       await stage.focus();
       await page.keyboard.press('Space');
@@ -238,7 +238,7 @@ test.describe('resize', () => {
   });
 });
 
-test.describe('sound (SPEC §10)', () => {
+test.describe('sound', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test('silent before the first gesture, plays after it, mute persists', async ({ page }) => {
@@ -268,7 +268,7 @@ test.describe('sound (SPEC §10)', () => {
   });
 });
 
-test.describe('portrait follow camera (M6, SPEC §8.2)', () => {
+test.describe('portrait follow camera (M6)', () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
   test('full-size cells; the camera digs down after the crew and stays inside the world', async ({ page }) => {

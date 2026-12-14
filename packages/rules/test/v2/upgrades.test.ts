@@ -1,4 +1,4 @@
-// The v2 upgrade tracks (docs/PIVOT.md §2.7): options, never raw numbers. The mock, the web app and the
+// The v2 upgrade tracks: options, never raw numbers. The mock, the web app and the
 // contract all read these tables (apps/web/src/client/upgrades.parity.test.ts and the contract suite's
 // "pure rules" test check them against this one).
 import { describe, expect, it } from 'vitest';

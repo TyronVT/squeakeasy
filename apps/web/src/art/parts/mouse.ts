@@ -6,7 +6,7 @@ import { arcPts, ellipsePts, type Pts } from '../shapes';
 import { C } from '../tokens';
 
 /*
- * Raider mouse parts (SPEC §7.4), drawn at UNIT 64. Every part is drawn around the
+ * Raider mouse parts, drawn at UNIT 64. Every part is drawn around the
  * pivot the rig (`Mouse.ts`) attaches it by:
  *   body / strap / foot     origin = ground point under the feet
  *   head / face / hats      origin = neck; head circle centre at (0, HEAD_CY)
@@ -108,7 +108,7 @@ interface EyeOpts {
   pr?: number;
 }
 
-/** The one eye construction (SPEC §7.3): white oval, black pupil, one white highlight dot. */
+/** The one eye construction: white oval, black pupil, one white highlight dot. */
 function eye(pen: Pen, cx: number, cy: number, o: EyeOpts = {}): void {
   const rx = o.rx ?? EYE_RX, ry = o.ry ?? EYE_RY, pr = o.pr ?? 3;
   const px = cx + (o.px ?? 0.3), py = cy + (o.py ?? 0.9);

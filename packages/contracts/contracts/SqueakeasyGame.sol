@@ -5,10 +5,10 @@ import { FHE, ebool, euint8, euint16, euint32, externalEuint16, externalEuint32 
 import { ZamaEthereumConfig } from "@fhevm/solidity/config/ZamaConfig.sol";
 
 /// @title Squeakeasy: raid burrows nobody can see into, not even us.
-/// @notice One contract for the whole game (SPEC §12). Burrow layouts, pantry/vault balances, raid routes
+/// @notice One contract for the whole game. Burrow layouts, pantry/vault balances, raid routes
 ///         and raid outcomes are FHE-encrypted; levels, energy, trophies and shutters are public.
 ///
-/// Privacy rules (SPEC §9.4, §12):
+/// Privacy rules:
 /// - A layout (7 two-bit lanes packed in a euint16) is readable by nobody but its owner.
 /// - A raid exposes the crew's HP trajectory `hpAfter[0..5]` (saturating at 0) and the loot to the raider and
 ///   the defender, NEVER per-fork trap booleans. Forks after the crew falls read 0 and leak nothing.
@@ -18,7 +18,7 @@ import { ZamaEthereumConfig } from "@fhevm/solidity/config/ZamaConfig.sol";
 /// Game rules mirror `packages/rules` (constants.ts / resolveRaid.ts); the tests check they agree.
 contract SqueakeasyGame is ZamaEthereumConfig {
     // ---------------------------------------------------------------------------------------------
-    // Rules (SPEC §4; keep in sync with packages/rules/src/constants.ts)
+    // Rules (keep in sync with packages/rules/src/constants.ts)
     // ---------------------------------------------------------------------------------------------
 
     uint8 public constant FORKS = 6;

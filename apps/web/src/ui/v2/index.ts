@@ -1,4 +1,4 @@
-// UI kit v2 (docs/PIVOT.md §4, pack E): DOM controls for elements, pieces, budget, whiskers, crew and scouts.
+// UI kit v2 (pack E): DOM controls for elements, pieces, budget, whiskers, crew and scouts.
 export { ElementIcon } from './ElementIcon';
 export { PieceChip, CostPips, type PieceChipExtraProps } from './PieceChip';
 export { ManifestRow, type ManifestRowProps } from './ManifestRow';

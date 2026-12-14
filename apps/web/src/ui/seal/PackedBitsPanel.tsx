@@ -1,5 +1,5 @@
 'use client';
-// The packed-bits panel (SPEC §6 /burrow, §9.3, §12; PIVOT §3.1): a v2 layout as the contract's
+// The packed-bits panel: a v2 layout as the contract's
 // euint32 (6 forks × [3 kind bits + 2 lane bits], F1 at bits 0–4, the back door's 2 lane bits at
 // 30–31), its value in hex, decimal and binary, and the ciphertext handle chip that flies in from
 // the board at the end of "Encrypt & seal". Shared by /burrow and /dev/seal.

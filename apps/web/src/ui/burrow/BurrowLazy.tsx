@@ -3,7 +3,7 @@ import dynamic from 'next/dynamic';
 import { LoadingMice } from '@/ui/kit';
 import styles from './burrow.module.css';
 
-/** Pixi and GSAP are browser-only (SPEC §2): the burrow screen loads with SSR disabled. */
+/** Pixi and GSAP are browser-only: the burrow screen loads with SSR disabled. */
 const BurrowLazy = dynamic(() => import('./Burrow'), {
   ssr: false,
   loading: () => (

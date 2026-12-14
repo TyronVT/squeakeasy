@@ -1,5 +1,5 @@
 // Pure route-picking helpers for /raid (no Pixi), so the page can use them without pulling the
-// scene into its first-load bundle (SPEC §11: Pixi and GSAP load only through dynamic imports).
+// scene into its first-load bundle (Pixi and GSAP load only through dynamic imports).
 import { COLUMNS, LANES as RULE_LANES, type Lane } from '@squeakeasy/rules';
 import type { IntelDot } from '@/client/GameClient';
 

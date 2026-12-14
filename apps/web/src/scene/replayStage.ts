@@ -1,5 +1,5 @@
 'use client';
-// The scene side of the replay engine (SPEC §9.2, §9.3): builds the board for one replay and
+// The scene side of the replay engine: builds the board for one replay and
 // hands the compiler finite, seekable timelines for each beat. See `replay/stage.ts`.
 //
 // Seek-safety rules followed here:
@@ -106,7 +106,7 @@ export interface StageBuild {
 }
 
 /**
- * What to build for a replay (SPEC §9.3). Raider: objects only at walked cells that the plan
+ * What to build for a replay. Raider: objects only at walked cells that the plan
  * can open, and only the art (route, crew, outcome) imply (`replay/looks.ts`); nothing at all behind
  * the fog anywhere else. Defender: their own layout, open.
  */
@@ -294,11 +294,11 @@ function idle(duration: number): gsap.core.Timeline {
 
 const SPARKLES = 6;
 const SPARKLES_REDUCED = SPARKLE_COUNT.reduced;
-/** Dust puffs when a trap fires (SPEC §9.5), and in reduced motion. */
+/** Dust puffs when a trap fires, and in reduced motion. */
 const DUST = 5;
 /** Footprints left along each walk into a cell. */
 const PRINTS = 6;
-/** Warm tint on the vault at the swing (SPEC §9.5: on the vault only, never full screen). */
+/** Warm tint on the vault at the swing. */
 const VAULT_WARM = 0xffd98a;
 /** Safe mark: scale and height above the floor (content-local units). */
 const SAFE_SCALE = 1.35;
@@ -367,7 +367,7 @@ export class TunnelReplayStage implements ReplayStage {
   private readonly layers: { decals: Container; props: Container; fog: Container; fx: Container; particles: Container };
   private readonly pool: ParticlePool;
   private readonly ambience = new FogAmbience();
-  /** Portrait "dig down" camera (SPEC §8.2); idle in landscape. */
+  /** Portrait "dig down" camera; idle in landscape. */
   private readonly follow: FollowCamera;
   private swingAt = 0;
   private readonly cells = new Map<string, Cell>();
@@ -412,7 +412,7 @@ export class TunnelReplayStage implements ReplayStage {
     return this._squad;
   }
 
-  /** Reduced motion (SPEC §9.6): read when each beat is built. Shared with the squad. */
+  /** Reduced motion: read when each beat is built. Shared with the squad. */
   get reducedMotion(): boolean {
     return this._squad.reducedMotion;
   }
@@ -772,7 +772,7 @@ export class TunnelReplayStage implements ReplayStage {
     if (!c) return tl;
     const reduced = this.reducedMotion;
     if (c.reveal) tl.add(revealTimeline(c.reveal, { from: c.feet, reducedMotion: reduced }), 0);
-    // The true icon fades in as the glyphs resolve (SPEC §9.3); same timing for every kind.
+    // The true icon fades in as the glyphs resolve; same timing for every kind.
     const content: Container | null = kind === 'trap' ? (c.trap ?? c.hazard ?? c.guard) : kind === 'safe' ? c.safe : c.vault;
     if (content && !content.visible) {
       const base = content.scale.x;
@@ -837,7 +837,7 @@ export class TunnelReplayStage implements ReplayStage {
     const g = this.gears[index];
     const tl = gsap.timeline();
     if (g) addRewindGuard(tl, g.root, 0, [g.pose]);
-    // One hurt flash (SPEC §11): the lead's. The front mouse's hit is the v1 `hurtFront`.
+    // One hurt flash: the lead's. The front mouse's hit is the v1 `hurtFront`.
     if (m === squad.leader) tl.add(squad.hurtFront(dir), 0);
     else tl.add(m.hurt(dir), 0).add(squad.flinch(dir), SQUAD_STAGGER.flinch);
     if (g) tl.add(g.hurt(dir, { reducedMotion: this.reducedMotion }), 0);
@@ -888,7 +888,7 @@ export class TunnelReplayStage implements ReplayStage {
     return gsap.timeline().add(b.play({ reducedMotion: this.reducedMotion }), 0);
   }
 
-  /** Dust puff on the floor of a cell (SPEC §9.5 trap hit), from the pool, seek-safe. */
+  /** Dust puff on the floor of a cell on a trap hit, from the pool, seek-safe. */
   private addDust(tl: gsap.core.Timeline, col: number, lane: Lane, at: number): void {
     const layout = this.scene.layout;
     if (!layout) return;
@@ -940,7 +940,7 @@ export class TunnelReplayStage implements ReplayStage {
         tl.to(v.seal, { alpha: 1, duration: 0.14, ease: 'power1.in' }, at + 0.1);
         continue;
       }
-      // Screen amplitudes 2, 4, 6 px (SPEC §9.2), whatever the vault's scale.
+      // Screen amplitudes 2, 4, 6 px, whatever the vault's scale.
       const amp = (2 * (i + 1)) / k;
       tl.to(v.door, { x: x0 + amp, duration: 0.04, ease: 'power1.out' }, at);
       tl.to(v.door, { x: x0 - amp, duration: 0.07, ease: 'sine.inOut' }, at + 0.04);
@@ -1005,7 +1005,7 @@ export class TunnelReplayStage implements ReplayStage {
     tl.fromTo(proxy, { p: 0 }, { p: 1, duration: 0.6, ease: 'none', immediateRender: false }, at);
   }
 
-  /** Pooled coin fountain (SPEC §9.2: 40 coins; 3 in reduced motion), seek-safe. */
+  /** Pooled coin fountain, seek-safe. */
   private addFountain(tl: gsap.core.Timeline, c: Cell, at: number): void {
     const reduced = this.reducedMotion;
     const coins = this.pool.reserve('coin.face', reduced ? SPARKLE_COUNT.reduced : FOUNTAIN_COINS);
@@ -1108,7 +1108,7 @@ export class TunnelReplayStage implements ReplayStage {
     }
   }
 
-  /** `+N` pop (SPEC §9.5): scale 0 → 1.2 → 1, drift up 24 px over 0.7 s, fade the last 0.2 s. */
+  /** `+N` pop: scale 0 → 1.2 → 1, drift up 24 px over 0.7 s, fade the last 0.2 s. */
   private addBadge(tl: gsap.core.Timeline, c: Cell, amount: number, at: number, hold = 0): void {
     const badge = c.badge;
     if (!badge || !c.badgeText) return;

@@ -3,13 +3,13 @@ import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
 /**
- * SPEC §13 M8 + PIVOT P5 on a local FHEVM chain (`SqueakeasyGameV2`): connect, register, place a piece and
+ * The full loop on a local FHEVM chain (`SqueakeasyGameV2`): connect, register, place a piece and
  * seal it with its manifest, bank, raid a camp with an ember mouse, replay from decrypted data, upgrade
  * (public "paid" bit), sleep → a dev rival raids the burrow → defense report → sniff that rival (the answer
  * decrypts for the asker only) → a free revenge raid. Every number on screen came from the chain through
  * the ACL. Run with playwright.chain.config.ts.
  */
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 const toast = (page: Page) => page.getByTestId('toast');
 const slot = (page: Page, n: number) => page.getByRole('button', { name: new RegExp(`^Mouse ${n}\\b`) });
 const element = (page: Page, name: string) => page.getByTestId('crew-element').filter({ hasText: new RegExp(`^${name}`) });

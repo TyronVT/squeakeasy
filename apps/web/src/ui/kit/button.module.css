@@ -1,4 +1,4 @@
-/* HudButton: a keycap (docs/ui-revision.md "Shapes and materials"): rounded rect, hard ink lip
+/* HudButton: a keycap: rounded rect, hard ink lip
    under it, a slightly dished top face. Same layer stack as HudTile (shadow · glow · edge · fill).
    Theming: 'ink' and 'ghost' are the themed chrome (ink in dark, sand in light); the rest are fixed. */
 .btn {
@@ -164,7 +164,7 @@
   30%, 100% { transform: translateX(380%) skewX(-20deg); }
 }
 /* Loading: the keycap sits down in its socket under a soft ink wash that breathes (opacity only),
-   with ink dots in the middle. No stripes (CLAUDE.md: no hatch fills). Reduced motion: the global
+   with ink dots in the middle. No stripes. Reduced motion: the global
    rule stops the breathing and the dots, and the wash and dots stay as a still "working" mark. */
 .wash {
   position: absolute;
@@ -207,7 +207,7 @@
 .btn:focus-visible .glow { opacity: 1; }
 /* Disabled: "not yet". The keycap is flattened into its socket (no lift, almost no lip), dimmed and
    desaturated, with a pencilled dashed line inside the face, so the state reads by shape too, not
-   only by colour. No hatch fills (CLAUDE.md). */
+   only by colour. No hatch fills. */
 .btn:disabled { cursor: not-allowed; --lift: 2px; --sh: 1px; filter: grayscale(0.9) brightness(0.9); opacity: 0.72; }
 .btn:disabled .fill { box-shadow: none; }
 .btn:disabled .fill::before { opacity: 0.35; }

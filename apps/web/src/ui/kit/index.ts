@@ -1,4 +1,4 @@
-// "Burrow Ops" HUD kit (docs/ui-revision.md "Shared kit"). Import from '@/ui/kit'.
+// "Burrow Ops" HUD kit. Import from '@/ui/kit'.
 // Files inside src/ui/hud import kit files directly (not this barrel) to keep the graph acyclic.
 export { HudTile, type HudTileProps, type TileVariant, type TileSize } from './HudTile';
 export { HudButton, type HudButtonProps, type ButtonVariant } from './HudButton';

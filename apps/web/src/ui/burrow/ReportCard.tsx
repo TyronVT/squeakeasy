@@ -35,7 +35,7 @@ const STAMP = {
 } as const;
 
 /**
- * Last defense report (SPEC §6 /burrow, prototype `reportCard`) as an incoming-transmission HUD panel:
+ * Last defense report on /burrow as an incoming-transmission HUD panel:
  * it slams in from the side with a stamp of the outcome. `key` it by the report so a new raid replays
  * the entrance.
  */

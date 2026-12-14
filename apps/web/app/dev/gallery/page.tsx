@@ -4,7 +4,7 @@ import GalleryLazy from '@/dev/gallery/GalleryLazy';
 
 export const metadata: Metadata = { title: 'Gallery' };
 
-/** Art + animation gallery. Dev only (SPEC §6). */
+/** Art + animation gallery. Dev only. */
 export default function GalleryPage() {
   if (process.env.NODE_ENV === 'production') notFound();
   return (

@@ -1,6 +1,4 @@
-// P3 asset packs A–F (docs/PIVOT.md §4, §2.9): the shared contracts every pack builds against.
-//
-// Owned by the P3 lead. Packs read this file and never edit it; ask for a change instead.
+// Art packs A–F: the shared contracts every pack builds against.
 // Runtime-pure: only type imports from Pixi, GSAP, React and the gallery, so tests can import it.
 //
 // Element and piece keys come from the rules package (`@squeakeasy/rules/v2`). They are re-exported
@@ -15,13 +13,13 @@ export type { Element, ForkEvent, HazardElement, Lane, PieceKind, PlacedKind };
 /** GSAP timeline type without a runtime import (GSAP declares the global `gsap` namespace). */
 export type Timeline = gsap.core.Timeline;
 
-/** Every motion method takes this. Reduced motion (SPEC §9.6): no travel, shake or scale pops; cross-fades instead. */
+/** Every motion method takes this. Reduced motion: no travel, shake or scale pops; cross-fades instead. */
 export interface PlayOptions {
   reducedMotion?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------
-// Element palette (shared by packs A–E). SPEC §7.2 keeps trap red, vault gold and cipher teal
+// Element palette (shared by packs A–E). Trap red, vault gold and cipher teal stay
 // reserved; element art uses these tones (ember reuses trapOrange, iron reuses trapMetal) and
 // never `trapRed`, `vaultGold` or `cipher`. `plain` is fur-toned: no element glow.
 // ---------------------------------------------------------------------------------------------
@@ -47,7 +45,7 @@ export function elementCss(el: Element, tone: keyof ElementTone = 'main'): strin
   return `#${ELEMENT_TONE[el][tone].toString(16).padStart(6, '0')}`;
 }
 
-/** Player-facing element names (voice: SPEC §1.1). */
+/** Player-facing element names (in the game's voice). */
 export const ELEMENT_LABEL: Readonly<Record<Element, string>> = {
   plain: 'Plain',
   ember: 'Ember',
@@ -70,7 +68,7 @@ export const HAZARD_STATES = ['sealed', 'armed', 'triggered', 'countered'] as co
 /** sealed = under fog (nothing leaks), armed = owner's view, triggered = fired + scorch, countered = beaten by the lead mouse's element. */
 export type HazardState = (typeof HAZARD_STATES)[number];
 
-/** How each element hazard looks once countered (PIVOT §2.1: Iron beats Ember, Frost beats Iron, Ember beats Frost). */
+/** How each element hazard looks once countered. */
 export type CounterLook = 'doused' | 'frozen' | 'melted';
 export const COUNTER_LOOK: Readonly<Record<ElementHazardKind, CounterLook>> = {
   grate: 'doused', // an iron shield smothers the coals
@@ -101,7 +99,7 @@ export type CreateHazard = (kit: ArtKit, kind: HazardKind) => HazardView;
 
 // ---------------------------------------------------------------------------------------------
 // Pack B: guard mice. Origin at the feet (like `Mouse`), ~UNIT tall at scale 1, facing +x.
-// A guard patrols its lane and the next one (PIVOT §2.2); placing it between lanes is P4's job.
+// A guard patrols its lane and the next one; placing it between lanes is P4's job.
 // ---------------------------------------------------------------------------------------------
 
 export type GuardKind = Extract<PlacedKind, 'guardEmber' | 'guardIron' | 'guardFrost'>;
@@ -140,7 +138,7 @@ export type CreateGuard = (kit: ArtKit, kind: GuardKind) => GuardView;
 // Pack C: crew gear (equips an existing `Mouse`) and the scout mouse.
 // ---------------------------------------------------------------------------------------------
 
-/** Weapon per element (PIVOT §4). `plain` carries no weapon, only a plain cap. */
+/** Weapon per element. `plain` carries no weapon, only a plain cap. */
 export type CrewWeapon = 'torch' | 'iceSpear' | 'ironShield' | 'none';
 export const CREW_WEAPON: Readonly<Record<Element, CrewWeapon>> = {
   plain: 'none',
@@ -168,7 +166,7 @@ export interface CrewGear {
   destroy(): void;
 }
 
-/** One fork's scout answer. A piece on the lane, or a guard on either of its lanes, blocks it (PIVOT §2.9). */
+/** One fork's scout answer. A piece on the lane, or a guard on either of its lanes, blocks it. */
 export type ScoutMark = 'blocked' | 'clear';
 /** The 3-bit scout answer as marks, fork order (bit i = fork from + i). */
 export type ScoutResult = readonly [ScoutMark, ScoutMark, ScoutMark];
@@ -227,7 +225,7 @@ export interface ElementBurstView extends FxView {
   play(opts?: PlayOptions): Timeline;
 }
 
-/** Sniff puff: a nose-twitch puff that resolves into the yes / no answer (never cycles between them, SPEC §9.4). */
+/** Sniff puff: a nose-twitch puff that resolves into the yes / no answer (never cycles between them). */
 export interface SniffPuffView extends FxView {
   play(result: SniffResult, opts?: PlayOptions): Timeline;
 }
@@ -285,7 +283,7 @@ export interface WhiskerCounterProps {
 }
 
 export interface CrewSlotCardProps {
-  /** 0..2: mouse 1 leads F1 and F4, mouse 2 F2 and F5, mouse 3 F3 and F6 (PIVOT §2.4). */
+  /** 0..2: mouse 1 leads F1 and F4, mouse 2 F2 and F5, mouse 3 F3 and F6. */
   index: 0 | 1 | 2;
   element: Element | null;
   state?: UiState;

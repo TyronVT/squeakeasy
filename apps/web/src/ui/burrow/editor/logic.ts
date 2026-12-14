@@ -1,4 +1,4 @@
-// The /burrow piece editor's pure helpers (PIVOT §2.2–2.3): what a tap on a cell does to the draft,
+// The /burrow piece editor's pure helpers: what a tap on a cell does to the draft,
 // what the budget strip previews, and what each cell says to a screen reader. No React, no Pixi.
 // Counts and budgets come from the rules package (`manifestOf`, `budgetOf`, `covers`, `PIECE_COST`);
 // this file only decides whether an edit is allowed and words it.

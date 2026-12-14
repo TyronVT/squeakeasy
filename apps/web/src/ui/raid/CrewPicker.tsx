@@ -1,5 +1,5 @@
 'use client';
-// The crew step of /raid (PIVOT §2.1, §2.4): three mice pinned up in lead order, an element tray
+// The crew step of /raid: three mice pinned up in lead order, an element tray
 // for the picked mouse, and the target's case file (its public manifest and the matchups it
 // touches) beside them. The case file restates BEATS and PIECES for the pieces the manifest holds:
 // where they sit stays sealed, so nothing here predicts what the crew will meet.

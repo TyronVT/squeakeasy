@@ -181,7 +181,7 @@
 /* ---------- daylight burrow (light theme) ----------
    The scenes are bespoke art, so their light versions live here rather than as global tokens:
    a sunlit workshop (sand, forge glow, rust-orange sparks) and a pale mint ledger room whose
-   cipher bits turn deep teal so they still read on a light ground (teal = encryption, SPEC §7.2).
+   cipher bits turn deep teal so they still read on a light ground (teal = encryption).
    Cogs keep their soil palette in both themes. */
 :root[data-theme='light'] .shade { --shade-rgb: var(--bg-rgb); }
 :root[data-theme='light'] .bd {

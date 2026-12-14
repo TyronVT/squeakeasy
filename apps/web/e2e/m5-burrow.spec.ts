@@ -3,14 +3,14 @@ import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
 /**
- * /burrow (SPEC §6): rig, seal, re-rig fee, bank, incoming raid → defender replay, observer, phone.
+ * /burrow: rig, seal, re-rig fee, bank, incoming raid → defender replay, observer, phone.
  * Since P4 the hook's `draft` is the v2 layout's 7 lanes (`lanesOf`: 0 for a bare fork) and `layout`
  * is the whole v2 draft; the piece editor itself is covered by p4-burrow.spec.ts.
  */
 const MILESTONE = 'M5';
 // The scene now draws v2 hazards and guard mice (P4): give slow machines room.
 test.describe.configure({ timeout: 240_000 });
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];

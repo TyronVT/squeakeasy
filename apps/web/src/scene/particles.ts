@@ -1,5 +1,5 @@
 'use client';
-// SPEC §9.5: one particle pool, max 120 live particles, reused.
+// One particle pool, max 120 live particles, reused.
 //
 // Two ways to use it:
 // - timeline bursts (replay): `reserve()` sprites at build time and `addBurst()` them onto a
@@ -16,8 +16,8 @@ export const MAX_PARTICLES = 120;
 let budget = 1;
 
 /**
- * Particle budget for every pool on the page: 1 normally, 0.5 in low power (SPEC §11 "halves
- * particles"). Applies to bursts reserved or emitted after the change.
+ * Particle budget for every pool on the page: 1 normally, 0.5 in low power (low power
+ * halves particles). Applies to bursts reserved or emitted after the change.
  */
 export function setParticleBudget(scale: number): void {
   budget = Math.max(0.1, Math.min(1, scale));
@@ -51,7 +51,7 @@ export interface BurstOptions {
   /** Spawn jitter around the origin, px. */
   spread?: number;
   seed?: number;
-  /** Reduced motion (SPEC §9.6): no travel, a short fade in place. Callers also cut the count to 3. */
+  /** Reduced motion: no travel, a short fade in place. Callers also cut the count to 3. */
   reducedMotion?: boolean;
 }
 

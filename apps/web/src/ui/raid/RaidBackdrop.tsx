@@ -36,7 +36,7 @@ const GLYPHS = Array.from({ length: 36 }, (_, i) => {
 });
 
 /**
- * While raid() runs: the stage goes under a cipher-teal scrim (encryption visuals, SPEC §7.2)
+ * While raid() runs: the stage goes under a cipher-teal scrim (encryption visuals)
  * with rolling scanlines and shimmering ciphertext, so the sealing reads as one cinematic beat.
  */
 export function SealingVeil(): ReactElement {

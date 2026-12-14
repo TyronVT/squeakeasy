@@ -1,4 +1,4 @@
-// Player-facing copy (SPEC §1.1 voice and glossary: burrow, fork, the back door, pantry, vault,
+// Player-facing copy (voice and glossary: burrow, fork, the back door, pantry, vault,
 // crew, bandit camp, shutters; gold is always "gold").
 import type { LoopPhase } from '@/client/GameClient';
 
@@ -93,7 +93,7 @@ export const LOG_LEDE = 'Everything your burrow has done, and what a rival could
 export const LOG_INFO =
   'Each row is a contract call as a block explorer shows it. Encrypted values appear only as handles, and the last column says which wallets can decrypt them.';
 
-/* ---------- Home HUD (docs/ui-revision.md: Arknights-style home over the splash) ---------- */
+/* ---------- Home HUD ---------- */
 
 /** The mascot's greeting in the speech bubble next to the player plate; picked by game state. */
 export const HOME_GREETING = {

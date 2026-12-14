@@ -1,6 +1,6 @@
-/* Replay chrome (SPEC §9.2, §11) in the HUD language: a sleek dark transport bar, a narration
+/* Replay chrome in the HUD language: a sleek dark transport bar, a narration
    feed, and the result card / splash. Self-contained surfaces: they look right over any page.
-   Themed (docs/ui-revision.md "Theming"): the transport bar and feed are chrome/glass (ink in dark,
+   Themed: the transport bar and feed are chrome/glass (ink in dark,
    frosted paper in light); the result card is paper in both themes. */
 
 /* Replay-only theme colours with no global token (rule 8). Dark = the original look. */
@@ -109,7 +109,7 @@
   background: var(--rc-well);
 }
 .speed .button { padding: 0 10px; min-width: 48px; box-shadow: none; border-color: transparent; background: transparent; }
-/* Pressed: lantern fill, ink text and an underline, so it isn't told apart by colour alone (SPEC §11). */
+/* Pressed: lantern fill, ink text and an underline, so it isn't told apart by colour alone. */
 .speed .button[aria-pressed='true'] {
   background: var(--glow);
   color: var(--ui-ink);
@@ -331,7 +331,7 @@
 .stats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; list-style: none; }
 .stat { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
 .stat b { font: 400 1.35rem/1 var(--font-display), var(--font-heading), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-/* Loot numbers: the one place gold-ish ink is allowed (SPEC §7.2); dark enough for contrast. */
+/* Loot numbers: the one place gold-ish ink is allowed; dark enough for contrast. */
 .loot { color: #8a5a06; }
 .good { color: #1f7a5e; }
 .bad { color: #b3261e; }

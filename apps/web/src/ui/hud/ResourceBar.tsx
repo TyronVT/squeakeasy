@@ -1,5 +1,5 @@
 'use client';
-// SPEC §6 HUD readouts: pantry, vault, energy, trophies + league. One instance per page (the test ids
+// HUD readouts: pantry, vault, energy, trophies + league. One instance per page (the test ids
 // `hud`, `hud-pantry`, `hud-vault`, `hud-energy`, `hud-trophies` live here). On phones it becomes the
 // compact strip under the top bar (subtitles go to screen readers only).
 import type { ReactElement } from 'react';

@@ -122,7 +122,7 @@ class Music {
     return update;
   }
 
-  /** Dip the music to `level` for `ms`, then bring it back (SPEC §9.5 "music duck"). */
+  /** Dip the music to `level` for `ms`, then bring it back. */
   duck(level: number, ms: number): void {
     window.clearTimeout(this.duckTimer);
     this.duckLevel = level;

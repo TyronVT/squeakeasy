@@ -1,4 +1,4 @@
-// Upgrade costs and times agree across the rules, the mock and the contract (PIVOT §2.7).
+// Upgrade costs and times agree across the rules, the mock and the contract.
 // The rules' `UPGRADES` table is the source: this test walks the mock through every level of every
 // track and checks what it charges and how long the builder takes; the contract suite checks
 // `upgradeMax` / `upgradeCost` / `upgradeMinutes` and the confirmed build timer against the same
@@ -50,7 +50,7 @@ describe('upgrade parity: mock = rules (= contract, via the contract suite)', ()
     });
   }
 
-  it('the kinds level that unlocks guards costs the mock 1,500 gold (owner’s call, P7 open question 5)', async () => {
+  it('the kinds level that unlocks guards costs the mock 1,500 gold', async () => {
     const c = rich();
     for (let l = 0; l < UPGRADES.kinds.max; l++) {
       const before = await c.getState();

@@ -1,4 +1,4 @@
-// Replay and route parts (SPEC §9.3): the "safe" mark a walked empty cell shows once revealed,
+// Replay and route parts: the "safe" mark a walked empty cell shows once revealed,
 // and the ghost paw print the route picker lays on picked cells.
 // Runtime-pure: only type imports from Pixi.
 import type { PartDef } from '../ArtKit';
@@ -11,7 +11,7 @@ export const SAFE_MARK = { r: 15, stroke: 5.2 } as const;
 /** Check-mark polyline inside the safe disc. */
 export const SAFE_CHECK: readonly number[] = [-7, 0.5, -2.2, 5.6, 7.4, -5.6];
 
-/** Paper disc with a `good` green check: "this cell was clear" (SPEC §9.3 true icon). */
+/** Paper disc with a `good` green check: "this cell was clear" (the true icon). */
 function drawSafe(pen: Pen): void {
   const { r, stroke } = SAFE_MARK;
   pen.circle(0, 0, r, { fill: C.uiPaper, outline: 2.6 });
@@ -23,7 +23,7 @@ function drawSafe(pen: Pen): void {
 }
 
 /**
- * Route-mode ghost paw print (SPEC §8.3), toes up (−y), about 20 × 22 units, full ink: the board
+ * Route-mode ghost paw print, toes up (−y), about 20 × 22 units, full ink: the board
  * fades the whole trail. Sized for a sealed cell; `decal.footprint` is the tiny soil decal.
  */
 function drawRoutePaw(pen: Pen): void {

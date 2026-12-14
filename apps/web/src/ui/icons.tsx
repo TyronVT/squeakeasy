@@ -6,7 +6,7 @@ export interface IconProps {
   title?: string;
 }
 
-// DOM UI icons (SPEC §7.4): inline SVG from the art tokens, same flat-fill + single dark
+// DOM UI icons: inline SVG from the art tokens, same flat-fill + single dark
 // outline language as the Pixi art. 32 x 32 viewBox; no text glyphs (fonts vary).
 
 const INK = css('outline');
@@ -156,7 +156,7 @@ export function EmoteDotsIcon(p: IconProps) {
   );
 }
 
-// ---- HUD glyphs (docs/ui-revision.md): paper "stickers" with the ink outline, so they read on
+// ---- HUD glyphs: paper "stickers" with the ink outline, so they read on
 // paper, ink and coloured buttons alike. Not in ICONS (the gallery lists the art icons only).
 
 /** Back: a chunky arrow pointing left. */
@@ -227,7 +227,7 @@ export function InfoIcon(p: IconProps) {
   );
 }
 
-/** DOM UI icons (SPEC §7.4), name → component. */
+/** DOM UI icons, name → component. */
 export const ICONS: Record<string, (p: IconProps) => ReactElement> = {
   heart: HeartIcon,
   coin: CoinIcon,

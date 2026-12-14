@@ -46,7 +46,7 @@ const SAMPLE: Layout = {
 /** Every piece unlocked, base budget: the editor's biggest palette. */
 const DEV_LEVELS = { kinds: 3, budget: 0 } as const;
 
-/** /dev/seal: the editor's "Encrypt & seal" (SPEC §9.3), the packed v2 euint32 and its handle chip. */
+/** /dev/seal: the editor's "Encrypt & seal", the packed v2 euint32 and its handle chip. */
 export default function SealDev(): ReactElement {
   const [layout, setLayout] = useState<Layout>(SAMPLE);
   const [status, setStatus] = useState<Status>('open');

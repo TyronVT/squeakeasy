@@ -1,6 +1,6 @@
 'use client';
 // "How it works" overlay menu (Clash treasure-panel style): the loop ring, the play rhythm and why
-// your burrow is safe (SPEC §1, §4). Game terms on screen; the FHE detail sits behind [i] buttons.
+// your burrow is safe. Game terms on screen; the FHE detail sits behind [i] buttons.
 // Copy lives in src/copy.ts.
 import type { CSSProperties, ReactElement } from 'react';
 import { HOME_INTRO, HOME_INTRO_INFO, HOW_TABS, RHYTHM, SAFE_LEDE, SAFE_POINTS, SAFE_RAID_STEPS, type HowTab } from '@/copy';

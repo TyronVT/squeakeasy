@@ -18,7 +18,7 @@ import { PROP_SCALE, REST, SHOULDER, SWING, ballistic, crossed, poseTip, restPos
 /*
  * Home splash (UI revision): a storybook cross-section of a mine under the burrow at lantern
  * light. Three miners swing pickaxes up a dug staircase of gold-seamed rock, the hauler spins
- * round to catch nuggets in his sack. Everything is baked once (SPEC §7.3); per frame only
+ * round to catch nuggets in his sack. Everything is baked once; per frame only
  * sprite transforms change. Layers, back to front:
  *
  *   root
@@ -29,7 +29,7 @@ import { PROP_SCALE, REST, SHOULDER, SWING, ballistic, crossed, poseTip, restPos
  *     └ fore         foreground rocks, dust motes               parallax 1.5
  *   overlay          screen-space vignette + calm HUD bands (not parallaxed)
  *
- * Two looks (docs/ui-revision.md "Theming"): 'dark' is the lantern-lit night; 'light' is the
+ * Two looks: 'dark' is the lantern-lit night; 'light' is the
  * daylight burrow: the same art under a warmer, brighter ambient, sun shafts falling through
  * cracks in the ceiling, a sky-pale top band, a lighter vignette and softer lanterns. Only the
  * environment changes; the art tokens (mice, gold, outlines) stay the same in both.
@@ -928,7 +928,7 @@ export class SplashScene {
     }
   }
 
-  /** Reduced motion: one composed frame, no loop (SPEC §9.6). */
+  /** Reduced motion: one composed frame, no loop. */
   private composeStill(): void {
     const poses: Record<MinerRole, number> = { tank: 0.4, scout: SWING.impact + 0.01, leader: 0.2 };
     for (const m of this.miners) {

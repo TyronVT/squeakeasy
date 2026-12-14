@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "SqueakeasyGame: the FHEVM raid contract (SPEC \u00a712).",
+  "description": "SqueakeasyGame: the FHEVM raid contract.",
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test mocha",

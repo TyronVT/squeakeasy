@@ -4,12 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { isConsoleProblem } from './console';
 
 /**
- * P4 /raid on rules v2 (docs/PIVOT.md §2.3–2.4): manifest chips on the target cards, the crew step
+ * P4 /raid on rules v2: manifest chips on the target cards, the crew step
  * (default plain crew, frost and iron locked at Crew elements level 1), and a raid with an ember
  * crew through to the replay. Mock client, fresh world per test (empty localStorage).
  * Run: `PW_DEV=1 npx playwright test e2e/p4-raid.spec.ts` (or against a production build).
  */
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 const STORAGE_KEY = 'squeakeasy.mock.v2';
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const STRUCTURE = ['landmark-one-main', 'landmark-unique', 'page-has-heading-one', 'heading-order', 'empty-heading', 'region'];
@@ -83,7 +83,7 @@ async function axe(page: Page): Promise<string[]> {
   return [...wcag.violations, ...structure.violations].map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 }
 
-/** Visible buttons on the crew step smaller than 44 × 44 px (SPEC §11). */
+/** Visible buttons on the crew step smaller than 44 × 44 px. */
 function smallControls(page: Page) {
   return page.evaluate(() => {
     const out: string[] = [];

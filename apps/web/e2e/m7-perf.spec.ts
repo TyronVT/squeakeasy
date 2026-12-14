@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * SPEC §11 performance budgets: 60 fps desktop; ≥ 45 fps on a mid-range Android, proxied by
+ * Performance budgets: 60 fps desktop; ≥ 45 fps on a mid-range Android, proxied by
  * Chrome with a 4× CPU throttle. Measured with requestAnimationFrame during a real raid replay.
  */
 
@@ -62,7 +62,7 @@ async function throttle(page: Page, rate: number): Promise<void> {
   expect(after, 'throttle applied').toBeGreaterThan(before * (rate - 1.5));
 }
 
-test.describe('frame budget (SPEC §11)', () => {
+test.describe('frame budget', () => {
   test.setTimeout(180_000);
 
   test('desktop: 60 fps during a replay, full graphics', async ({ page }) => {
@@ -92,14 +92,14 @@ test.describe('frame budget (SPEC §11)', () => {
       const r = await measure(page);
       console.log(`phone 4x low power: ${r.fps.toFixed(1)} fps, worst frame ${r.worst.toFixed(0)} ms`);
       expect(r.fps).toBeGreaterThanOrEqual(45);
-      // Low power caps the canvas resolution at 1 (SPEC §11).
+      // Low power caps the canvas resolution at 1.
       const res = await page.getByTestId('raid-stage').locator('canvas').evaluate((c: HTMLCanvasElement) => c.width / c.clientWidth);
       expect(res).toBeCloseTo(1, 1);
     });
   });
 });
 
-test.describe('auto low power (SPEC §7.5: avg frame > 22 ms over 2 s)', () => {
+test.describe('auto low power', () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
 
   test('a very slow device switches itself to low power', async ({ page }) => {

@@ -1,6 +1,6 @@
-// Starting a revenge raid on /raid (PIVOT §2.6). The defense report links to `/raid?revenge=<raidId>`, and a
-// rival's card on the target list offers it too (owner's call, P7 open question 10); either way the page opens
-// the crew step on that rival with the token. Only the newest token per rival counts (P7 open question 9).
+// Starting a revenge raid on /raid. The defense report links to `/raid?revenge=<raidId>`, and a
+// rival's card on the target list offers it too; either way the page opens
+// the crew step on that rival with the token. Only the newest token per rival counts.
 // Pure: no React.
 import { durationLabel, REVENGE_SUPERSEDED, type RevengeEntry, type TargetSummary } from '@/client';
 import { newestRevengeEntries } from '@/client/recent';

@@ -1,5 +1,5 @@
-/* The packed euint32 panel (SPEC §9.3, §12; PIVOT §3.1) as a PUNCH CARD on themed glass (dark ink glass / light
-   frosted paper): fine printed column rules, a cipher colour band across the top (the seal, §7.2) and
+/* The packed euint32 panel as a PUNCH CARD on themed glass (dark ink glass / light
+   frosted paper): fine printed column rules, a cipher colour band across the top (the seal) and
    a row of sprocket punches, one card column per fork, and each bit a punch position (1 = punched
    through, 0 = blank). Each fork's 3 kind bits sit on buff card stock, its 2 lane bits on white, with
    printed brackets under them. Cipher teal only on the handle chip and that band. */

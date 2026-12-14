@@ -4,7 +4,7 @@ import { C, OUTLINE_PX } from './tokens';
 import { capsulePts, circlePts, ellipsePts, jitter, roundRectPts, type Pts } from './shapes';
 
 export interface ShapeStyle {
-  /** Fill colour or one FillGradient (max one soft gradient per object, SPEC §7.1). Omit for stroke-only. */
+  /** Fill colour or one FillGradient (max one soft gradient per object). Omit for stroke-only. */
   fill?: FillInput;
   /** Outline width in px; default OUTLINE_PX, 0 = no outline. */
   outline?: number;
@@ -23,7 +23,7 @@ export interface LineStyle {
 
 /**
  * Draws primitives as polygons onto one Graphics, with optional seeded vertex jitter
- * (the "boil" variants, SPEC §7.5). All art goes through a Pen so boil works everywhere.
+ * (the "boil" variants). All art goes through a Pen so boil works everywhere.
  */
 export class Pen {
   constructor(

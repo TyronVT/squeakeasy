@@ -1,4 +1,4 @@
-// P5 (docs/PIVOT.md §2.5, §2.6, §2.9): sniffs, whiskers and revenge raids on the mock client.
+// P5: sniffs, whiskers and revenge raids on the mock client.
 import { describe, expect, it } from 'vitest';
 import {
   answerSniff,
@@ -54,7 +54,7 @@ describe('MockGameClient sniffs and whiskers (P5)', () => {
     const s = await c.getState();
     expect(s).toMatchObject({ whiskers: WHISKERS_MAX, whiskersMax: WHISKERS_MAX, whiskersNextIn: null, revenge: [], sniffsOnYou: [] });
     for (const t of await c.listTargets()) {
-      // Camps keep no seal to sniff (P7 open question 7).
+      // Camps keep no seal to sniff.
       if (t.kind === 'camp') expect(t).toMatchObject({ sniffsLeft: 0, sniffable: false });
       else expect(t.sniffsLeft).toBe(SNIFFS_PER_SEAL);
     }

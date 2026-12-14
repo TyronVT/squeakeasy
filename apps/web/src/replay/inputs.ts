@@ -12,7 +12,7 @@ export function trapTypesFor(ownerId: string): ReplayTrapType[] {
   return Array.from({ length: FORKS }, (_, j) => trapTypeFor(ownerId, j));
 }
 
-/** The raider's replay (SPEC §9.2): their route, crew and decrypted outcome, never a layout. */
+/** The raider's replay: their route, crew and decrypted outcome, never a layout. */
 export function raiderReplayInput(
   result: RaidResult,
   target: { id: string; name: string; manifest?: Manifest },

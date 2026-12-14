@@ -22,7 +22,7 @@ export interface ResourcePillProps {
   plusHref?: string;
   /** Accessible name of the "+" button (default "Get more <label>"). */
   plusLabel?: string;
-  /** `gold` only for gold amounts (SPEC §7.2); `cipher` only for sealed values. */
+  /** `gold` only for gold amounts; `cipher` only for sealed values. */
   tone?: 'paper' | 'gold' | 'cipher';
   /** Goes on the value element (its text is exactly the formatted value). */
   testId?: string;

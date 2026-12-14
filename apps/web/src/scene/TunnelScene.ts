@@ -18,17 +18,17 @@ export interface CameraPose {
 }
 
 export interface TunnelSceneOptions {
-  /** Paper grain over the soil (SPEC §7.5); default on. */
+  /** Paper grain over the soil; default on. */
   paperGrain?: boolean;
 }
 
 /**
- * The single Pixi scene (SPEC §8.1). M1: soil, tunnels, decorations and paper grain.
+ * The single Pixi scene. M1: soil, tunnels, decorations and paper grain.
  * Static geometry is redrawn on resize only; textures are baked once per renderer.
  */
 export class TunnelScene implements ShakeTarget {
   readonly cameraRig = new Container({ label: 'cameraRig' });
-  /** Trauma shake offset (SPEC §9.5), between the camera pose and the world. Pivots on the world centre. */
+  /** Trauma shake offset, between the camera pose and the world. Pivots on the world centre. */
   readonly shake = new Container({ label: 'shake' });
   readonly world = new Container({ label: 'world' });
   readonly bg = new Container({ label: 'bg' });
@@ -91,7 +91,7 @@ export class TunnelScene implements ShakeTarget {
     app.stage.addChild(this.cameraRig);
   }
 
-  /** Hit-stop flag (SPEC §9.5): holds the boil clock; stages also freeze their own tickers. */
+  /** Hit-stop flag: holds the boil clock; stages also freeze their own tickers. */
   get frozen(): boolean {
     return this._frozen;
   }
@@ -121,7 +121,7 @@ export class TunnelScene implements ShakeTarget {
   }
 
   /**
-   * Portrait "dig down" (SPEC §8.2): with `cameraFit` on and a portrait layout, the camera stays at
+   * Portrait "dig down": with `cameraFit` on and a portrait layout, the camera stays at
    * scale 1 (the world is exactly as wide as the viewport) and scrolls vertically to `followPosY`,
    * which a `FollowCamera` eases toward the crew. Landscape ignores it and fits as before.
    */

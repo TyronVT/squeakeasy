@@ -1,5 +1,5 @@
 'use client';
-// Pack D: the counter / strike splash (docs/PIVOT.md §4). Ember = sparks and a flame lick,
+// Pack D: the counter / strike splash. Ember = sparks and a flame lick,
 // Frost = ice shards and a frost ring, Iron = metal glints and a clang star. Origin = the floor
 // point under the hit. Hidden until played and again once the burst has died away.
 import { Container, type DestroyOptions } from 'pixi.js';

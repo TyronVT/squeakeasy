@@ -3,7 +3,7 @@
 // `manifestOf`, `issueRevenge`), exactly like the replay scenarios, so the tutorial shows how the game
 // really plays. Pure: no React, no Pixi.
 //
-// P6 (PIVOT §3.3 /tutorial): rules v2 all the way. Nyx stacks frost and posts a manifest; the player
+// /tutorial: rules v2 all the way. Nyx stacks frost and posts a manifest; the player
 // kits out an ember crew that counters it, sends one scout, and raids. Then they spend their rig
 // budget on spikes and ember grates, and Nyx's mostly-frost crew walks into them while they sleep.
 import { defenderTrophyDelta, SHIELD_MIN } from '@squeakeasy/rules';
@@ -99,7 +99,7 @@ export const RIVAL_POINTS = budgetOf(RIVAL_MANIFEST);
 /** Pieces in Nyx's manifest. */
 export const RIVAL_PIECES = pieceCount(RIVAL_MANIFEST);
 
-/** The element that counters Nyx's stack (ember melts frost, PIVOT §2.1). */
+/** The element that counters Nyx's stack (ember melts frost). */
 export const COUNTER_ELEMENT: Element = 'ember';
 /** The crew the coach asks for. */
 export const COUNTER_CREW: Crew = [COUNTER_ELEMENT, COUNTER_ELEMENT, COUNTER_ELEMENT];
@@ -151,7 +151,7 @@ export const TUTORIAL_UPGRADE = {
   unlocks: KIND_UNLOCKS[1] as readonly PlacedKind[],
 };
 
-/** Shutters after a defense (SPEC §1.1): the burrow can't be raided again for this long. */
+/** Shutters after a defense: the burrow can't be raided again for this long. */
 export const SHUTTER_MINUTES = SHIELD_MIN;
 
 // ---- Your burrow ----------------------------------------------------------------------------
