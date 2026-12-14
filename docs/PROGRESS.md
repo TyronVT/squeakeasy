@@ -1,6 +1,6 @@
 # Squeakeasy — Progress
 
-## Status at a glance (2026-12-03)
+## Status at a glance (2026-12-08)
 
 **The game is built.** M0–M8, the UI revision and P1–P7 of the "Crews & Kinds" pivot (`docs/PIVOT.md`) are done and merged. It plays fully in mock mode on rules v2, end to end on a local FHEVM chain, and on Sepolia against `SqueakeasyGameV2` (`0x4884…484A`): two wallets registered, raided, took revenge and ran an upgrade on 2026-12-03 ([P7 Sepolia play](#p7-sepolia-two-wallet-play-2026-12-03)). There is no feature freeze; submission is Dec 14 (AoE). What is left is in [Next steps](#next-steps).
 
@@ -24,7 +24,7 @@
 | P5 | Pivot: sniff + revenge | ✅ done in mock mode and on the local chain; asker-only decryption checked on chain ([below](#p5-sniff--revenge--done-2026-11-24)) |
 | P6 | Pivot: upgrades, tutorial, balance re-run | ✅ done: round 5 (a vaulted raid takes a quarter) passes G1–G6; v2 upgrade keys end to end; Heist school on rules v2 ([below](#p6-upgrades-tutorial-balance-re-run--done-2026-11-24)) |
 | P7 | Pivot: Sepolia v2 + polish | ✅ cloud prep done; **V2 deployed to Sepolia** 2026-11-24 (`0x4884…484A`, block 12202400, PR #13). **Two-wallet loop played and gas measured 2026-12-03** ([below](#p7-sepolia-two-wallet-play-2026-12-03)); `rig`, `bank`, `raidCamp` and `sniff` not yet sent on Sepolia |
-| — | Demo + README, Dec 11–13 | |
+| — | Demo + README, Dec 11–13 | README written (PR #24, open); demo video and X thread not made |
 | — | Submission, Dec 14 (AoE) | |
 
 **Repo:** https://github.com/TyronVT/squeakeasy, branch `main`. It is bound to the tyronvt account, and origin uses the `github.com-tyronvt` ssh alias.
@@ -37,10 +37,10 @@
 
 ## Next steps
 
-1. **Send the last four calls on Sepolia and record their gas:** `rig` (seal a layout), `bank`, `raidCamp` and `sniff`. `raidCamp` matters most: 11.0M gas locally. Add them to the [P7 Sepolia play](#p7-sepolia-two-wallet-play-2026-12-03) table.
-2. **The hosted app.** Vercel deploys the repo. Its environment needs the same Sepolia values as `.env.local` (`NEXT_PUBLIC_CHAIN_MODE`, `NEXT_PUBLIC_CHAIN_ID`, `NEXT_PUBLIC_GAME_ADDRESS`, `NEXT_PUBLIC_GAME_DEPLOY_BLOCK`, and the server-only `ZAMA_RELAYER_API_KEY`; see `docs/CHAIN.md`). Then play it once from the deployed URL.
+1. **Send the last four calls on Sepolia and record their gas:** `rig` (seal a layout), `bank`, `raidCamp` and `sniff`. `raidCamp` matters most: 11.0M gas locally. Add them to the [P7 Sepolia play](#p7-sepolia-two-wallet-play-2026-12-03) table. Checked on chain 2026-12-08: still unsent; the last transaction to V2 is the `settle` of 2026-12-03. PIVOT §7 items 1 and 5 need `sniff` and `rig` on Sepolia.
+2. **The hosted app.** Vercel deploys the repo to https://squeakeasy-pi.vercel.app (answers 200 and shows the Sepolia gate, 2026-12-08; no loop played from it yet). Its environment needs the same Sepolia values as `.env.local` (`NEXT_PUBLIC_CHAIN_MODE`, `NEXT_PUBLIC_CHAIN_ID`, `NEXT_PUBLIC_GAME_ADDRESS`, `NEXT_PUBLIC_GAME_DEPLOY_BLOCK`, and the server-only `ZAMA_RELAYER_API_KEY`; see `docs/CHAIN.md`). Then play it once from the deployed URL; sending the four calls of step 1 from there covers both.
 3. **One real mid-range Android:** frame rate (SPEC §11 asks for ≥ 45 fps) and phone route picking.
-4. **Demo video, README and X thread** (SPEC §13), Dec 11–13. The video's centrepiece is the manifest → sniff → counter moment.
+4. **Demo video and X thread** (SPEC §13), Dec 11–13. The video's centrepiece is the manifest → sniff → counter moment. The README is written (PR #24); add the video link to it once it exists.
 5. **Optional: the P0 v1 baseline.** v1 is on Sepolia (`0xE83f4C73EAB2A9Dc53d10250dCaDfb7B693273c4`, block 12193539). Play its two-wallet loop from a worktree of `main` and tag `v0-baseline` (`docs/CHAIN.md`, "The v1 baseline (P0)"). Only if the submission wants a before/after.
 
 **Known bugs:**
