@@ -1,7 +1,7 @@
 // Pack D (one-shot FX) baked parts. Owned by pack D. Keys must start with "fx2.".
 // Runtime-pure: only type imports from Pixi (see art/parts/traps.ts for the pattern).
 //
-// Colour (SPEC §7.2): bursts use `ELEMENT_TONE`; the sniff tag is `uiPaper` with a `good` check or
+// Colour: bursts use `ELEMENT_TONE`; the sniff tag is `uiPaper` with a `good` check or
 // a `bad` cross; the scout's stop flag is `bad` on a `root` post and its clear mark is white chalk;
 // the revenge stamp prints in `bad` ink on a `root` wooden stamp. Never `trapRed`, gold or cipher.
 import type { PartDef } from '@/art/ArtKit';

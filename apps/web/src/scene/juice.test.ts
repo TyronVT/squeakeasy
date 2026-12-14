@@ -18,7 +18,7 @@ describe('valueNoise', () => {
   });
 });
 
-describe('trauma shake (SPEC §9.5)', () => {
+describe('trauma shake', () => {
   it('decays 1.2/s and stops', () => {
     expect(traumaAt(0.6, 0)).toBeCloseTo(0.6);
     expect(traumaAt(0.6, 0.25)).toBeCloseTo(0.3);

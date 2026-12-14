@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 // M5 shell: HUD, home, upgrades and chain log on the mock client (each test = fresh localStorage).
 
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 
 function collectConsole(page: Page): string[] {
   const problems: string[] = [];
@@ -115,7 +115,7 @@ test('home: hero, loop ring with the phase highlighted, keyboard links', async (
   const problems = collectConsole(page);
   await open(page);
   await expect(page).toHaveTitle('Squeakeasy');
-  // The explainer lives in the "How it works" menu sheet (docs/ui-revision.md: menus are overlays).
+  // The explainer lives in the "How it works" menu sheet.
   await page.getByTestId('home-how').click();
   const how = page.getByRole('dialog', { name: 'How it works' });
   await how.getByRole('tab', { name: 'Why you’re safe' }).click();
@@ -149,7 +149,7 @@ test('home: hero, loop ring with the phase highlighted, keyboard links', async (
 test('upgrades (P4): the seven v2 tracks, and Trap kinds unlocks the axe in the rig kit', async ({ page }) => {
   const problems = collectConsole(page);
   await open(page, '/upgrades');
-  // PIVOT §2.7: `trap` and `hp` are gone; kinds, crew, budget and nose are new.
+  // `trap` and `hp` are gone; kinds, crew, budget and nose are new.
   await expect(page.locator('[data-track]')).toHaveCount(7);
   await expect(page.locator('[data-track="trap"], [data-track="hp"]')).toHaveCount(0);
   const effects: Record<string, string> = {

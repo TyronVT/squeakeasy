@@ -1,4 +1,4 @@
-/* HudPanel: an index card / dossier (docs/ui-revision.md "Shapes and materials"): even r=6 corners,
+/* HudPanel: an index card / dossier: even r=6 corners,
    a folder tab in the accent colour on the top edge, a strip of tape holding it to the board.
    No clip-path here (children may overflow: tooltips, menus).
    'glass' is themed (dark frosted ink / light frosted paper, halftone dots); 'paper' is a ruled

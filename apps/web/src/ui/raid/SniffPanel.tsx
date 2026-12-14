@@ -1,5 +1,5 @@
 'use client';
-// The sniff panel on /raid (PIVOT §2.5, §2.9): before the crew sets off, ask the sealed burrow one
+// The sniff panel on /raid: before the crew sets off, ask the sealed burrow one
 // question. Send a scout down a lane through F1–F3 or F4–F6 (1 whisker: which forks block it?), or
 // ask whether the vault is in the top two lanes (2 whiskers). The question is public calldata; the
 // answer is decrypted for the asker alone. Answers are listed here and pinned on the route board.

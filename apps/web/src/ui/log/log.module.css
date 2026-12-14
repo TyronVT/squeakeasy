@@ -2,7 +2,7 @@
    (stitched spine on the left, double margin rule, ruled lines) that still reads the chain live.
    Rows are table rows restyled as feed entries; stacked with labels on narrow screens.
    The screen is a dark CRT in the dark theme and a printed paper terminal in the light theme
-   (docs/ui-revision.md "Theming"): text uses --text / --text-soft, the bespoke screen fills are
+  : text uses --text / --text-soft, the bespoke screen fills are
    the --term-* variables below. */
 .view { position: relative; }
 .loading { display: grid; place-items: center; min-height: 320px; }
@@ -65,7 +65,7 @@
   100% { transform: none; filter: none; }
 }
 /* Light: cream printout with a cipher-teal wash at the top, ruled rows, ops-blue prompts (the lantern
-   accent is too pale on paper; gold stays reserved for loot, SPEC §7.2). */
+   accent is too pale on paper; gold stays reserved for loot). */
 :root[data-theme='light'] .terminal {
   --term-fill:
     radial-gradient(90% 60% at 50% 0%, rgba(67, 214, 197, 0.18), transparent 70%),

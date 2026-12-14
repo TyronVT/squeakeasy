@@ -1,7 +1,7 @@
-// Rules v2 constants (docs/PIVOT.md §2). These are the rules of the last simulation round
-// (docs/balance/report.md, round 5): damage 50, guards 35, budget 12, a hit costs that fork's pantry
+// Rules v2 constants. These are the rules of the last simulation round
+// (round 5): damage 50, guards 35, budget 12, a hit costs that fork's pantry
 // slice, the vault sniff costs 2 whiskers (all from round 4), and a vaulted raid takes a quarter of the
-// vault (round 5, P6). PIVOT §2's starting values were damage 40, guards 30, budget 10, hits keep their
+// vault (round 5, P6). The original starting values were damage 40, guards 30, budget 10, hits keep their
 // slice, every sniff costs 1, half the vault.
 import type { Element, HazardElement, PieceKind, PlacedKind, RulesConfig } from './types';
 
@@ -87,7 +87,7 @@ export const WHISKERS_PER_NOSE = 1;
 export const WHISKER_REGEN_MIN = 240;
 /** Whiskers a scout costs. */
 export const WHISKERS_PER_SNIFF = 1;
-/** The vault question costs both of a seal's sniffs, so a raider picks the vault or two scouts (PIVOT §2.9). */
+/** The vault question costs both of a seal's sniffs, so a raider picks the vault or two scouts. */
 export const WHISKERS_PER_VAULT_SNIFF = 2;
 /**
  * Sniffs per target per seal, counted in whiskers' worth: one raider may spend at most this many whiskers
@@ -120,12 +120,12 @@ export const CREW_UNLOCKS: readonly (readonly Element[])[] = [['plain', 'ember']
 
 /**
  * Gold for the `kinds` level that unlocks guards (its last one, level index `UPGRADES.kinds.max - 1`): guards are
- * the strongest unlock, so they cost more than the track's 300-per-level step (owner's call, P7 open question 5).
+ * the strongest unlock, so they cost more than the track's 300-per-level step.
  */
 export const GUARD_UNLOCK_COST = 1500;
 
 /**
- * v2 upgrade tracks (PIVOT §2.7). `trap` and `hp` are gone: damage and HP are constants.
+ * v2 upgrade tracks. `trap` and `hp` are gone: damage and HP are constants.
  * The new tracks reuse the gold tracks' per-level steps, except the guards level of `kinds`
  * (`GUARD_UNLOCK_COST`). The balance sim does not model upgrades, so P6 kept the other costs and the times
  * untuned; the contract (`upgradeCost`, `upgradeMinutes`) and the mock match them.

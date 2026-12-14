@@ -1,5 +1,5 @@
 'use client';
-// A landed seal's finale on /burrow (SPEC §9.3): a cipher shell slowly closes over the board from
+// A landed seal's finale on /burrow: a cipher shell slowly closes over the board from
 // its edges to the middle (a veil of hex glyphs behind a bright front, a rim tracing the frame),
 // then a padlock clicks on in the centre and the shell fades back to the board's own fog.
 // DOM only, cipher teal (these are encryption visuals). The glyphs are a fixed pattern: they say

@@ -1,5 +1,5 @@
 'use client';
-// Pack D: the per-fork scout marker (docs/PIVOT.md §2.9). blocked = a little stop flag on a post,
+// Pack D: the per-fork scout marker. blocked = a little stop flag on a post,
 // clear = a chalk check on the floor: tall vs low, readable by shape at 32 px. Origin = the pin
 // point on the floor at the fork.
 import { Container, type DestroyOptions } from 'pixi.js';

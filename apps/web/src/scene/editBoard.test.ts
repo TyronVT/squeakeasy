@@ -35,7 +35,7 @@ describe('seal choreography', () => {
     expect(SEAL_DURATION).toBeLessThan(2);
   });
 
-  it('keeps the reduced-motion burst at 3 particles (SPEC §9.6)', () => {
+  it('keeps the reduced-motion burst at 3 particles', () => {
     expect(SEAL.burstReduced).toBeLessThanOrEqual(3);
     expect(SEAL.burstPerCol * COLS).toBeLessThanOrEqual(120);
   });

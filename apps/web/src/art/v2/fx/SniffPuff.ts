@@ -1,8 +1,8 @@
 'use client';
-// Pack D: the sniff answer (docs/PIVOT.md §2.5). A nose-twitch puff cloud settles into a small
+// Pack D: the sniff answer. A nose-twitch puff cloud settles into a small
 // paper tag: a check for yes, a cross for no. Origin = the floor point under the puff.
 //
-// Honest suspense (SPEC §9.4): the tag's part is chosen once, when `play(result)` is called, and
+// Honest suspense: the tag's part is chosen once, when `play(result)` is called, and
 // never changes while the timeline runs; the puff is the same for both answers.
 import { Container, type DestroyOptions } from 'pixi.js';
 import gsap from 'gsap';

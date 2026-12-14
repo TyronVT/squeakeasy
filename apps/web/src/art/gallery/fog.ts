@@ -1,5 +1,5 @@
 'use client';
-// Gallery cards for SPEC §9.3 encryption visuals (drift, reveal, seal). Owned by the fog work.
+// Gallery cards for the encryption visuals (drift, reveal, seal).
 import { Container, Graphics } from 'pixi.js';
 import gsap from 'gsap';
 import type { GalleryCtx, GalleryEntry, GalleryItem, SilhouetteUnit } from '@/dev/gallery/types';

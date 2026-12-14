@@ -1,7 +1,7 @@
 // Pack A (hazards) baked parts. Owned by pack A. Keys must start with "hz.".
 // Runtime-pure: only type imports from Pixi (see art/parts/traps.ts for the pattern).
 //
-// Colour (SPEC §7.2): hazard metal is `trapMetal`, the hot accents are `trapOrange` / `trapRed`, and
+// Colour: hazard metal is `trapMetal`, the hot accents are `trapOrange` / `trapRed`, and
 // each hazard adds its own `ELEMENT_TONE` (ember flames, frost ice). The language stays triangular:
 // spike finials on the grate, a horned crescent on the axe, a starburst of crystals on the vent.
 import type { PartDef } from '@/art/ArtKit';

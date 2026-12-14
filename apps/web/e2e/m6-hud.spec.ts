@@ -2,12 +2,12 @@ import { expect, test, type ConsoleMessage, type Locator, type Page } from '@pla
 import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
-// M6 HUD on phones (SPEC §13 "HUD collapses; no horizontal scroll at 360 px"), after the "Burrow Ops"
-// revision (docs/ui-revision.md "Global HUD"): a compact top bar (Back, Home, title, More) with the
+// HUD on phones ("HUD collapses; no horizontal scroll at 360 px"), after the "Burrow Ops"
+// revision: a compact top bar (Back, Home, title, More) with the
 // resource strip under it, no bottom tab bar; the quick nav, clock, time skip, observer switch and
 // Settings live in the "More" sheet. Desktop keeps all of it in the top bar.
 
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 
 function collectConsole(page: Page): string[] {
   const problems: string[] = [];
@@ -72,7 +72,7 @@ test.describe('phone 360 x 740', () => {
       await expect(moreButton(page)).toBeVisible();
       // The desktop row of controls is tucked away in "More".
       await expect(page.getByRole('button', { name: '+1h' })).toBeHidden();
-      // No bottom tab bar any more (SPEC §13 keeps the variable).
+      // No bottom tab bar any more (the variable stays, set to 0).
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bottom-nav-h').trim())).toBe('0px');
 
       const s = await openMore(page);

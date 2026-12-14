@@ -1,4 +1,4 @@
-// Pure beat planner (SPEC §9.2): RaidOutcome → ordered beats with 1x times.
+// Pure beat planner: RaidOutcome → ordered beats with 1x times.
 // No Pixi, no GSAP: everything here is unit-testable, and `compile.ts` only maps beats to visuals.
 import {
   DEFAULT_RULES,
@@ -14,13 +14,13 @@ import {
 import { forkLooks, hurts, type ForkLook } from './looks';
 import type { Beat, BeatKind, PlannedReveal, ReplayInput, ReplayPlan } from './types';
 
-/** Beat lengths at 1x, seconds (SPEC §9.2 table; gate beats split from its "~3 s"). */
+/** Beat lengths at 1x, seconds (the gate beats split a ~3 s gate). */
 export const BEAT = {
   enter: 1.2,
   forkPause: 0.8,
   /**
-   * Extra pause when the next hit could finish the crew (real state, so allowed by §9.4). SPEC §9.2
-   * says 0.4 s; v2's 50-damage hits put up to 5 forks in that range, so 0.3 s keeps a full run in 25–31 s.
+   * Extra pause when the next hit could finish the crew (real state, so allowed).
+   * It was 0.4 s; v2's 50-damage hits put up to 5 forks in that range, so 0.3 s keeps a full run in 25–31 s.
    */
   lowHpPause: 0.3,
   commit: 0.5,
@@ -38,7 +38,7 @@ export const BEAT = {
   outro: 1.5,
 } as const;
 
-/** SPEC §13 M3: a full run at 1x lasts 25–31 s. */
+/** A full run at 1x lasts 25–31 s. */
 export const FULL_RUN_RANGE = [25, 31] as const;
 
 export function planReplay(input: ReplayInput): ReplayPlan {

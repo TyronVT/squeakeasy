@@ -1,5 +1,5 @@
 'use client';
-// Gallery entries of the P3 asset packs (docs/PIVOT.md §4). Each pack owns its own module; this
+// Gallery entries of the art packs. Each pack owns its own module; this
 // index only lists them, so packs never edit a shared file. `dev/gallery/registry.ts` reads it.
 import type { GalleryPack } from './contracts';
 import { packA } from './hazards/gallery';

@@ -50,7 +50,7 @@ function Glyph({ kind }: { kind: 'play' | 'pause' | 'skip' | 'restart' }): React
 }
 
 /**
- * Replay transport (SPEC §9.2, WCAG 2.2.2) as a sleek dark HUD bar: a big round Play/Pause (or
+ * Replay transport (WCAG 2.2.2) as a sleek dark HUD bar: a big round Play/Pause (or
  * Restart once done), 1x/2x, Skip, a lantern-lit progress track with a playhead, and the clock.
  * Every control is a native button (≥ 44 px) with the kit's press sound.
  */

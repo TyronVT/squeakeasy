@@ -1,4 +1,4 @@
-// The privacy rule, v2 (PIVOT §3.2). The client knows `hpAfter` and `forkEvents`, never the layout.
+// The privacy rule, v2. The client knows `hpAfter` and `forkEvents`, never the layout.
 import { FORKS, GATE } from '../constants';
 import { DEFAULT_RULES } from './constants';
 import type { ForkEvent, Lane, RaidOutcome, Route, RulesConfig } from './types';

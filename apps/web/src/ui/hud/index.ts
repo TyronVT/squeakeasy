@@ -1,4 +1,4 @@
-// Global HUD (docs/ui-revision.md "Global HUD"). Import from '@/ui/hud'.
+// Global HUD. Import from '@/ui/hud'.
 // Hud: layout-level plumbing (skip link, raid notice, fallback bar). TopBar: what ScreenFrame draws.
 // Home composes PlayerPlate + ResourceBar + SystemButtons itself.
 export { Hud } from './Hud';

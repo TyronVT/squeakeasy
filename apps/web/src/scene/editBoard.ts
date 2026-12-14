@@ -1,8 +1,8 @@
 'use client';
-// The burrow editor's board (SPEC §6 /burrow, §9.3 seal animation): the owner's layout drawn in
+// The burrow editor's board on /burrow, with the seal animation: the owner's layout drawn in
 // `edit` mode, sealing into fog with "Encrypt & seal", and the chain observer view.
 // CONTRACT (written first; the fog work fills in the bodies). M5 adds input on top.
-// P4 (PIVOT §2.2): `setPieces` draws a v2 layout, hazards and guard mice through scene/pieces.ts;
+// P4: `setPieces` draws a v2 layout, hazards and guard mice through scene/pieces.ts;
 // `setLayout(lanes, trapTypes)` still draws the v1 look (P6: the tutorial moved to `setPieces`).
 //
 // The seal is a user-triggered runtime animation (not part of a seekable replay), so it may use
@@ -38,7 +38,7 @@ export interface SealOptions {
 // Pure helpers (unit-tested)
 // -----------------------------------------------------------------------------
 
-/** Seal choreography (s from "Encrypt & seal"). SPEC §9.3. */
+/** Seal choreography (s from "Encrypt & seal"). */
 export const SEAL = {
   /** Traps (and the vault) glow first. */
   glowAt: 0,
@@ -53,7 +53,7 @@ export const SEAL = {
   /** Each column's glow dims as its fog arrives. */
   glowOutAfter: 0.05,
   glowOut: 0.35,
-  /** Glyph burst particles per column (reduced motion: 3 in total, SPEC §9.6). */
+  /** Glyph burst particles per column (reduced motion: 3 in total). */
   burstPerCol: 4,
   burstReduced: 3,
 } as const;
@@ -256,7 +256,7 @@ export class EditBoard {
   }
 
   /**
-   * Show a v2 layout (PIVOT §2.2): each fork's hazard (armed) or guard mouse (idle) through
+   * Show a v2 layout: each fork's hazard (armed) or guard mouse (idle) through
    * scene/pieces.ts, a guard between its two lanes (`pieceAnchor`) with a faint copy on lane 1
    * when it wraps from lane 4, a bare fork empty, and the vault at the back door. Columns that
    * changed since the last call pop in. A `null` vault leaves the back door empty (the tutorial).
@@ -329,7 +329,7 @@ export class EditBoard {
     }
   }
 
-  /** Vaults and guard mice pause their idle loops under reduced motion (SPEC §9.6). */
+  /** Vaults and guard mice pause their idle loops under reduced motion. */
   private applyReduced(body: Body): void {
     if ('reducedMotion' in body) (body as { reducedMotion: boolean }).reducedMotion = this._reduced;
   }
@@ -345,7 +345,7 @@ export class EditBoard {
   }
 
   /**
-   * Hover or keyboard-focus preview (SPEC §8.3 "hover highlight"): a faint ghost of the column's
+   * Hover or keyboard-focus preview: a faint ghost of the column's
    * trap (or the vault, on the back door) in the pointed cell. Owner view only; null clears it.
    */
   setHover(cell: { col: number; lane: number } | null): void {
@@ -366,7 +366,7 @@ export class EditBoard {
   }
 
   /**
-   * "Encrypt & seal" (SPEC §9.3, the demo's opening shot): traps glow, fog rolls in column by
+   * "Encrypt & seal" (the demo's opening shot): traps glow, fog rolls in column by
    * column (60 ms stagger), glyph burst, padlocks click on (pop in 120 ms each), and a handle chip
    * launches toward the packed-bits panel (`onChip`). The returned timeline is already playing.
    */

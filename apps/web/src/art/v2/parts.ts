@@ -1,4 +1,4 @@
-// Baked parts of the P3 asset packs (docs/PIVOT.md §4). Each pack owns its own module; this index
+// Baked parts of the art packs. Each pack owns its own module; this index
 // only lists them, so packs never edit a shared file. `art/parts/index.ts` appends `v2Parts`.
 import type { PartDef } from '@/art/ArtKit';
 import { packAParts } from './hazards/parts';

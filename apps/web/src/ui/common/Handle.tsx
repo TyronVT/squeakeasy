@@ -12,7 +12,7 @@ export interface HandleProps {
 }
 
 /**
- * A sealed value's handle chip, in cipher teal (SPEC §7.2: teal is for encryption visuals only).
+ * A sealed value's handle chip, in cipher teal.
  * Long handles are shortened; the full one is in the tooltip.
  */
 export function Handle({ value, label = 'Encrypted', className }: HandleProps): ReactElement {

@@ -8,7 +8,7 @@ import { ELEMENT_TONE, type HazardElement } from '@/art/v2/contracts';
 import { dome, ribbon, spikePts, spline, starPts, teardrop } from './geom';
 
 /*
- * Guard mice (PIVOT §4 pack B), drawn at UNIT 64 like the raider. A guard reuses the raider's
+ * Guard mice (art pack B), drawn at UNIT 64 like the raider. A guard reuses the raider's
  * faces (`mouse.face.*`) and eye construction, but every other part is its own: a wider body
  * with an element tabard and belt, boots, stern brows, an element helmet with a tall crest, and
  * an upright weapon. Pivots:

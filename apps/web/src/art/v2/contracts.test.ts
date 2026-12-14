@@ -17,7 +17,7 @@ import {
 } from './contracts';
 import { C } from '../tokens';
 
-describe('P3 asset pack contracts', () => {
+describe('art pack contracts', () => {
   it('covers every placed piece kind exactly once across hazards and guards', () => {
     expect([...HAZARD_KINDS, ...GUARD_KINDS].sort()).toEqual([...PLACED_KINDS].sort());
   });
@@ -47,7 +47,7 @@ describe('P3 asset pack contracts', () => {
     for (const el of HAZARD_ELEMENTS) expect(BURST_FOR[el]).toBeDefined();
   });
 
-  it('keeps reserved colours out of the element palette (SPEC §7.2)', () => {
+  it('keeps reserved colours out of the element palette', () => {
     const reserved: number[] = [C.trapRed, C.vaultGold, C.cipher];
     for (const el of ELEMENTS) for (const v of Object.values(ELEMENT_TONE[el])) expect(reserved).not.toContain(v);
   });

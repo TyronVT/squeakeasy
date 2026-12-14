@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
-/** SPEC §13 M6: "dig down" portrait layout, touch input, no horizontal scroll at 360 px. */
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+/** "Dig down" portrait layout, touch input, no horizontal scroll at 360 px. */
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];

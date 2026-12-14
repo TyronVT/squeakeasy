@@ -1,5 +1,5 @@
-// aria-live narration (SPEC §11): one short line per meaningful beat.
-// Voice (SPEC §1.1): warm, short, a little mischievous; gold is always "gold".
+// aria-live narration: one short line per meaningful beat.
+// Voice: warm, short, a little mischievous; gold is always "gold".
 import { PIECES, type Layout } from '@squeakeasy/rules/v2';
 import type { Beat, ReplayPlan } from './types';
 
@@ -89,7 +89,7 @@ export function narrate(beat: Beat, plan: ReplayPlan): string | null {
 const times = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
 
 /**
- * The v2 matchups in one short line (PIVOT §2.1): counters, weak hits, guard fights. Read from the
+ * The v2 matchups in one short line: counters, weak hits, guard fights. Read from the
  * plan's resolve beats (the outcome's events), never recomputed. Null when the raid had none.
  */
 export function matchupLine(plan: ReplayPlan): string | null {

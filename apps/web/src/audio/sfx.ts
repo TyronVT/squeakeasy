@@ -1,5 +1,5 @@
 'use client';
-// SPEC §10: sound effects through howler. One master volume + mute, persisted across sessions.
+// Sound effects through howler. One master volume + mute, persisted across sessions.
 // Nothing plays before the first user gesture: calls before that are dropped, not queued.
 // howler itself loads on that first gesture, so it stays out of every page's first-load bundle.
 import type { Howl } from 'howler';

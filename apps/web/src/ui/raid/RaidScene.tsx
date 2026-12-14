@@ -1,5 +1,5 @@
 'use client';
-// The /raid tunnel scene (SPEC §6): one Pixi Application for the whole raid. Route mode shows
+// The /raid tunnel scene: one Pixi Application for the whole raid. Route mode shows
 // the sealed `RouteBoard` with the CellGrid for picks; replay mode destroys the board and builds
 // the replay stage on the same scene. Mount through `RaidSceneLazy` (Pixi is browser-only).
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
@@ -53,7 +53,7 @@ interface Live {
   stage: ReplayStage;
 }
 
-/** The raider's replay input (SPEC §9.2): their route and decrypted outcome, never a layout. */
+/** The raider's replay input: their route and decrypted outcome, never a layout. */
 export function raiderInput(src: RaidReplaySource): ReplayInput {
   return raiderReplayInput(src.result, { id: src.targetId, name: src.targetName, manifest: src.manifest });
 }
@@ -71,7 +71,7 @@ export default function RaidScene(props: RaidSceneProps): ReactElement {
   }, [onController]);
 
   const isReplay = mode === 'replay' && replay !== null;
-  // Portrait route picking: full-size cells, the page scrolls (SPEC §8.2). Replay: a fixed box
+  // Portrait route picking: full-size cells, the page scrolls. Replay: a fixed box
   // the follow camera scrolls.
   const stageRef = useRef<HTMLDivElement>(null);
   const portraitH = usePortraitStageHeight(stageRef, mode !== 'replay');

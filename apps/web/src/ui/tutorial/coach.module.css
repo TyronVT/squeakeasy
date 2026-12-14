@@ -15,7 +15,7 @@
   animation: coach-fade var(--dur-2, 220ms) var(--ease-out) both;
 }
 
-/* Lantern-light ring around each spotlight hole (SPEC §7.2: highlights are lantern, never gold). */
+/* Lantern-light ring around each spotlight hole. */
 .ring {
   position: fixed;
   border-radius: 16px;

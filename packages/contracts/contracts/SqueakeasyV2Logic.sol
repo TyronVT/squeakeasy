@@ -10,7 +10,7 @@ import { FHE, ebool, euint8, euint16, euint32, euint64, euint256 } from "@fhevm/
 ///         limit. Every rule mirrors `packages/rules/src/v2` (constants.ts, pack.ts, manifest.ts,
 ///         resolveRaid.ts); the contract tests check they agree on random raids.
 ///
-/// Encodings (PIVOT §3.1, rules v2 pack.ts):
+/// Encodings (rules v2 pack.ts):
 /// - Layout `euint32`: fork j at bits 5j..5j+4 (lane in the low 2 bits, kind code above), vault lane at bits
 ///   30–31. Kind code: low two bits = element (0 plain, 1 ember, 2 iron, 3 frost), high bit = guard; guard +
 ///   plain (code 4) is an empty fork. So: spike 0, grate 1, axe 2, vent 3, empty 4, guards 5–7.
@@ -19,7 +19,7 @@ import { FHE, ebool, euint8, euint16, euint32, euint64, euint256 } from "@fhevm/
 /// - Manifest `uint32` (public): 3 bits per piece kind, index i = spike, grate, axe, vent, guardEmber,
 ///   guardIron, guardFrost.
 ///
-/// Cost design (PIVOT §6 P2; every FHE op costs gas as well as HCU, so the raid minimises op count):
+/// Cost design (every FHE op costs gas as well as HCU, so the raid minimises op count):
 /// - At seal time each fork gets a "cover" word (`euint256`, four 64-bit slots, one per lane): slot l holds
 ///   8 × the kind code of the piece covering lane l, or 8 × 4 when nothing does. A guard covers its own lane
 ///   and the next one, wrapping 3 → 0 (one encrypted rotation per fork).

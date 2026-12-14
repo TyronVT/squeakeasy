@@ -120,7 +120,7 @@ function useRollIn(value: number, delay: number): number {
   return useCountUp(target, 900);
 }
 
-/** End-of-replay summary (SPEC §6 /raid): stars, gold looted and the trophy change. */
+/** End-of-replay summary on /raid: stars, gold looted and the trophy change. */
 export function ResultCard({ plan, className, breakdown = false, spill = 0, variant = 'card', children }: ResultCardProps): ReactElement {
   const { outcome, perspective } = plan.input;
   const { title, line } = story(plan);

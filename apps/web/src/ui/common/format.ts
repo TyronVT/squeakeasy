@@ -1,4 +1,4 @@
-/** Gold amounts: `1,234` (SPEC: gold is "gold", never tokens). */
+/** Gold amounts: `1,234`. */
 export const goldNum = (n: number): string => Math.round(n).toLocaleString('en-US');
 
 /** `1,234 gold` */

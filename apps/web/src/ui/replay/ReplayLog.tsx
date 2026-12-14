@@ -20,7 +20,7 @@ interface Line {
 }
 
 /**
- * Narration log for screen readers and anyone watching with the sound off (SPEC §11), styled as a
+ * Narration log for screen readers and anyone watching with the sound off, styled as a
  * HUD feed: each beat slides in, the newest is lit. `role="log"` + `aria-live="polite"`: each beat's
  * line is announced once, in order. Collapsing only hides it visually, so announcements continue.
  */

@@ -1,4 +1,4 @@
-// Words and choices for the /raid sniff panel (PIVOT §2.5, §2.9). Pure: no React. The rules package
+// Words and choices for the /raid sniff panel. Pure: no React. The rules package
 // owns the costs, limits and wording of questions and answers; this file only arranges them.
 import {
   describeSniff,
@@ -103,8 +103,8 @@ export function choiceSpoken(choice: SniffChoice): string {
 
 /**
  * Why the sniff panel is shut on this target, as a short line for the route view, or null when it is open.
- * Camps keep no seal to sniff (P7 open question 7); shutters stop every sniff, a revenge raid's included
- * (P7 open question 8).
+ * Camps keep no seal to sniff; shutters stop every sniff, a revenge raid's included
+ *.
  */
 export function sniffClosedReason(target: Pick<TargetSummary, 'kind' | 'sniffable' | 'shieldUntil'>, now: GameMinutes): string | null {
   if (target.kind === 'camp' || target.sniffable === false) return 'Camps keep no seal to sniff. Save your whiskers for a rival.';

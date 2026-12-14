@@ -1,7 +1,7 @@
 'use client';
 // /dev/gallery cards for the shared kit's three button states (P7 freeze polish): ready, loading
 // (sunk face, ink wash, ink dots) and "not yet" (flattened, dimmed, pencilled dashed edge). No hatch
-// fills anywhere (CLAUDE.md). "Next state" steps every card; listed through `domGalleryEntries`.
+// fills anywhere. "Next state" steps every card; listed through `domGalleryEntries`.
 import { useSyncExternalStore, type ReactElement } from 'react';
 import type { DomGalleryEntry } from '@/dev/gallery/types';
 import { MOUSE_KINDS, SettingMouse } from '@/ui/hud/SettingMouse';

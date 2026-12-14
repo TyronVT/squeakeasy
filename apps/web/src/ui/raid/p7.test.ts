@@ -1,4 +1,4 @@
-// The owner's P7 calls on /raid: no sniff panel on camps (Q7) or behind shutters (Q8), only the newest grudge
+// Design calls on /raid: no sniff panel on camps (Q7) or behind shutters (Q8), only the newest grudge
 // per rival (Q9), and revenge from the rival's card (Q10).
 import * as React from 'react';
 import { createElement, type ReactElement } from 'react';
@@ -96,7 +96,7 @@ describe('revenge from the target list', () => {
     expect(list([CAMP], [token({ rivalId: CAMP.id })])).not.toContain('target-revenge');
   });
 
-  it('never calls a grudge a token (SPEC §1.1 voice)', () => {
+  it('never calls a grudge a token', () => {
     const text = list([RIVAL], [token()]).replace(/<[^>]*>/g, ' ');
     expect(text).not.toMatch(/\btokens?\b|\bmoney\b/i);
     expect(revengeCardLine(token())).not.toMatch(/\btokens?\b/i);

@@ -1,10 +1,10 @@
 'use client';
-// /raid (SPEC §6) as a game flow (docs/ui-revision.md): stage select (target slabs) → the crew step
-// (three mice and their elements beside the target's public manifest, PIVOT §2.4) → route mode
+// /raid as a game flow: stage select (target slabs) → the crew step
+// (three mice and their elements beside the target's public manifest) → route mode
 // (the sealed board fills the screen, HUD floats around it) → a cinematic sealing band while
 // raid() runs → a letterboxed replay with only the transport bar → a victory / defeat splash.
 // Wide screens pin everything to the viewport; phones and narrow windows keep a scrolling column
-// (portrait "dig down", SPEC §8.2) with a sticky command deck.
+// (portrait "dig down") with a sticky command deck.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { budgetOf, CREW_HP, GUARD_DAMAGE, packRoute, PIECE_DAMAGE, pieceCount, type Crew, type SniffQuestion } from '@squeakeasy/rules/v2';
 import { ELEMENT_LABEL } from '@/art/v2/contracts';
@@ -192,7 +192,7 @@ export default function RaidPage(): ReactElement {
   const [intel, setIntel] = useState<IntelDot[]>([]);
   /** The player's own sniff answers on this target's current seal (hints on the board). */
   const [sniffs, setSniffs] = useState<SniffRecord[]>([]);
-  /** The revenge token this raid uses (PIVOT §2.6), or null for a normal raid. */
+  /** The revenge token this raid uses, or null for a normal raid. */
   const [revenge, setRevenge] = useState<RevengeEntry | null>(null);
   const [intelIds, setIntelIds] = useState<ReadonlySet<string>>(new Set());
   const [ctl, setCtl] = useState<ReplayController | null>(null);

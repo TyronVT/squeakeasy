@@ -1,4 +1,4 @@
-// SPEC §5: `getClient()` picks the mock or (M8) the FHEVM client from NEXT_PUBLIC_CHAIN_MODE.
+// `getClient()` picks the mock or (M8) the FHEVM client from NEXT_PUBLIC_CHAIN_MODE.
 import type { GameClient } from './GameClient';
 import { MockGameClient } from './MockGameClient';
 import { chainConfig } from './chain/config';

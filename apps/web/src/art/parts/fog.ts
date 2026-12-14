@@ -1,4 +1,4 @@
-// Fog / seal parts for SPEC §9.3 (reveal mask disc, warm trap glow). Owned by the fog work.
+// Fog / seal parts for the encryption visuals (reveal mask disc, warm trap glow).
 // Runtime-pure: only type imports from Pixi.
 import type { PartDef } from '../ArtKit';
 import type { Pen } from '../pen';

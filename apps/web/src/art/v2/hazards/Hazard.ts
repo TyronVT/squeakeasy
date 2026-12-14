@@ -1,9 +1,9 @@
 'use client';
-// Pack A: hazards (docs/PIVOT.md §2.2, §4). One interface for every non-guard piece:
+// Pack A: hazards. One interface for every non-guard piece:
 // `createHazard(kit, kind)` returns a `HazardView` whose origin is the lane floor centre of a
 // ~150 x 110 cell (same as `Trap`). Built from baked `hz.*` parts; motion animates sprites only.
 //
-// sealed    = under the SealedCell fog, nothing of the hazard shows (SPEC §9.4).
+// sealed    = under the SealedCell fog, nothing of the hazard shows.
 // armed     = the owner's view (grate glows, axe hangs at rest, vent bristles with frost crystals).
 // triggered = fired, ends with a persistent decal (scorch, blade gouges, rime).
 // countered = beaten by the lead mouse's element (COUNTER_LOOK: doused, frozen, melted).
@@ -23,7 +23,7 @@ import type {
 } from '@/art/v2/contracts';
 import { HZ_GEO, frozenIcicleAnchor, pendulumKeys } from './geo';
 
-/** Reduced motion (SPEC §9.6): cross-fade to the end pose, no travel, shake or pops. */
+/** Reduced motion: cross-fade to the end pose, no travel, shake or pops. */
 const CROSSFADE = 0.2;
 const DECAL_FADE = 0.25;
 

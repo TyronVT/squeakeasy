@@ -1,5 +1,5 @@
 'use client';
-// A small picture of what the next level brings, drawn with the P3 UI kit (PIVOT §4 pack E): the
+// A small picture of what the next level brings, drawn with the UI kit: the
 // paper piece tags a `kinds` level adds to the rig kit, the element medals a `crew` level adds to the
 // crew picker, the brass tacks a `budget` level presses into the strip, the whiskers a `nose` level
 // grows. Decorative: the card's headline already says it in words.

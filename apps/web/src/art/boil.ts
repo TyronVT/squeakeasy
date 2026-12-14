@@ -3,7 +3,7 @@ import type { Ticker } from 'pixi.js';
 
 /** Boil variants per part (variant 0 is the clean drawing). */
 export const BOIL_VARIANTS = 3;
-/** Vertex jitter at UNIT 64 (SPEC §7.5). */
+/** Vertex jitter at UNIT 64. */
 export const BOIL_PX = 0.8;
 /** 8 fps. */
 export const BOIL_FRAME_MS = 125;

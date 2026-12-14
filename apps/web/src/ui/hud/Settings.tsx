@@ -1,7 +1,7 @@
 'use client';
 // HUD settings disclosure: wallet (chain mode), theme, mock raid speed, reduced motion, graphics, sound, reset
 // (with a confirm step; only when the client can reset).
-// Restyled as a HUD panel (docs/ui-revision.md); names and behaviour unchanged.
+// Restyled as a HUD panel; names and behaviour unchanged.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { chainMode } from '@/client';
 import { useGame, type GraphicsMode } from '@/store/useGame';

@@ -1,4 +1,4 @@
-// SPEC §12 (M8), PIVOT P5: the GameClient on a real FHEVM chain, talking to `SqueakeasyGameV2`. Encrypts
+// The GameClient on a real FHEVM chain, talking to `SqueakeasyGameV2`. Encrypts
 // inputs with @zama-fhe/sdk, sends transactions with viem, decrypts what the ACL lets this player see, and
 // maps it all onto the same types the mock returns, so the UI doesn't know which client it's talking to.
 //
@@ -206,7 +206,7 @@ const REVERTS: Record<string, string> = {
   NoRevenge: 'No revenge on that raid. Only a rival raid on you earns one.',
   RevengeUsed: 'You already took your revenge.',
   RevengeExpired: 'Too late: that grudge has gone cold.',
-  // Only the newest token per rival counts (owner's call, P7 open question 9).
+  // Only the newest token per rival counts.
   RevengeSuperseded: REVENGE_SUPERSEDED,
 };
 
@@ -1242,7 +1242,7 @@ export class FhevmGameClient implements GameClient {
     const target = targetId as Address;
     const [p, room, tp, now] = await Promise.all([this.readPlayer(me), this.sniffRoom(target), this.readPlayer(target), this.now()]);
     // The rules' wording for whatever the contract would refuse (it checks the same things, in this order:
-    // BadSniff, Shielded, SniffLimit, OutOfWhiskers). Shutters stop every sniff (P7 open question 8); both
+    // BadSniff, Shielded, SniffLimit, OutOfWhiskers). Shutters stop every sniff; both
     // `shieldUntil` and `now` are chain seconds here, which is all the comparison needs.
     const problem = sniffProblem(question, {
       whiskers: Number(p.whiskers),

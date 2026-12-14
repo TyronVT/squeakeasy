@@ -1,4 +1,4 @@
-/* Shared UI bits (SPEC §7.2 colours, §11 a11y). */
+/* Shared UI bits: colours and a11y. */
 
 /* ---------- Handle chip: cipher teal, encryption visuals only ---------- */
 .handle {
@@ -59,7 +59,7 @@
     drop-shadow(0 2.5px 0 var(--shadow-ink)) drop-shadow(0 -2.5px 0 var(--shadow-ink))
     drop-shadow(0 5px 0 var(--shadow-ink)) drop-shadow(0 14px 16px rgba(var(--shadow-rgb), 0.4));
 }
-/* A tear-off receipt (docs/ui-revision.md "Shapes and materials": pinned note family): paper in both
+/* A tear-off receipt: paper in both
    themes, a tone band printed along the top, a dashed "tear here" line that burns down while the toast
    stays, and a zigzag torn bottom edge. Prints out of the slot (clip reveal) and settles a hair tilted. */
 .toast {

@@ -3,13 +3,13 @@ import { isConsoleProblem } from './console';
 import { fileURLToPath } from 'node:url';
 
 /**
- * /raid end to end on the mock client (SPEC §6, §13 M5). Each test gets a fresh browser context,
+ * /raid end to end on the mock client. Each test gets a fresh browser context,
  * so it starts from a fresh mock world (localStorage is empty).
  * The mock runs at 'sepolia' latency (12 s a stage, as in Settings), so a slow browser can't race past a
- * stage before the stepper shows it (owner's call, P7 open question 19). A raid takes about 48 s.
+ * stage before the stepper shows it. A raid takes about 48 s.
  * Run: `PW_DEV=1 npx playwright test e2e/m5-raid.spec.ts` (or against a production build).
  */
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 const STORAGE_KEY = 'squeakeasy.mock.v2';
 /** Mock stage delay at 'sepolia' latency is 12 s (STAGE_DELAY_MS): four stages, plus room for a slow machine. */
 const RAID_MS = 90_000;

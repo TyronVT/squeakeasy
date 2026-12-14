@@ -1,4 +1,4 @@
-// Contract between the replay compiler and the scene (SPEC §9.2, §9.3).
+// Contract between the replay compiler and the scene.
 // The compiler only talks to the scene through this interface, so it can be unit-tested
 // with a recording fake, and the scene can change without touching beat logic.
 import type { HazardElement, Lane } from '@squeakeasy/rules/v2';
@@ -45,7 +45,7 @@ export interface ReplayStage {
    *   guard, whatever setup() built there), `'safe'` a safe check;
    * - gate (col 6): always `'door'`, a closed vault door. Every gate chamber has the same door,
    *   so showing it reveals nothing; `vaultOpen` / `emptyChamber` then show the real outcome
-   *   after the drum roll (honest suspense, SPEC §9.4).
+   *   after the drum roll (honest suspense).
    * Only ever called for cells the plan revealed.
    */
   revealCell(col: number, lane: Lane, kind: 'trap' | 'safe' | 'door', trapType: ReplayTrapType): gsap.core.Timeline;
@@ -89,8 +89,8 @@ export interface ReplayStage {
   cameraReset(): gsap.core.Timeline;
 
   /**
-   * Trauma shake (SPEC §9.5): `trauma` 0..1, `dir` −1/0/+1 biases it toward the hit direction.
-   * Seek-safe; an empty timeline in reduced motion (§9.6: no shake).
+   * Trauma shake: `trauma` 0..1, `dir` −1/0/+1 biases it toward the hit direction.
+   * Seek-safe; an empty timeline in reduced motion.
    */
   shake(trauma: number, dir: number): gsap.core.Timeline;
   /** Footprint decals appear along the crew's walk into (col, lane) and stay for the replay. */

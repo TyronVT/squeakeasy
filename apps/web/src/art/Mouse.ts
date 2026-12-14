@@ -23,7 +23,7 @@ const SACK_REST = { x: -9, y: -13 } as const;
 const FOOT_X = 6.5;
 const LAMP_TILT = 0.3;
 
-/** Walk tuning (SPEC §9.1 hopTo). */
+/** Walk tuning for hopTo. */
 export const HOP = {
   period: 0.3,
   height: 5,
@@ -34,7 +34,7 @@ export const HOP = {
   squashOut: 0.08,
 } as const;
 
-/** Ambient loops (SPEC §9.1 idle): amplitudes in px / radians, periods (full cycle) in seconds. */
+/** Ambient idle loops: amplitudes in px / radians, periods (full cycle) in seconds. */
 const IDLE = {
   breathe: 2,
   breathePeriod: [1.6, 2.2],
@@ -54,7 +54,7 @@ const FX_SPOT = {
 } as const;
 
 /**
- * Hurt flash (SPEC §9.5, §11): an overexposing colour matrix (rgb * keep + lift, 0..1) so
+ * Hurt flash: an overexposing colour matrix (rgb * keep + lift, 0..1) so
  * fills blow out to white while outlines stay a readable grey; 2 frames, ≥ 334 ms apart.
  */
 const FLASH = { keep: 1.4, lift: 0.3, dur: 0.033, minGap: 0.334 } as const;
@@ -82,7 +82,7 @@ const HEADPIECE: Record<MouseRole, string | null> = {
 };
 
 /**
- * Raider mouse rig (SPEC §7.4, §9.1). Every animatable piece is a named sub-container
+ * Raider mouse rig. Every animatable piece is a named sub-container
  * pivoted where it bends, so M2 motions only touch transforms:
  *
  * ```
@@ -225,7 +225,7 @@ export class Mouse extends Container {
   }
 
   /**
-   * Read when a motion is built: reduced-motion variants (SPEC §9.6). Setting it also
+   * Read when a motion is built: reduced-motion variants. Setting it also
    * pauses (or resumes) the breathe and tail-sway loops; the blink keeps running.
    */
   get reducedMotion(): boolean {
@@ -293,7 +293,7 @@ export class Mouse extends Container {
   }
 
   // ---------------------------------------------------------------------------
-  // Motions (SPEC §9.1). Each returns a gsap.core.Timeline so the replay compiler
+  // Motions. Each returns a gsap.core.Timeline so the replay compiler
   // can compose them. Transform ownership, to keep motions from fighting:
   //   hopTo / celebrate: this.x/y, rig.y, rig.rotation, body.scale, feet.y
   //   idle:              head.y (around NECK_Y), tail.rotation, blink face swap
@@ -308,7 +308,7 @@ export class Mouse extends Container {
   // ---------------------------------------------------------------------------
 
   /**
-   * Walk to (x, y) in the parent's space as a run of small hops (SPEC §9.1):
+   * Walk to (x, y) in the parent's space as a run of small hops:
    * 5 px arcs every 300 ms, ±5° alternating tilt, alternating feet, squash on landing.
    * Start position is read when the tween starts, so walks chain inside one timeline.
    * Reduced motion: a linear slide with no arcs.
@@ -377,7 +377,7 @@ export class Mouse extends Container {
     return gsap.timeline();
   }
 
-  /** Pause (true) or resume (false) the idle loops, e.g. during hit-stop (SPEC §9.5). */
+  /** Pause (true) or resume (false) the idle loops, e.g. during hit-stop. */
   setFrozen(on: boolean): this {
     this.frozen = on;
     this.syncIdle();
@@ -423,7 +423,7 @@ export class Mouse extends Container {
 
   /**
    * Panic face, a white flash on this mouse only (2 frames, at most one per 334 ms across all
-   * mice, SPEC §11), then 10 px knockback away from `dir` (+1 = hit came from +x) with a
+   * mice), then 10 px knockback away from `dir` (+1 = hit came from +x) with a
    * back.out return over 250 ms (~310 ms in all). Reduced motion: no knockback.
    */
   hurt(dir: 1 | -1): gsap.core.Timeline {

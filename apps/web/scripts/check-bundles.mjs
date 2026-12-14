@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPEC §11: Pixi, GSAP (and howler) load only through dynamic imports. After `next build`, check
+// Pixi, GSAP (and howler) load only through dynamic imports. After `next build`, check
 // that no page's first-load JS (root layout + page chunks) contains them, and print the gzipped
 // first-load size per route. Exit 1 on a violation.
 import { readFileSync, existsSync } from 'node:fs';
@@ -48,7 +48,7 @@ for (const route of routes) {
 console.log('First-load JS per route (gzip, root layout + page chunks):');
 for (const [r, kb, libs] of rows) console.log(`  ${r.padEnd(12)} ${kb.padStart(6)} kB   eager pixi/gsap/howler/viem/sdk: ${libs}`);
 if (failed) {
-  console.error('check-bundles: a page loads Pixi, GSAP, howler, viem or the Zama SDK eagerly (SPEC §11). Import it through next/dynamic.');
+  console.error('check-bundles: a page loads Pixi, GSAP, howler, viem or the Zama SDK eagerly. Import it through next/dynamic.');
   process.exit(1);
 }
 console.log('check-bundles: ok');

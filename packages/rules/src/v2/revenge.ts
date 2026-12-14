@@ -1,8 +1,8 @@
-// Revenge raids (PIVOT §2.6). A rival raid gives its defender one token against that raider, valid
+// Revenge raids. A rival raid gives its defender one token against that raider, valid
 // REVENGE_TTL_MIN game minutes and single use. A revenge raid costs no energy and ignores the rival's shutters,
 // and earns no token back (as in SqueakeasyGameV2): otherwise two players could trade free, shutter-ignoring
 // raids forever. Only the newest token per (defender, raider) pair counts: a newer raid by the same raider
-// replaces the older token (owner's call, P7 open question 9; the contract reverts `RevengeSuperseded`).
+// replaces the older token (the contract reverts `RevengeSuperseded`).
 import { RAID_ENERGY_COST, REVENGE_ENERGY_COST, REVENGE_TTL_MIN } from './constants';
 import type { RevengeToken, TargetKind } from './types';
 

@@ -19,6 +19,6 @@ export const allParts: readonly PartDef[] = [
   ...tilesParts,
   ...replayParts,
   ...fogParts,
-  // P3 asset packs A–D (docs/PIVOT.md §4).
+  // Art packs A–D.
   ...v2Parts,
 ];

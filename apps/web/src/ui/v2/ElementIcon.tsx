@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { elementCss, type Element, type ElementIconProps } from '@/art/v2/contracts';
 import { INK, snowflakePath, SvgFrame } from './svg';
 
-// Element icons (PIVOT §4 pack E): ember flame, frost snowflake, iron anvil, plain pebble.
+// Element icons: ember flame, frost snowflake, iron anvil, plain pebble.
 // Shape carries the element, not colour alone, so each reads in greyscale and at 16 px.
 
 const FLAKE = snowflakePath();

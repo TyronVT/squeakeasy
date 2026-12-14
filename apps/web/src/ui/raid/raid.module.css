@@ -1,14 +1,14 @@
-/* /raid (SPEC §6, docs/ui-revision.md): stage select → route HUD → sealing band → letterboxed replay
+/* /raid: stage select → route HUD → sealing band → letterboxed replay
    → result splash. Narrow screens (default rules) keep a scrolling column with a sticky command deck;
    the "wide" block at the end pins the stage and HUD to the viewport. Gold only for loot, cipher
-   teal only for sealed things, trap orange/red only for traps (SPEC §7.2). */
+   teal only for sealed things, trap orange/red only for traps. */
 
 .frame {
   --side-w: clamp(330px, 27vw, 400px);
   --deck-h: 96px;
   --launch-h: 132px;
 
-  /* Raid-only theme colours (docs/ui-revision.md "Theming", rule 8): bespoke surfaces with no global
+  /* Raid-only theme colours (rule 8): bespoke surfaces with no global
      token. Dark values are the original look; the light block below is the "daylight war room".
      Everything else in this file uses the global semantic tokens. */
   /* War-room backdrop */
@@ -34,7 +34,7 @@
     repeating-linear-gradient(180deg, transparent 0 3px, rgba(255, 210, 122, 0.025) 3px 4px, transparent 4px 9px),
     linear-gradient(180deg, rgba(22, 13, 9, 0.94), #0b0604);
   --raid-glint: rgba(255, 210, 122, 0.25);
-  /* Sealing (cipher teal = encryption visuals, SPEC §7.2) */
+  /* Sealing (cipher teal = encryption visuals) */
   --raid-veil:
     radial-gradient(70% 60% at 50% 50%, rgba(13, 74, 67, 0.55), rgba(4, 14, 12, 0.9)),
     rgba(4, 14, 12, 0.35);
@@ -326,8 +326,7 @@
   --focus-ring: var(--ui-paper);
 }
 /* Rivals are WANTED posters: square-cut paper, fibre grain, a double ink rule framing the sheet
-   and two tacks. Bandit camps are blue case folders with a labelled tab (docs/ui-revision.md
-   "Shapes and materials": poster / dossier). */
+   and two tacks. Bandit camps are blue case folders with a labelled tab. */
 .cardBg {
   position: absolute;
   inset: 0;
@@ -756,7 +755,7 @@
 .legend li { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.95rem; }
 .legendDot { width: 24px; height: 24px; flex: none; }
 
-/* A sealed handle chip: cipher teal is for encryption visuals only (SPEC §7.2). */
+/* A sealed handle chip: cipher teal is for encryption visuals only. */
 .handle {
   display: inline-flex;
   align-items: center;
@@ -797,7 +796,7 @@
 .stageLoading { display: grid; place-items: center; background: var(--raid-stage-loading); }
 .stageReplay { scroll-margin-top: 64px; }
 
-/* Portrait phones (SPEC §8.2 "dig down"): route picking gets the whole burrow at full size
+/* Portrait phones: route picking gets the whole burrow at full size
    (inline height from usePortraitStageHeight; this is the first-paint fallback); the replay is a
    fixed box the follow camera scrolls through, framed by the letterbox. */
 @media (max-width: 719px) {
@@ -1007,11 +1006,11 @@
 }
 .sealingIn > section:last-child { width: min(460px, 100%); }
 
-/* "Your crew is on the move": a heist blueprint. Straight lines only (docs/ui-revision.md "Shapes
-   and materials"): a square drafting sheet on --tex-blueprint, a 3px ink frame drawn from the
+/* "Your crew is on the move": a heist blueprint. Straight lines only:
+   a square drafting sheet on --tex-blueprint, a 3px ink frame drawn from the
    corners, a 1px cipher rule inset 6px, registration crosshairs past each corner, a ruled title
    block, and a survey line with dimension ticks whose dashed plan turns solid as the raid runs.
-   Cipher teal is allowed throughout: these are the encryption steps (SPEC §7.2). */
+   Cipher teal is allowed throughout: these are the encryption steps. */
 .band {
   --focus-ring: var(--text);
   --bp-line: var(--raid-cipher-hi);
@@ -1387,7 +1386,7 @@ svg.stepMark path { stroke: var(--ui-ink); stroke-width: 3; stroke-linecap: squa
 }
 
 /* ======================================================================================
-   Crew step (PIVOT §2.4): a pine board with three mice pinned up in lead order, an element
+   Crew step: a pine board with three mice pinned up in lead order, an element
    tray under it, and the target's case file (public manifest + matchups) beside it.
    Pine, paper and enamel look the same in both themes (paper is paper).
    ====================================================================================== */
@@ -1639,7 +1638,7 @@ svg.stepMark path { stroke: var(--ui-ink); stroke-width: 3; stroke-linecap: squa
 }
 
 /* ======================================================================================
-   P5: revenge raids (PIVOT §2.6). A pinned paper note on the crew step; a line on the result.
+   P5: revenge raids. A pinned paper note on the crew step; a line on the result.
    ====================================================================================== */
 .revengeNote {
   justify-self: center;

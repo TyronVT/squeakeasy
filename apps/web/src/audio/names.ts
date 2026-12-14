@@ -1,4 +1,4 @@
-// SPEC §10: the short CC0 sounds, one file pair each in public/sfx (`<name>.ogg` + `<name>.mp3`).
+// The short CC0 sounds, one file pair each in public/sfx (`<name>.ogg` + `<name>.mp3`).
 // Runtime-pure: no howler import, so tests and the asset generator can use the list.
 
 export const SFX_NAMES = [
@@ -57,5 +57,5 @@ export const SFX_BRIEF: Record<SfxName, { use: string; seconds: number }> = {
 
 export const SFX_DIR = '/sfx';
 
-/** Default master volume (SPEC §10). */
+/** Default master volume. */
 export const DEFAULT_VOLUME = 0.6;

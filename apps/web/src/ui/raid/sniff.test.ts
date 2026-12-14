@@ -140,7 +140,7 @@ describe('SniffPanel markup', () => {
     expect(m).toContain('No sniffs left on this seal');
   });
 
-  it('reads answers out politely and can take focus back after a sniff (WCAG 2.4.3, SPEC §11)', () => {
+  it('reads answers out politely and can take focus back after a sniff (WCAG 2.4.3)', () => {
     const m = panel();
     expect(m).toMatch(/aria-live="polite"[^>]*data-testid="sniff-status"/);
     // The notebook is the fallback focus target once Ask disables itself.
@@ -188,7 +188,7 @@ describe('revenge flow', () => {
     }
   });
 
-  it('never calls a grudge a token, or gold money (SPEC §1.1 voice)', () => {
+  it('never calls a grudge a token, or gold money', () => {
     const text = (m: string) => m.replace(/<[^>]*>/g, ' ');
     const words = [
       ...(['ready', 'used', 'expired'] as const).flatMap((status) => Object.values(revengeCopy(token({ status })))),

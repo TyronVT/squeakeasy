@@ -188,7 +188,7 @@ export function planRelayerRequest(input: ProxyInput, apiKey: string | undefined
     return { kind: 'key', url: key };
   }
   // No key: forward anyway. Zama's testnet relayer serves unauthenticated requests (rate-limited);
-  // set ZAMA_RELAYER_API_KEY server-side for the keyed quota (see docs/CHAIN.md).
+  // set ZAMA_RELAYER_API_KEY server-side for the keyed quota.
   const url = upstreamUrl(input.chainId, input.path, input.search);
   if (!url) return { kind: 'reject', status: 400, body: { error: 'bad_path', message: 'That relayer path is not allowed.' } };
   return { kind: 'forward', url, headers: upstreamHeaders(input.headers, apiKey), hasBody: method !== 'GET' && method !== 'HEAD' };

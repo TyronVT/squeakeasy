@@ -1,4 +1,4 @@
-/* HudTabs: folder tabs (docs/ui-revision.md "Shapes and materials"): r=10 10 0 0, standing on the
+/* HudTabs: folder tabs: r=10 10 0 0, standing on the
    frame's top rule; the selected tab takes the frame's own material and drops over the rule, so it
    joins the panel below like the tab of an open folder. */
 .tabs {

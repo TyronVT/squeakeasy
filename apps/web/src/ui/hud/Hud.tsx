@@ -1,5 +1,5 @@
 'use client';
-// Layout-level HUD plumbing (docs/ui-revision.md "Global HUD"). The visible HUD now belongs to each
+// Layout-level HUD plumbing. The visible HUD now belongs to each
 // screen: ScreenFrame draws the TopBar, Home places PlayerPlate / ResourceBar / SystemButtons itself.
 // This component keeps what every page shares: the skip link, the motion / power flags on <html>,
 // the raid notice banner, and a fallback top bar for pages that have not registered any chrome

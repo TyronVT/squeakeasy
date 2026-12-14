@@ -4,7 +4,7 @@ import { arcPts, capsulePts, circlePts, type Pts } from '../shapes';
 import { C } from '../tokens';
 
 /**
- * Mole bouncer geometry (SPEC §7.4), px at UNIT 64. Mole origin = ground point.
+ * Mole bouncer geometry, px at UNIT 64. Mole origin = ground point.
  * The rig in `Mole.ts` places the parts with these numbers.
  */
 export const MOLE = {
@@ -61,7 +61,7 @@ function domePts(t0: number, t1: number, n: number): Pts {
   return pts;
 }
 
-/** Same eye construction everywhere: white oval, pupil, one highlight (SPEC §7.3). */
+/** Same eye construction everywhere: white oval, pupil, one highlight. */
 function eye(pen: Pen, x: number, y: number, rx: number, ry: number, pr: number, dx = 0, dy = 0): void {
   pen.ellipse(x, y, rx, ry, { fill: C.eyeWhite, outline: 1.6 });
   pen.dot(x + dx, y + dy + 0.4, pr, C.pupil);

@@ -3,7 +3,7 @@ import type { Container, Ticker } from 'pixi.js';
 import type { ArtKit } from '@/art/ArtKit';
 
 export interface GallerySettings {
-  /** Read at action time: reduced-motion variants (SPEC §9.6). */
+  /** Read at action time: reduced-motion variants. */
   reducedMotion: boolean;
 }
 
@@ -39,7 +39,7 @@ export interface GalleryEntry {
   create(ctx: GalleryCtx): GalleryItem;
 }
 
-/** A character for the 32 px silhouette check (SPEC §7.3). Origin at the feet, ~UNIT tall at scale 1. */
+/** A character for the 32 px silhouette check. Origin at the feet, ~UNIT tall at scale 1. */
 export interface SilhouetteUnit {
   id: string;
   label: string;

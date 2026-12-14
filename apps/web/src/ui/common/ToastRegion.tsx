@@ -27,7 +27,7 @@ function useWalletWaiting(): boolean {
 
 /**
  * Toasts from `useGame.toast`, in a polite live region; each one hides after ~2.6 s.
- * Game toasts (docs/ui-revision.md "Shapes and materials"): a tear-off receipt that prints in under
+ * Game toasts: a tear-off receipt that prints in under
  * the top bar, with a round icon medallion and a dashed perforation burning down for the time it stays.
  * While a wallet prompt sits unanswered, a receipt without a fuse stays up to say where to look
  * (some wallets queue a request behind their toolbar icon instead of opening a window).

@@ -1,6 +1,6 @@
 // The /raid backdrop scene: the squad crouched on a dirt ridge with their gear out, ready to charge,
-// and the bandit camp they are about to hit sitting small and hazy on the far right (SPEC §7.4 cast,
-// §7.2 tokens). Two SVGs so each half can be placed and scaled on its own (squad bottom-left,
+// and the bandit camp they are about to hit sitting small and hazy on the far right.
+// Two SVGs so each half can be placed and scaled on its own (squad bottom-left,
 // camp right, above the "RAID" stamp). Decorative only: aria-hidden, no pointer events, CSS loops
 // that stop in low power and under reduced motion (globals.css), first frame composed.
 import type { ReactElement, ReactNode } from 'react';

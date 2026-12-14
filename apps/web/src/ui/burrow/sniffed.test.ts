@@ -1,4 +1,4 @@
-// "Noses at your door" on /burrow (owner's call, P7 open question 11).
+// "Noses at your door" on /burrow.
 import * as React from 'react';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -37,7 +37,7 @@ describe('SniffedNote', () => {
     expect(html(createElement(SniffedNote, { sniffs: [] }))).toBe('');
   });
 
-  it('has its own heading, under the page title (SPEC §11)', () => {
+  it('has its own heading, under the page title', () => {
     expect(html(createElement(SniffedNote, { sniffs: [scout] }))).toMatch(/<h2[^>]*>[^<]*Noses at your door/);
   });
 });

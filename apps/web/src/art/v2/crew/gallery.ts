@@ -114,7 +114,7 @@ function liveEntry(el: Element): GalleryEntry {
     height: H,
     create(ctx): GalleryItem {
       const s = crewStage(ctx, el);
-      // Read the toggle at action time (SPEC §9.6).
+      // Read the toggle at action time.
       const opts = () => {
         s.mouse.reducedMotion = ctx.settings.reducedMotion;
         return { reducedMotion: ctx.settings.reducedMotion };

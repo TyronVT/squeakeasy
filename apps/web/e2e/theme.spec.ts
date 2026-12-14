@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { isConsoleProblem } from './console';
 
 /**
- * Light / dark / auto theme (docs/ui-revision.md "Theming"):
+ * Light / dark / auto theme:
  *  - Settings has a "Theme" group with Auto / Light / Dark radios; the choice paints <html> and survives a reload;
  *  - Auto follows the device's colour scheme, live;
  *  - no flash: the inline <head> script paints the right theme before the body is parsed and before

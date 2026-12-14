@@ -1,4 +1,4 @@
-// Pure helpers for the packed-bits panel and the (fake) ciphertext handle chip (SPEC §9.3).
+// Pure helpers for the packed-bits panel and the (fake) ciphertext handle chip.
 import { COLUMNS, FORKS, unpackColumns, type Lane } from '@squeakeasy/rules';
 import { kindCode, unpackLayout, type PieceKind } from '@squeakeasy/rules/v2';
 import { hashSeed, rng } from '@/art/rng';
@@ -7,7 +7,7 @@ import { hashSeed, rng } from '@/art/rng';
 export const PACKED_BITS = COLUMNS * 2;
 
 export interface BitGroup {
-  /** "F1".."F6", or "Back door" for the gate (SPEC §1.1). */
+  /** "F1".."F6", or "Back door" for the gate. */
   label: string;
   /** Short label for narrow screens: "F1".."F6", "Door". */
   short: string;
@@ -45,7 +45,7 @@ export function binary16(packed: number): string {
 }
 
 // ---------------------------------------------------------------------------------------------
-// v2 layout register (PIVOT §3.1): an euint32, 5 bits per fork (2 lane + 3 kind), vault at 30–31.
+// v2 layout register: an euint32, 5 bits per fork (2 lane + 3 kind), vault at 30–31.
 // ---------------------------------------------------------------------------------------------
 
 /** Bits used by a packed v2 layout: all 32 of the euint32. */

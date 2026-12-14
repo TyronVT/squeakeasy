@@ -1,8 +1,8 @@
 'use client';
-// "Pick a target" as a stage-select screen (docs/ui-revision.md): target cards pinned up in a
+// "Pick a target" as a stage-select screen: target cards pinned up in a
 // staggered strip. Rivals are paper WANTED posters, bandit camps are ops-blue case folders. Hover / focus / tap selects a
-// slab: it zooms and opens its dossier; clicking the slab starts the raid (same as its Raid button). Balances stay sealed (SPEC §7.2: cipher teal handle chip),
-// so you choose on trophies and on the public manifest (PIVOT §2.3: piece kinds and counts, never
+// slab: it zooms and opens its dossier; clicking the slab starts the raid (same as its Raid button). Balances stay sealed,
+// so you choose on trophies and on the public manifest (piece kinds and counts, never
 // where they sit).
 import { useState, type CSSProperties, type MouseEvent, type ReactElement } from 'react';
 import { budgetOf, CREW_HP, GUARD_DAMAGE, PIECE_DAMAGE, pieceCount } from '@squeakeasy/rules/v2';

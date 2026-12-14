@@ -1,12 +1,12 @@
-/* /burrow as an immersive HUD screen (docs/ui-revision.md): the tunnel stage IS the screen and every
+/* /burrow as an immersive HUD screen: the tunnel stage IS the screen and every
    control floats over it. Two layouts, switched by WIDE (keep in sync with WIDE_MQ in Burrow.tsx):
    - wide (≥ 1100 px, landscape): fixed stage left of a right ops rail; squad tabs top-left, tools
      bottom-left, the big seal tile bottom-right.
    - narrow (phones, tablets, short landscape): the stage in the flow at full width ("dig down" on
-     portrait, SPEC §8.2), a fixed seal dock and an ops bottom sheet with a handle.
+     portrait), a fixed seal dock and an ops bottom sheet with a handle.
    Replay (both): cinematic. The stage fills the screen between letterbox bars, the HUD slides away and
    the replay controls become the bottom transport bar.
-   SPEC §7.2 colours: gold only on vault/loot numbers, cipher teal only on seal visuals, --bad for loss. */
+   Colours: gold only on vault/loot numbers, cipher teal only on seal visuals, --bad for loss. */
 
 .screen {
   --rail-w: clamp(300px, 27vw, 400px);
@@ -74,7 +74,7 @@
 }
 
 /* ====================================================================== squad (slot tabs) */
-/* Folder tabs standing on one baseline rule (docs/ui-revision.md "Shapes and materials"): the
+/* Folder tabs standing on one baseline rule: the
    selected tab is taller, paper, and breaks the rule so it joins what lies below; the others stand
    a step lower, a shade darker, behind the rule. */
 .squad {
@@ -380,7 +380,7 @@
   from { opacity: 0; transform: translateX(-50%) translateY(20px) scale(0.9); }
 }
 
-/* ---- seal effects (SPEC §9.3, cipher teal: these ARE encryption visuals) ---- */
+/* ---- seal effects (cipher teal: these ARE encryption visuals) ---- */
 /* While sealing: a teal scan beam sweeps the board and the edges glow. */
 .sealScan {
   position: absolute;
@@ -621,7 +621,7 @@
   pointer-events: none;
 }
 .packed { order: 0; }
-/* The rig kit (PIVOT §2.2) and the manifest slip: first in the rail, before the seal panel. */
+/* The rig kit and the manifest slip: first in the rail, before the seal panel. */
 .kitRail { order: -3; flex: none; }
 .manifestSlip { order: -2; flex: none; margin-top: 8px; }
 .kitSlot { position: relative; min-width: 0; container-type: inline-size; }
@@ -1174,7 +1174,7 @@
   .kitSlot { margin-bottom: 14px; transition: opacity var(--dur-3) var(--ease-out); }
   .screen[data-view='replay'] .kitSlot { opacity: 0; visibility: hidden; }
 
-  /* Full-bleed stage: the four lanes get the whole width (~85–95 px at 375, SPEC §8.2). */
+  /* Full-bleed stage: the four lanes get the whole width (~85–95 px at 375). */
   .stageWrap { margin-inline: calc(var(--side-l) * -1) calc(var(--side-r) * -1); }
   .stage { aspect-ratio: 1.85; }
   .stageWrap::after {

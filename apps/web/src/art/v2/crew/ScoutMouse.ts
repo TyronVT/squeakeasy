@@ -38,7 +38,7 @@ const SCARF_FLAP = 0.14;
 const TWITCH = { count: 3, at: 0.14, every: 0.11, nod: 0.07, dur: 0.045 } as const;
 
 /**
- * The scout (PIVOT §2.9, §4 pack C): a small, quick mouse in a green scarf that runs one lane
+ * The scout (art pack C): a small, quick mouse in a green scarf that runs one lane
  * through three forks, sniffs at each, and shows the asker's own answer. Origin at the feet,
  * facing +x. Built from the raider's `mouse.*` parts plus `scout.scarf*`.
  *

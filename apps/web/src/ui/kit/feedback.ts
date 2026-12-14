@@ -1,7 +1,7 @@
 'use client';
-// Feedback helpers shared by every kit control (docs/ui-revision.md "Feedback everywhere"):
+// Feedback helpers shared by every kit control:
 // press/hover sounds, haptics, ripples, pointer tilt and screen shake. All of them respect reduced
-// motion (SPEC §9.6) and low power (SPEC §11) by reading the store at call time.
+// motion and low power by reading the store at call time.
 import { useMemo } from 'react';
 import { sfx } from '@/audio/sfx';
 import { selectLowPower, selectReducedMotion, useGame } from '@/store/useGame';

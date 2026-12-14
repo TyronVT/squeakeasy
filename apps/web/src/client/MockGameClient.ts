@@ -1,4 +1,4 @@
-// SPEC §5: the prototype's simulation (docs/prototype.html) behind the GameClient interface.
+// The prototype's simulation behind the GameClient interface.
 // Game rules come from @squeakeasy/rules; this file only keeps the world state and its clock.
 // Pure TS (no React, no Pixi), so it runs in Vitest with an in-memory storage and no delays.
 import {
@@ -528,7 +528,7 @@ export class MockGameClient implements GameClient {
     };
   }
 
-  /** The tokens still in play, newest first: the newest per rival (rules v2 `newestRevenge`, P7 open question 9). */
+  /** The tokens still in play, newest first: the newest per rival (rules v2 `newestRevenge`). */
   private liveRevenge(): RevengeToken<string>[] {
     return newestRevengeFirst(this.w.revenge, (tok) => tok);
   }
@@ -917,13 +917,13 @@ export class MockGameClient implements GameClient {
     const w = this.w;
     const t = w.targets.find((x) => x.id === targetId);
     if (!t) throw new Error('That burrow is gone');
-    // Camps keep no seal to sniff, as on chain (owner's call, P7 open question 7).
+    // Camps keep no seal to sniff, as on chain.
     if (t.kind === 'camp') throw new Error(NO_CAMP_SNIFF);
     const key = this.sniffKey(t);
     const entry = w.sniffs[key] ?? { spent: 0, asked: [] };
     const cap = this.whiskerCap();
     // Rules v2 `sniffProblem`, in the contract's order: a bad question, the target's shutters (they stop every
-    // sniff, a revenge raid's too: P7 open question 8), the seal's limit, whiskers.
+    // sniff, a revenge raid's too), the seal's limit, whiskers.
     const problem = sniffProblem(question, {
       whiskers: this.whiskersNow().whiskers,
       spentOnSeal: entry.spent,
@@ -1054,7 +1054,7 @@ export class MockGameClient implements GameClient {
         this.pruneSniffs();
       }
     }
-    // Intel: only lanes the crew walked, in columns it reached (SPEC §9.3/§9.4, rules v2 revealedCells).
+    // Intel: only lanes the crew walked, in columns it reached (rules v2 revealedCells).
     w.intel[t.id] = revealedCells(outcome, route).map(
       (c): IntelDot => ({ col: c.col, lane: c.lane, kind: c.kind, bad: c.col < FORKS ? c.kind !== 'clear' : !outcome.vaulted }),
     );

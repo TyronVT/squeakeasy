@@ -1,5 +1,5 @@
-// SPEC §5: the one interface the UI talks to. MockGameClient now, FhevmGameClient in M8.
-// v2 since P4 (docs/PIVOT.md §3.3): layouts carry piece kinds and a public manifest, raids carry a
+// the one interface the UI talks to. MockGameClient now, FhevmGameClient in M8.
+// v2 since P4: layouts carry piece kinds and a public manifest, raids carry a
 // crew, outcomes carry fork events. Types come from @squeakeasy/rules/v2.
 // Pure types: no React, no Pixi.
 import type {
@@ -32,7 +32,7 @@ export type {
   UpgradeKey,
 } from '@squeakeasy/rules/v2';
 
-/** Three plain mice: always unlocked, never countered and never weak (PIVOT §2.1). */
+/** Three plain mice: always unlocked, never countered and never weak. */
 export const PLAIN_CREW: Crew = ['plain', 'plain', 'plain'];
 
 export type RaidStage = 'encrypting' | 'submitted' | 'computing' | 'decrypting' | 'done';
@@ -78,7 +78,7 @@ export const CHECKLIST: readonly { key: ChecklistKey; label: string }[] = [
 /** Where the player is in the loop (highlights the home page ring). */
 export type LoopPhase = 'rig' | 'bank' | 'raid' | 'replay' | 'loot' | 'upgrade';
 
-/** Owner's view of their own state: balances shown decrypted (SPEC §5). */
+/** Owner's view of their own state: balances shown decrypted. */
 export interface PlayerState {
   name: string;
   now: GameMinutes;
@@ -91,14 +91,14 @@ export interface PlayerState {
   energyMax: number;
   /** Minutes until the next energy point (null when full). */
   energyNextIn: number | null;
-  /** Whiskers: the public sniff currency (PIVOT §2.5). A scout costs 1, the vault question 2. */
+  /** Whiskers: the public sniff currency. A scout costs 1, the vault question 2. */
   whiskers: number;
   /** Whisker cap at the `nose` level (rules v2 `whiskerCap`). */
   whiskersMax: number;
   /** Game minutes until the next whisker grows back (null when full). */
   whiskersNextIn: number | null;
   /**
-   * Revenge tokens this player holds (PIVOT §2.6), newest first: one per rival raid on them, valid
+   * Revenge tokens this player holds, newest first: one per rival raid on them, valid
    * `REVENGE_TTL_MIN` game minutes, single use. Only the newest per rival counts (a newer raid by the same
    * rival replaces the older token), so a rival appears at most once. Used and expired ones stay listed
    * for a while.
@@ -142,7 +142,7 @@ export interface TargetSummary {
   kind: TargetKind;
   trophies: number;
   /**
-   * Public piece counts of the layout that defends this target's next raid (PIVOT §2.3).
+   * Public piece counts of the layout that defends this target's next raid.
    * Positions, lanes and the vault stay sealed.
    */
   manifest: Manifest;
@@ -204,7 +204,7 @@ export interface RevengeEntry {
   minutesLeft: number;
 }
 
-/** One sniff the player asked, and the answer only they can decrypt (PIVOT §2.5, §2.9). */
+/** One sniff the player asked, and the answer only they can decrypt. */
 export interface SniffRecord {
   question: SniffQuestion;
   /** A scout's 3-bit mask (bit i = fork from + i blocks the lane), or 1 / 0 for the vault question. */
@@ -213,7 +213,7 @@ export interface SniffRecord {
 }
 
 /**
- * A sniff a rival asked about your burrow (PIVOT §2.5). Everyone can see the question; only the asker can
+ * A sniff a rival asked about your burrow. Everyone can see the question; only the asker can
  * read the answer, so the defender never learns what it told them.
  */
 export interface SniffOnYou {
@@ -255,7 +255,7 @@ export interface SniffReceipt extends SniffRecord {
 export interface DefenseReport {
   attacker: string;
   route: Route;
-  /** The attacker's crew (the defender may decrypt it, PIVOT §2.4). */
+  /** The attacker's crew (the defender may decrypt it). */
   crew: Crew;
   /** The layout that defended (auto-filled if the slot was never sealed). */
   layout: Layout;
@@ -287,7 +287,7 @@ export interface GameClient {
   getState(): Promise<PlayerState>;
   /**
    * Seal a layout with its public manifest. Fails (ok: false) on a locked piece or an over-budget
-   * manifest. A layout that does not match its manifest is accepted but defends nothing (PIVOT §2.3).
+   * manifest. A layout that does not match its manifest is accepted but defends nothing.
    */
   sealLayout(slot: number, layout: Layout, manifest: Manifest): Promise<TxReceipt>;
   bank(dir: 'toVault' | 'toStore', amount: number): Promise<TxReceipt>;
@@ -297,19 +297,19 @@ export interface GameClient {
   startUpgrade(key: UpgradeKey): Promise<TxReceipt>;
   getLog(): Promise<ChainLogEntry[]>;
   /**
-   * Ask the layout that defends `targetId`'s next raid one question (PIVOT §2.5, §2.9). The question
+   * Ask the layout that defends `targetId`'s next raid one question. The question
    * is public; the answer is decrypted for the asker only. Spends whiskers (scout 1, vault 2) within
    * the per-seal limit. Refused on camps and while the target's shutters are down. Throws with a
    * player-facing message (whiskers, the seal's limit, shutters, a revert).
    */
   sniff(targetId: string, question: SniffQuestion): Promise<SniffReceipt>;
   /**
-   * Hit back at the rival who raided you (PIVOT §2.6): the token from `raidId` must be yours, unused,
+   * Hit back at the rival who raided you: the token from `raidId` must be yours, unused,
    * unexpired and the newest from that rival. Costs no energy and ignores their shutters; otherwise a normal raid. Throws like `raid`.
    */
   revenge(raidId: string, route: Route, crew: Crew, onProgress?: (s: RaidStage) => void): Promise<RaidResult>;
 
-  // ---- mock only (SPEC §5) ----
+  // ---- mock only ----
   advanceTime?(minutes: number): Promise<void>;
   simulateIncomingRaid?(): Promise<DefenseReport | null>;
   /** Mock: Sleep 8h, with an incoming raid attempt in the middle. */
@@ -339,7 +339,7 @@ export interface GameClient {
   setPhase(phase: LoopPhase): Promise<void>;
 }
 
-/** Mock latency per raid stage (SPEC §5). */
+/** Mock latency per raid stage. */
 export type MockLatency = 'fast' | 'sepolia';
 export const STAGE_DELAY_MS: Record<MockLatency, number> = { fast: 600, sepolia: 12_000 };
 

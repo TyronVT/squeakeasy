@@ -1,4 +1,4 @@
-/* Home HUD over the splash (docs/ui-revision.md "Home"). The splash keeps its right 45 % and the
+/* Home HUD over the splash. The splash keeps its right 45 % and the
    top/bottom bands calm (src/scene/splash/layout.ts CALM); the HUD lives there. Entrances: tiles fly
    in from the right (60 ms stagger), the plate from the left, resources from the top, the wordmark
    drops letter by letter. Idle: tile glints, the RAID halo breathes. Everything animates transform /
@@ -8,7 +8,7 @@
 .home {
   --focus-ring: var(--text);
   --cw: clamp(470px, 41vw, 650px);
-  /* Home-only theme knobs (docs/ui-revision.md "Theming"). Dark values are the pre-theming look; the
+  /* Home-only theme knobs. Dark values are the pre-theming look; the
      light block below swaps them for the daylight burrow. Everything else uses the global tokens. */
   --home-bg: #120a07;
   --grade-rgb: 14, 8, 5;
@@ -161,7 +161,7 @@
     letter-bob 6s ease-in-out infinite;
   animation-delay: calc(var(--l) * 45ms + 250ms), calc(var(--l) * 110ms + 2.5s);
 }
-/* "easy" in lantern light (not gold: gold is for vault numbers only, SPEC §7.2). */
+/* "easy" in lantern light (not gold: gold is for vault numbers only). */
 .letter:nth-child(n + 7) { color: var(--glow); }
 @keyframes letter-drop {
   0% { opacity: 0; transform: translateY(-70px) rotate(-14deg) scale(1.3); }

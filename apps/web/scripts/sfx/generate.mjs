@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Squeakeasy SFX generator (SPEC §10).
+// Squeakeasy SFX generator.
 //
 // Synthesises every sound named in src/audio/names.ts with a small, deterministic sfxr-style synth
 // (band-limited oscillators, ADSR, pitch glides / vibrato, biquad filters, soft clipping). No samples

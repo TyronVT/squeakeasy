@@ -1,5 +1,5 @@
 'use client';
-// /dev/gallery cards for P5 (PIVOT §2.5, §2.6): the /raid sniff panel and the defense report's
+// /dev/gallery cards for P5: the /raid sniff panel and the defense report's
 // revenge slip, each with play buttons. DOM only (the slip mounts pack D's stamp on its own tiny
 // canvas). Actions are static closures, so they drive a module store read through useSyncExternalStore.
 // Listed in /dev/gallery through `domGalleryEntries` in `dev/gallery/registry.ts`.

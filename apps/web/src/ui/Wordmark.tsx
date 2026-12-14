@@ -1,6 +1,6 @@
 import { css } from '@/art/tokens';
 
-/** Mascot mark: round mouse head peeking over a cipher padlock (SPEC §1.1). */
+/** Mascot mark: round mouse head peeking over a cipher padlock. */
 export function MascotMark({ size = 32, title }: { size?: number; title?: string }) {
   const o = css('outline');
   return (

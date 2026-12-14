@@ -15,7 +15,7 @@ const CLODS = [
 ] as const;
 
 /**
- * Mole bouncer (SPEC §7.4). Origin at the ground point under the mound.
+ * Mole bouncer. Origin at the ground point under the mound.
  *
  * Rig (all exposed for M2):
  * - `lift`: rises out of / sinks into the burrow (y), masked below ground.
@@ -38,7 +38,7 @@ export class Mole extends Container {
   readonly pan: PartSprite;
   readonly mound: PartSprite;
   readonly clods: PartSprite[];
-  /** Read when a motion method is called (SPEC §9.6). */
+  /** Read when a motion method is called. */
   reducedMotion = false;
 
   private readonly clip: Graphics;

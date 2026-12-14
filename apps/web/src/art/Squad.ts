@@ -6,11 +6,11 @@ import { Mouse, type MouseRole } from './Mouse';
 import { rng } from './rng';
 
 // -----------------------------------------------------------------------------
-// Follow-the-leader (SPEC §9.1), done deterministically.
+// Follow-the-leader, done deterministically.
 //
-// The spec describes followers chasing "the leader's position from 180 ms ago (ring
+// The obvious version has followers chase "the leader's position from 180 ms ago (a ring
 // buffer of positions)". A ring buffer sampled by a per-frame ticker cannot live inside
-// the replay's single paused master timeline (SPEC §9.2): seeking, skipping or running
+// the replay's single paused master timeline: seeking, skipping or running
 // at 2x would desync it. So the trail is planned up front, at build time, as ordinary
 // GSAP tweens:
 //
@@ -39,7 +39,7 @@ export const FOLLOW = {
   /** Extra lag (and hop offset) per further follower (s). */
   stagger: 0.06,
   /** Formation spacing per rank, along the path (px, Squad-local). */
-  // SPEC §9.1 starts at 18 px; tuned to 24 so followers' faces are not hidden behind the leader.
+  // Started at 18 px; tuned to 24 so followers' faces are not hidden behind the leader.
   spacing: 24,
   /** Max vertical jitter per follower (px). */
   jitter: 6,
@@ -52,8 +52,8 @@ export const FOLLOW = {
 /** Staggers of the squad-level motions (s). */
 export const SQUAD_STAGGER = {
   anticipate: 0.03,
-  flinch: 0.05, // SPEC §9.5
-  celebrate: 0.04, // SPEC §9.1
+  flinch: 0.05,
+  celebrate: 0.04,
   sadDroop: 0.05,
   fallInPit: 0.08,
 } as const;
@@ -311,12 +311,12 @@ export interface SquadOptions {
   roles?: readonly MouseRole[];
   /** Seeds the per-member vertical jitter (default DEFAULT_SQUAD_SEED). */
   seed?: number;
-  /** Formation spacing per rank in px (default FOLLOW.spacing = 24; SPEC §9.1 starting value was 18). */
+  /** Formation spacing per rank in px (default FOLLOW.spacing = 24; the starting value was 18). */
   spacing?: number;
 }
 
 /**
- * A raid squad (SPEC §9.1): `members[0]` is the leader at the front, the rest follow in rank
+ * A raid squad: `members[0]` is the leader at the front, the rest follow in rank
  * order. Coordinates are in the Squad's local space (M3 walks it between `floorPoint`s).
  *
  * Planning: `hopTo` / `walkPath` / `place` keep a *planned* position and facing per member,
@@ -368,7 +368,7 @@ export class Squad extends Container {
     return trailFor(this.members.length);
   }
 
-  /** Reduced-motion variants (SPEC §9.6); read when a motion is built. */
+  /** Reduced-motion variants; read when a motion is built. */
   get reducedMotion(): boolean {
     return this._reducedMotion;
   }
@@ -511,7 +511,7 @@ export class Squad extends Container {
     return this.leader.lookAround();
   }
 
-  /** Pause or resume every member's idle loops (hit-stop, SPEC §9.5). */
+  /** Pause or resume every member's idle loops (hit-stop). */
   setFrozen(on: boolean): this {
     for (const m of this.members) m.setFrozen(on);
     return this;

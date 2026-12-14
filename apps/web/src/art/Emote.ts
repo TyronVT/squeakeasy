@@ -16,7 +16,7 @@ export type EmoteKind = BubbleKind | FxKind;
 export const EMOTE_KINDS: readonly EmoteKind[] = [...BUBBLE_KINDS, ...FX_KINDS];
 
 export interface EmotePopOptions {
-  /** Fade in instead of scaling (SPEC §9.6). */
+  /** Fade in instead of scaling. */
   reducedMotion?: boolean;
 }
 
@@ -25,7 +25,7 @@ export function isBubbleKind(kind: EmoteKind): kind is BubbleKind {
 }
 
 /**
- * One emote or FX sprite (SPEC §9.1, §9.5): `?`/`!`/`♥`/`…` bubbles, dizzy star, poof,
+ * One emote or FX sprite: `?`/`!`/`♥`/`…` bubbles, dizzy star, poof,
  * sparkle, sweat drop. Built from baked parts; animate the container.
  */
 export class Emote extends Container {

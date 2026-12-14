@@ -1,4 +1,4 @@
-// Raider bots (PIVOT §5) and the decisions they make. Decisions that depend only on public
+// Raider bots and the decisions they make. Decisions that depend only on public
 // information (manifest, sniff answers) are cached per key, with seeds derived from the key.
 import {
   COLUMNS,
@@ -38,7 +38,7 @@ import {
 import { hashSeed, pick, randInt, rng, type Rand } from './rng';
 
 export type SniffVariant = 'A2' | 'A3' | 'A6' | 'B' | 'A3+B' | 'A6+B' | 'S' | 'S+B' | 'C' | 'C+B';
-/** PIVOT §2.5 families, plus the scout family S (asked for after P1's first gate). */
+/** The original families, plus the scout family S (asked for after P1's first gate). */
 export const SNIFF_VARIANTS: SniffVariant[] = ['A2', 'A3', 'A6', 'B', 'A3+B', 'A6+B', 'S', 'S+B'];
 /** Exploratory lane family, reported separately and never chosen by the gates. */
 export const EXPLORATORY_VARIANTS: SniffVariant[] = ['C', 'C+B'];

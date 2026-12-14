@@ -244,9 +244,9 @@ function roundSection(r: RoundResult, g: Gates, stakes: Stakes): string {
     '',
   );
 
-  out.push('#### Exploratory: a lane family (not in PIVOT §2.5, never used by the gates)', '');
+  out.push('#### Exploratory: a lane family (not one of the original families, never used by the gates)', '');
   out.push(
-    'C: "does anything at fork *j* cover lane *l*?" PIVOT §5\'s no-go fallback ships "lane and vault questions"; this is data for that call.',
+    'C: "does anything at fork *j* cover lane *l*?" The no-go fallback ships "lane and vault questions"; this is data for that call.',
     '',
   );
   out.push(
@@ -345,8 +345,8 @@ export function writeReport(results: RoundResult[], stakes: Stakes): string {
   const failed = final.g.gates.filter((x) => !x.pass).map((x) => x.id);
   out.push(
     g12
-      ? `**G1 and G2 pass on ${final.r.round}**, so by PIVOT §5 the pivot is not a no-go.`
-      : `**${failed.filter((x) => x === 'G1' || x === 'G2').join(' and ')} ${failed.filter((x) => x === 'G1' || x === 'G2').length > 1 ? 'fail' : 'fails'} on ${final.r.round}**. By PIVOT §5's rule that is a no-go: ship the baseline plus sniff (lane and vault questions only) and revenge raid.`,
+      ? `**G1 and G2 pass on ${final.r.round}**, so the rules pass the balance gate.`
+      : `**${failed.filter((x) => x === 'G1' || x === 'G2').join(' and ')} ${failed.filter((x) => x === 'G1' || x === 'G2').length > 1 ? 'fail' : 'fails'} on ${final.r.round}**. By the balance gate's rule that is a no-go: ship the baseline plus sniff (lane and vault questions only) and revenge raid.`,
     '',
     `Failing on ${final.r.round}: ${failed.length ? failed.join(', ') : 'none'}. The go / no-go decision is the owner's.`,
     '',
@@ -381,7 +381,7 @@ export function writeReport(results: RoundResult[], stakes: Stakes): string {
     '- Raider bots plan on sampled beliefs (1,000 layouts for crew choice, 400 for sniff and route plans, 160 for the repeat raid), so plans are near-optimal, not optimal.',
     '- "Loot" is pantry plus vault gold at fixed stakes (pantry 1600, vault 1600). A vault-heavy or pantry-heavy economy would weigh the vault sniff differently, and so does the share a vaulted raid takes (half until round 4, a quarter from round 5).',
     '- A raid walks every fork it survives, and each fork holds one piece, so a survived raid shows a safe lane at every fork. That pantry snowball is structural: in P6 exploration, budget, costs and damage moved G5 by a point or two; the vault\u2019s share moved it most.',
-    '- A scout answers about cells the route may never walk. That is deliberate (a sniff is a paid question), but the privacy rule in PIVOT §3.2 would need an explicit "except what a sniff answers" clause.',
+    '- A scout answers about cells the route may never walk. That is deliberate (a sniff is a paid question), but the privacy rule would need an explicit "except what a sniff answers" clause.',
     '- Sniff bots spend whiskers greedily by expected loot. When the vault question costs 2, they weigh it against the best cheap question plus its best follow-up.',
     '- The repeat raider plans as if the layout were unchanged. Against `adaptive` that belief is stale on purpose: it measures what re-rigging costs a raider who keeps coming back.',
     '- `repeat-deck` assumes every deck slot is built by the same bot, independently. A real defender may fill slots alike or differently; it cannot hide which slot is next, and the next slot\u2019s manifest is public.',

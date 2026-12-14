@@ -1,5 +1,4 @@
-/* IconButton: Bloons/Clash round (or hex) socket button, or a square keycap (`shape="square"`,
-   docs/ui-revision.md "Shapes and materials"). 'ink' is the themed chrome socket. */
+/* IconButton: Bloons/Clash round (or hex) socket button, or a square keycap (`shape="square"`). 'ink' is the themed chrome socket. */
 .ib {
   --lift: 0px;
   --s: 1;

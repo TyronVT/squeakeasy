@@ -1,5 +1,5 @@
 'use client';
-// Route transitions (docs/ui-revision.md "RouteVeil"): a same-origin link click (or `navigate()`)
+// Route transitions: a same-origin link click (or `navigate()`)
 // shows a top progress bar at once; if the route takes longer than 150 ms, two plank doors
 // slam shut with the digging mouse in the middle; when the new pathname renders they open again.
 // A fast route (no shutters) still gets a lantern-edged sweep across the new screen on arrival.

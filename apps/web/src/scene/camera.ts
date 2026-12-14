@@ -1,10 +1,10 @@
 'use client';
-// SPEC §8.2 portrait "dig down": the camera follows the crew vertically, easing toward it
+// Portrait "dig down": the camera follows the crew vertically, easing toward it
 // (lerp 0.12 per 60 fps frame), clamped to the world. Pure math below; `FollowCamera` drives it.
 import type { Ticker } from 'pixi.js';
 
 export const FOLLOW = {
-  /** Fraction of the remaining distance covered per 60 fps frame (SPEC §8.2). */
+  /** Fraction of the remaining distance covered per 60 fps frame. */
   lerp: 0.12,
   /** Where the crew sits in the viewport, as a fraction of its height from the top. */
   anchor: 0.42,

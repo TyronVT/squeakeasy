@@ -1,4 +1,4 @@
-// Trap, sealed-fog, padlock and scorch parts (SPEC §7.4, §9.3).
+// Trap, sealed-fog, padlock and scorch parts.
 // Runtime-pure: only type imports from Pixi, so the geometry helpers are unit-testable.
 import type { PartDef } from '../ArtKit';
 import type { Pen } from '../pen';

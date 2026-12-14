@@ -1,5 +1,5 @@
-// P1 balance simulation (PIVOT §5). `pnpm --filter @squeakeasy/rules sim [--raids N] [--rounds a,b]`.
-// Writes docs/balance/report.md and docs/balance/results.json.
+// P1 balance simulation. `pnpm --filter @squeakeasy/rules sim [--raids N] [--rounds a,b]`.
+// Writes sim/out/report.md and sim/out/results.json.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -172,7 +172,7 @@ function main(): void {
   const only = arg('rounds')?.split(',');
   const rounds = ROUNDS.filter((r) => !only || only.includes(r.name));
   const here = dirname(fileURLToPath(import.meta.url));
-  const outDir = resolve(here, arg('out') ?? '../../../docs/balance');
+  const outDir = resolve(here, arg('out') ?? 'out');
   // `--save f.json` runs and saves rounds without a report; `--from a.json,b.json` reports saved rounds.
   // Together they let rounds run in parallel processes.
   const from = arg('from')?.split(',');

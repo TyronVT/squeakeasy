@@ -1,7 +1,7 @@
-/* Squeakeasy shared styles. Colours mirror src/art/tokens.ts (SPEC §7.2):
+/* Squeakeasy shared styles. Colours mirror src/art/tokens.ts:
    gold = vault, coins, loot only · cipher teal = encryption visuals only · trap red = traps only.
-   "Burrow Ops" HUD revision (docs/ui-revision.md): the app is a full-screen game, not a paper document.
-   Two themes (docs/ui-revision.md "Theming"): dark = lantern-lit ink chrome, light = daylight burrow.
+   "Burrow Ops" HUD revision: the app is a full-screen game, not a paper document.
+   Two themes: dark = lantern-lit ink chrome, light = daylight burrow.
    Palette constants below are the same in both; theme-dependent colours live in the semantic tokens
    further down (--bg, --text, --surface-*, --panel-*, ...). Components use those, never raw hex. */
 :root {
@@ -34,7 +34,7 @@
   --radius: 14px;
   --radius-lg: 20px;
 
-  /* ---- HUD tokens (docs/ui-revision.md "Visual language") ---- */
+  /* ---- HUD tokens ---- */
   /* Legacy, DARK-ONLY (theme-invariant): kept so unconverted code keeps its look. New code uses
      --bg / --panel-glass / --panel-glass-soft / --panel-line / --text-soft instead. */
   --hud-ink: #1d120d;
@@ -71,7 +71,7 @@
 }
 
 /* =====================================================================================
-   Semantic theme tokens (docs/ui-revision.md "Theming"). DARK is the default and is exactly the
+   Semantic theme tokens. DARK is the default and is exactly the
    original look; LIGHT ("daylight burrow") overrides every token below. <html data-theme> is set
    before first paint by the inline script in app/layout.tsx.
    "Surface" = the chrome family (ink in dark, sand in light): ink tiles/buttons, medals, tabs.
@@ -90,7 +90,7 @@
     radial-gradient(rgba(251, 244, 230, 0.05) 1px, transparent 1.6px) 0 0 / 26px 26px,
     #1d120d;
   /* Soil strata behind the page (straight, near-level layers + buried pebbles + grain): the ground
-     the burrow is dug into. Materials, not hatch (docs/ui-revision.md "Shapes and materials"). */
+     the burrow is dug into. Materials, not hatch. */
   --bg-strata:
     radial-gradient(ellipse 46px 11px at 22% 34%, rgba(164, 138, 116, 0.09), transparent 70%) 0 0 / 310px 170px,
     radial-gradient(ellipse 30px 8px at 68% 72%, rgba(0, 0, 0, 0.22), transparent 70%) 0 0 / 250px 130px,
@@ -104,7 +104,7 @@
   --text-on-accent: #2b1a14;
   /* Opposite of --text: for a chip filled with --text (paper-on-ink flips to ink-on-paper). */
   --text-inverse: #2b1a14;
-  /* Text-safe versions of the reserved colours, for text on --bg / glass / surfaces (SPEC §7.2).
+  /* Text-safe versions of the reserved colours, for text on --bg / glass / surfaces.
      On paper surfaces use the palette ones (--vault-deep, --cipher-ink, ...) as before. */
   --loot-text: #fff1b0;
   --cipher-text: #dcf6f1;
@@ -274,7 +274,7 @@
 }
 
 /* =====================================================================================
-   Materials (docs/ui-revision.md "Shapes and materials"). Each token is one or more
+   Materials. Each token is one or more
    `background` shorthand LAYERS (image + position / size): put them first in a `background:`
    list, above the surface colour, e.g. `background: var(--tex-ruled), var(--ui-paper);`.
    Declared on :root, so the --text-rgb ones follow the theme. All are faint by design: text
@@ -285,7 +285,7 @@
   --tex-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .17 0 0 0 0 .1 0 0 0 0 .08 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px;
   /* Ledger / index-card rules on paper (ink lines, both themes: paper is paper in both). */
   --tex-ruled: repeating-linear-gradient(180deg, transparent 0 25px, rgba(43, 26, 20, 0.08) 25px 26px) 0 14px;
-  /* Blueprint drafting grid (cipher teal: encryption / plans / routes only, SPEC §7.2). */
+  /* Blueprint drafting grid (cipher teal: encryption / plans / routes only). */
   --tex-blueprint:
     linear-gradient(rgba(67, 214, 197, 0.2) 1px, transparent 1px) -1px -1px / 48px 48px,
     linear-gradient(90deg, rgba(67, 214, 197, 0.2) 1px, transparent 1px) -1px -1px / 48px 48px,
@@ -344,7 +344,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-touc
 code { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 0.88em; overflow-wrap: anywhere; }
 
 /* Focus ring: ink on paper, paper on the dark chrome (--focus-ring is set per surface).
-   Cipher teal is reserved for encryption visuals (SPEC §7.2). */
+   Cipher teal is reserved for encryption visuals. */
 :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 
 /* "Skip to content": the first tab stop on every page, ink on paper, shown only while focused. */
@@ -458,7 +458,7 @@ main { padding: 16px; max-width: 1280px; margin: 0 auto; }
   cursor: not-allowed; box-shadow: none; transform: translateY(2px); filter: grayscale(0.85); opacity: 0.6;
   border-style: dashed;
 }
-/* Primary is ink: gold is reserved for the vault, coins and loot (SPEC §7.2). Secondary: paper. */
+/* Primary is ink: gold is reserved for the vault, coins and loot. Secondary: paper. */
 .btn.quiet { background: linear-gradient(180deg, #fff 0%, var(--card) 60%); color: var(--ui-ink); }
 .btn.quiet::after { background: linear-gradient(90deg, transparent, rgba(255, 210, 122, 0.55), transparent); }
 .btn.small { min-height: 44px; padding: 0 14px; font-size: 0.95rem; border-width: 2.5px; border-radius: 9px; }
@@ -540,7 +540,7 @@ main { padding: 16px; max-width: 1280px; margin: 0 auto; }
 :root[data-theme-switch]::view-transition-new(root) { z-index: 2; }
 :root[data-theme-switch]::view-transition-old(root) { z-index: 1; }
 
-/* Low power (SPEC §11): no backdrop blur anywhere. */
+/* Low power: no backdrop blur anywhere. */
 :root[data-power='low'] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 
 /* ---------- /dev/gallery (dev only: a plain paper workbench) ---------- */

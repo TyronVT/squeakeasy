@@ -28,7 +28,7 @@ export interface ControllerOptions {
 }
 
 /**
- * Playback control over one compiled master timeline (SPEC §9.2): play, pause,
+ * Playback control over one compiled master timeline: play, pause,
  * 1x/2x via timeScale, skip (to `gate` if reached, else `outro`), restart.
  */
 export class ReplayController {
@@ -118,7 +118,7 @@ export class ReplayController {
   }
 
   /**
-   * Hit-stop (SPEC §9.5): hold the timeline for `seconds` (at 1x) and freeze ambient tickers,
+   * Hit-stop: hold the timeline for `seconds` (at 1x) and freeze ambient tickers,
    * then carry on. This is the "equal-length gap": the replay's beat times stay as planned and
    * the pause is added in real time. Ignored while seeking or paused.
    */

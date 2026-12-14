@@ -5,7 +5,7 @@ import type { FxOneShot, HazardElement, ScoutMark, ScoutResult, SniffResult } fr
 import { BURST_FOR, scoutResultFromMask } from '@/art/v2/contracts';
 import { FX_GEO } from './geo';
 
-/** Reduced motion (SPEC §9.6): at most this many particles per effect. */
+/** Reduced motion: at most this many particles per effect. */
 export const REDUCED_PARTICLES = 3;
 
 /** Reduced-motion cross-fade length, s. */

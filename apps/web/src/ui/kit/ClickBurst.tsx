@@ -1,7 +1,7 @@
 'use client';
-// Global click burst (docs/ui-revision.md): every pointerdown anywhere pops an ink-and-lantern star
+// Global click burst: every pointerdown anywhere pops an ink-and-lantern star
 // burst + ring at the pointer. Pooled DOM nodes animated with WAAPI (transform/opacity only).
-// Off under reduced motion and low power; 3 sparks instead of 7 on coarse pointers (SPEC §9.6, §11).
+// Off under reduced motion and low power; 3 sparks instead of 7 on coarse pointers.
 import { useEffect, useRef, type ReactElement } from 'react';
 import { sfx } from '@/audio/sfx';
 import { lowPower, motionReduced } from './feedback';

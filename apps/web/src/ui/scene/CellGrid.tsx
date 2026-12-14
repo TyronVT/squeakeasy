@@ -1,5 +1,5 @@
 'use client';
-// SPEC §8.3: every cell is reachable by keyboard (and taps) through a DOM overlay of transparent
+// Every cell is reachable by keyboard (and taps) through a DOM overlay of transparent
 // buttons laid over the canvas, `aria-label="Fork 3, lane 2"`. One tab stop; arrow keys move.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { COLS, GATE_COL, LANES, cellRect, type SceneLayout } from '@/scene/layout';
@@ -28,7 +28,7 @@ interface Box {
   h: number;
 }
 
-/** "Fork 3, lane 2" / "Back door, lane 1" (1-based, SPEC §1.1 terms). */
+/** "Fork 3, lane 2" / "Back door, lane 1" (1-based). */
 export function cellLabel(col: number, lane: number): string {
   return `${col === GATE_COL ? 'Back door' : `Fork ${col + 1}`}, lane ${lane + 1}`;
 }

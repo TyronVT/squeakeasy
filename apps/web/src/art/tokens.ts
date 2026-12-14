@@ -1,4 +1,4 @@
-// Art tokens (SPEC §7.2). Hex numbers for Pixi; use `css()` for DOM/SVG.
+// Art tokens. Hex numbers for Pixi; use `css()` for DOM/SVG.
 export const C = {
   outline: 0x2b1a14,
   sky: 0xf6e7c8, grass: 0x7fbf5f, grassDark: 0x5c9a46,

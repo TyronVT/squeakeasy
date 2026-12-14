@@ -6,7 +6,7 @@ Squeakeasy is a raid-and-defend game built on [Zama FHEVM](https://docs.zama.ai/
 
 Entry for the Zama Developer Program, Season 5 (Confidential Gaming).
 
-- **Play:** https://squeakeasy-pi.vercel.app (Sepolia; needs a wallet with Sepolia ETH)
+- **Play:** https://squeakeasy.atalusan.com (Sepolia; needs a wallet with Sepolia ETH)
 - **Contract:** `SqueakeasyGameV2` at [`0x4884A5184e4f817173c1cE51d3839784C456484A`](https://sepolia.etherscan.io/address/0x4884A5184e4f817173c1cE51d3839784C456484A) on Sepolia
 - **No wallet?** `pnpm dev` runs the whole game in your browser in mock mode ([Run it](#run-it))
 
@@ -72,13 +72,13 @@ apps/web             Next.js 15 app. GameClient interface with two implementatio
                      Rendering: DOM UI + one PixiJS v8 scene; GSAP replays compiled from the decrypted outcome.
 ```
 
-Contract and mock agree with the rules package through parity tests (mock vs rules, contract vs rules). Chain setup, deployment and the environment variables are in [`docs/CHAIN.md`](docs/CHAIN.md).
+Contract and mock agree with the rules package through parity tests (mock vs rules, contract vs rules). Chain setup and the environment variables are under [Run it](#run-it).
 
 Measured gas on Sepolia (2026-12-03): `register` 11.9M, `raid` 10.4M, `revenge` 10.4M, `startUpgrade` 1.45M, `settle` 0.5M. The per-transaction cap is 16.8M (EIP-7825).
 
 ## Art and sound
 
-Every character, trap and tile is drawn in code: PixiJS `Graphics` built from the art tokens in [`SPEC.md`](SPEC.md) §7. **No AI-generated art, no downloaded images, no sprite packs.** Every piece has a play button in `/dev/gallery`.
+Every character, trap and tile is drawn in code: PixiJS `Graphics` built from a small set of shared colour and shape tokens. **No AI-generated art, no downloaded images, no sprite packs.** Every piece has a play button in `/dev/gallery`.
 
 ![The hazards in /dev/gallery: sealed, armed, triggered and countered states](docs/readme/hazards.png)
 
@@ -97,7 +97,27 @@ pnpm dev                     # http://localhost:3000, mock mode: no wallet, no c
 
 The home page checklist walks the loop: rig → bank → raid → replay → loot → upgrade, then sleep and get raided.
 
-**On a local FHEVM chain or Sepolia:** see [`docs/CHAIN.md`](docs/CHAIN.md).
+**On a local FHEVM chain** (three terminals):
+
+```sh
+pnpm --filter @squeakeasy/contracts node          # local FHEVM Hardhat node on :8545
+pnpm --filter @squeakeasy/contracts deploy:local  # writes packages/contracts/deployments/31337.json
+NEXT_PUBLIC_CHAIN_MODE=fhevm pnpm dev
+```
+
+Then pick **Use local dev wallet** (a funded Hardhat dev account; its key is public, never use it anywhere real). **Sleep 8h** and **Simulate an incoming raid** make a local rival raid you.
+
+**On Sepolia:** `pnpm --filter @squeakeasy/contracts deploy:sepolia` asks for a deployer key (hidden input) and prints the lines for `apps/web/.env.local`. Copy `apps/web/.env.example` and fill in:
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_CHAIN_MODE` | `fhevm` |
+| `NEXT_PUBLIC_CHAIN_ID` | `11155111` |
+| `NEXT_PUBLIC_GAME_ADDRESS`, `NEXT_PUBLIC_GAME_DEPLOY_BLOCK` | printed by the deploy (also in `packages/contracts/deployments/11155111.json`) |
+| `NEXT_PUBLIC_RPC_URL` | optional Sepolia RPC for reads |
+| `ZAMA_RELAYER_API_KEY` | server only: your Zama relayer key |
+
+The browser never calls the Zama relayer directly. It goes through `/api/relayer/11155111/…`, which adds the API key server-side and mirrors the FHE key files so the host's CDN serves them.
 
 **Checks:**
 
@@ -118,10 +138,3 @@ pnpm --filter @squeakeasy/contracts test         # contract tests on a local FHE
 ## Licence
 
 [BSD-3-Clause-Clear](LICENSE).
-
-## Docs
-
-- [`SPEC.md`](SPEC.md): the original spec (stack, art, replay, accessibility, performance)
-- [`docs/PIVOT.md`](docs/PIVOT.md): the "Crews & Kinds" rules (elements, manifest, sniff, revenge)
-- [`docs/CHAIN.md`](docs/CHAIN.md): contracts, local chain, Sepolia
-- [`docs/PROGRESS.md`](docs/PROGRESS.md): what's done, what's next

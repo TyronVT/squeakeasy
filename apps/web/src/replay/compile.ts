@@ -1,5 +1,5 @@
 'use client';
-// Replay compiler (SPEC §9.2): one paused master timeline with labels col0..col5, gate, outro.
+// Replay compiler: one paused master timeline with labels col0..col5, gate, outro.
 // `plan.ts` decides what happens and when; this file only maps beats onto the stage and squad.
 import gsap from 'gsap';
 import type { Lane } from '@squeakeasy/rules/v2';
@@ -12,7 +12,7 @@ import type { ReplayStage, StagePoint } from './stage';
 import type { ReplayInput, ReplayPlan } from './types';
 
 export interface CompileOptions {
-  /** Reduced-motion variant (SPEC §9.6); same timings, calmer motion. */
+  /** Reduced-motion variant; same timings, calmer motion. */
   reducedMotion?: boolean;
   /** Sound sink (the page passes `sfx.play`). Without it the replay is silent. */
   audio?: ControllerOptions['audio'];
@@ -37,7 +37,7 @@ const AT = {
   guardSqueak: 0.05,
 } as const;
 
-/** Weak hit (PIVOT §2.1, double damage): a bigger shake than a plain hit. */
+/** Weak hit (double damage): a bigger shake than a plain hit. */
 export const WEAK_TRAUMA = Math.min(1, JUICE.hit.trauma * 1.6);
 
 /** Sack scale range (matches Mouse.setSackFill: 0.6 + 0.6 * fill). */
@@ -62,12 +62,12 @@ export function compilePlan(plan: ReplayPlan, stage: ReplayStage, opts: CompileO
   const cue = (at: number, name: SfxName, c: SoundCue = {}) => {
     tl.call(() => controller?.cue(name, c), undefined, Math.max(0, at));
   };
-  /** Hit-stop at `at` (SPEC §9.5): the controller holds the timeline in real time. */
+  /** Hit-stop at `at`: the controller holds the timeline in real time. */
   const hitStop = (at: number, seconds: number) => {
     if (seconds > 0) tl.call(() => controller?.hitStop(seconds), undefined, at);
   };
   let stepN = 0;
-  /** Coin ting pitch rises 6% per consecutive safe fork; a hit resets it (SPEC §9.5). */
+  /** Coin ting pitch rises 6% per consecutive safe fork; a hit resets it. */
   let coinStreak = 0;
 
   for (const [name, time] of Object.entries(plan.labels)) tl.addLabel(name, time);
@@ -121,7 +121,7 @@ export function compilePlan(plan: ReplayPlan, stage: ReplayStage, opts: CompileO
       }
 
       case 'forkPause': {
-        // The lead rotates (PIVOT §2.4): crew mouse j % 3 sizes up fork j.
+        // The lead rotates: crew mouse j % 3 sizes up fork j.
         const lead = squad.members[leadIndexAt(col)] ?? squad.leader;
         tl.add(lead.lookAround(), at);
         cue(at + 0.15, 'hmm', { volume: 0.7 });
@@ -159,7 +159,7 @@ export function compilePlan(plan: ReplayPlan, stage: ReplayStage, opts: CompileO
             revealed = true;
           }
         }
-        // The same two sounds for every reveal, whatever is behind the fog (SPEC §9.4).
+        // The same two sounds for every reveal, whatever is behind the fog.
         if (revealed && raider) {
           cue(landing - 0.05, 'padlockPop', { volume: 0.8 });
           cue(landing, 'fogWhoosh', { volume: 0.45 });

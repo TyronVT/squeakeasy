@@ -1,4 +1,4 @@
-// The privacy rule (SPEC §4): the client knows `hpAfter`, never the layout.
+// The privacy rule: the client knows `hpAfter`, never the layout.
 // Every reveal is derived from the HP trajectory plus the raider's own route.
 import { FORKS, GATE } from './constants';
 import type { Lane, RaidOutcome, Route } from './types';

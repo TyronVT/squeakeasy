@@ -1,6 +1,6 @@
 'use client';
 // /tutorial, "Heist school": the first-run tutorial. The player plays one pass of the loop with
-// their own hands instead of reading about it (docs/PROGRESS.md "Onboarding", PIVOT §3.3):
+// their own hands instead of reading about it:
 //   Raid  → read a sleeping rival's manifest, kit out a crew that counters it, send one scout (its
 //           answer is pinned on the board), pick a route, watch the replay (ember melting frost),
 //           collect loot, notice the lanes you skipped stay sealed;

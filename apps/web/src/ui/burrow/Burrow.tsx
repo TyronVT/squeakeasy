@@ -1,7 +1,7 @@
 'use client';
-// /burrow, "My burrow" (SPEC §6, PIVOT §2.2–2.3): rig a layout slot with pieces from the rig kit on
-// the tunnel scene, preview its public manifest, seal it (§9.3), bank gold, and watch the last
-// defense report as a defender-perspective replay (§9.2). One Pixi Application: the scene hosts
+// /burrow, "My burrow": rig a layout slot with pieces from the rig kit on
+// the tunnel scene, preview its public manifest, seal it, bank gold, and watch the last
+// defense report as a defender-perspective replay. One Pixi Application: the scene hosts
 // either the EditBoard or the replay stage, never both. Counts and budgets come from the rules.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement } from 'react';
 import { RERIG_FEE, type Lane } from '@squeakeasy/rules';
@@ -456,7 +456,7 @@ export default function Burrow(): ReactElement {
     void tl.then(commit);
   };
 
-  /** A landed seal: the cipher shell closes over the board (SPEC §9.3 finale). */
+  /** A landed seal: the cipher shell closes over the board (the seal finale). */
   const celebrateSeal = () => setSealFx((n) => n + 1);
 
   const watch = () => {
@@ -549,7 +549,7 @@ export default function Burrow(): ReactElement {
 
   // ---- render --------------------------------------------------------------------
   const replaying = view === 'replay';
-  // Portrait editor: the stage is as tall as the whole burrow at full size (SPEC §8.2 "dig down").
+  // Portrait editor: the stage is as tall as the whole burrow at full size.
   const portraitH = usePortraitStageHeight(stageRef, !replaying);
   // The defense replay chases; at the end, the defender won if the vault held.
   useMusic(!replaying || !replayReport ? null : replayDone ? resultTrack(!replayReport.outcome.vaulted) : 'chase');

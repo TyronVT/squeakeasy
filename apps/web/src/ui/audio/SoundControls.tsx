@@ -36,7 +36,7 @@ function Speaker({ off }: { off: boolean }): ReactElement {
   );
 }
 
-/** Mute toggle + master volume (SPEC §10) as a HUD slider. Settings persist; sounds wait for the first gesture. */
+/** Mute toggle + master volume as a HUD slider. Settings persist; sounds wait for the first gesture. */
 export function SoundControls(): ReactElement {
   const id = useId();
   // Settings are read after mount (localStorage), so the server and first client render agree.

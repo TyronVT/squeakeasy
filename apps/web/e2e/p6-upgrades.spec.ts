@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { isConsoleProblem } from './console';
 
 /**
- * P6 upgrades (docs/PIVOT.md §2.7) on the mock client: the /upgrades cards say what the next level
+ * P6 upgrades on the mock client: the /upgrades cards say what the next level
  * does in plain words (with cost and timer), and each finished option track visibly changes what the
  * player can do: `kinds` unlocks the axe in the burrow's rig kit, `budget` adds a rig point to the
  * budget strip, `crew` unlocks iron mice in the crew picker, `nose` raises the whisker cap in the

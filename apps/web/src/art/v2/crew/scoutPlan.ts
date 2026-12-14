@@ -1,6 +1,6 @@
 // Pack C: the scout run's schedule as pure data (no Pixi, no GSAP), so its timing rules are testable.
 //
-// Honest suspense (SPEC §9.4): the answer is the asker's own, so the run plays straight through.
+// Honest suspense: the answer is the asker's own, so the run plays straight through.
 // The approach and the sniff are the same for every fork whatever its mark, and a blocked fork's
 // reaction (recoil + detour hop) takes exactly as long as a clear fork's trot, so the time the
 // scout reaches each fork never depends on any answer, and nothing before a fork's reveal does

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 /** Screenshot prefix: the milestone these shots document. */
 const MILESTONE = 'M2';
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 /** GALLERY_SECTION=traps limits screenshots to sections whose name contains it. */
 const only = process.env.GALLERY_SECTION?.toLowerCase();
@@ -72,7 +72,7 @@ test('every gallery action runs cleanly, with and without reduced motion', async
   expect(problems).toEqual([]);
 });
 
-/** SPEC §11: 60 fps on desktop. Headless Chromium is a proxy, so the bar has a little slack. */
+/** 60 fps on desktop. Headless Chromium is a proxy, so the bar has a little slack. */
 const MIN_FPS = 55;
 
 test('squad stress (16 walking mice) holds the desktop frame budget', async ({ page }) => {

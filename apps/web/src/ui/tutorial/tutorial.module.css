@@ -1,5 +1,5 @@
 /* /tutorial, "Heist school" (Tutorial.tsx). Game-screen look from the HUD tokens: dark burrow
-   background, chunky paper cards, lantern highlights, gold only for gold (SPEC §7.2). */
+   background, chunky paper cards, lantern highlights, gold only for gold. */
 .page {
   --tut-head-h: 64px;
   position: relative;

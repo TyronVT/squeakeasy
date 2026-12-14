@@ -76,7 +76,7 @@ const FLAME_UPRIGHT = 1;
 const FLICKER = { amp: 0.08, hz: 3.2 } as const;
 
 /**
- * Crew gear on an existing raider `Mouse` (PIVOT §4 pack C). Swaps the mouse's headpiece for the
+ * Crew gear on an existing raider `Mouse` (art pack C). Swaps the mouse's headpiece for the
  * element cap and puts a weapon in its front paw. Build on a 'scout' or 'tank' mouse (not the
  * leader's lamp or the hauler's sack); `createCrewMouse` uses 'tank', whose splayed ears make the
  * crew read apart from the raider roles at 32 px.

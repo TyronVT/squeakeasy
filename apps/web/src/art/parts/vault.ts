@@ -6,7 +6,7 @@ import type { Pen } from '../pen';
 import { arcPts, type Pts } from '../shapes';
 import { C } from '../tokens';
 
-/** Vault geometry at UNIT 64. Origin = floor centre under the door (SPEC §7.4). */
+/** Vault geometry at UNIT 64. Origin = floor centre under the door. */
 export const VAULT = {
   /** Door radius. */
   doorR: 44,

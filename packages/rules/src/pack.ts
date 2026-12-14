@@ -3,7 +3,7 @@ import { isLane } from './resolveRaid';
 import type { Lane } from './types';
 
 /**
- * Pack a layout or route into the `euint16` the contract takes (SPEC §12): 7 × 2 bits,
+ * Pack a layout or route into the `euint16` the contract takes: 7 × 2 bits,
  * fork j at bits 2j..2j+1, the gate at bits 12–13.
  */
 export function packColumns(cols: readonly Lane[]): number {

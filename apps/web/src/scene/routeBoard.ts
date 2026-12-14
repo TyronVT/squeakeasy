@@ -1,10 +1,10 @@
 'use client';
-// The raid route picker's board (SPEC §6 /raid, §8.3 route mode): every cell sealed (nothing is
+// The raid route picker's board on /raid (route mode): every cell sealed (nothing is
 // ever drawn underneath: the raider can't see the defender's layout), ghost paw prints on the
 // lanes the player picked, and intel dots from their last raid on this target.
 //
-// Privacy (SPEC §9.3/§9.4): the board takes only the player's own picks, their intel (lanes
-// they walked in columns they reached) and their own sniff answers (PIVOT §2.9: a paid reveal to the
+// Privacy: the board takes only the player's own picks, their intel (lanes
+// they walked in columns they reached) and their own sniff answers (a paid reveal to the
 // asker). It has no input that could describe the hidden layout beyond what those answers say.
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { Lane } from '@squeakeasy/rules';
@@ -44,7 +44,7 @@ export type IntelGlyph = 'bang' | 'cross' | 'check' | 'shield';
 
 /**
  * Dot look: red with a "!" or ✕ = bad, green with a shield = countered (a piece is there, your lead
- * beat it), teal with a check = clear (SPEC §8.3; icons, not just colour).
+ * beat it), teal with a check = clear (icons, not just colour).
  */
 export function intelLook(kind: IntelKind): { fill: number; glyph: IntelGlyph } {
   switch (kind) {

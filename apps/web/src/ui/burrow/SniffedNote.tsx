@@ -1,5 +1,5 @@
 'use client';
-// "You were sniffed" on /burrow (owner's call, P7 open question 11): rivals' recent sniffs on your burrow and
+// "You were sniffed" on /burrow: rivals' recent sniffs on your burrow and
 // what they asked. The chain client reads them from the contract's `Sniffed` events; mock rivals sometimes
 // case the joint before an incoming raid. Answers are never shown: only the asker can decrypt them.
 import type { ReactElement } from 'react';

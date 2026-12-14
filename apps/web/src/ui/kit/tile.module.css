@@ -1,4 +1,4 @@
-/* HudTile: a crate (docs/ui-revision.md "Shapes and materials"): all four corners chamfered, a
+/* HudTile: a crate: all four corners chamfered, a
    material per variant so neighbouring tiles differ (play: painted planks, ops: upright slats,
    paper: burlap, ink: plywood), nail heads near the corners. Layers, back to front:
    shadow (hard drop) · glow (lantern edge on hover/focus) · edge (ink outline) · fill (the face, clipped)
@@ -201,7 +201,7 @@
 .tile[data-variant='ink'] .sheen { background: linear-gradient(90deg, transparent, var(--surface-sheen) 50%, transparent); }
 .tile[data-variant='ops'] .sheen { background: linear-gradient(90deg, transparent, rgba(255, 236, 190, 0.32) 50%, transparent); }
 /* Loading: the crate sinks into its spot under a soft ink wash that breathes (opacity only), with
-   ink dots in the middle (busyCap). No stripes (CLAUDE.md: no hatch fills). */
+   ink dots in the middle (busyCap). No stripes. */
 .wash {
   position: absolute;
   inset: 0;

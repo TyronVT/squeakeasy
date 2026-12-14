@@ -1,5 +1,5 @@
 'use client';
-// What rivals will read when this layout is sealed (PIVOT §2.3): the manifest as paper tags on a
+// What rivals will read when this layout is sealed: the manifest as paper tags on a
 // pinned shipping slip, the points it spends, and the reason a seal is refused, if any.
 import type { ReactElement } from 'react';
 import type { Manifest } from '@squeakeasy/rules/v2';

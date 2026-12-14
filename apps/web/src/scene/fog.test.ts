@@ -20,7 +20,7 @@ import {
 const ORIGINALS = ['fog.hex.7', 'fog.hex.f', 'fog.hex.3', 'fog.hex.a', 'fog.hex.c', 'fog.hex.1'];
 
 describe('reveal timing', () => {
-  it('matches SPEC §9.3', () => {
+  it('uses the padlock, wipe and scramble timings', () => {
     expect(FOG.padlockPop).toBe(0.15);
     expect(FOG.wipe).toBe(0.35);
     expect(FOG.scramble).toBe(0.25);

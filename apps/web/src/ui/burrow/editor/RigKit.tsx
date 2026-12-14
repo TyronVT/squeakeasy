@@ -1,5 +1,5 @@
 'use client';
-// The rig kit (PIVOT §2.2): a wooden tray holding the piece palette, the budget strip (used points,
+// The rig kit: a wooden tray holding the piece palette, the budget strip (used points,
 // plus a hollow preview of what the picked piece would add) and a one-line hint. Counts come from
 // the rules (`budgetOf(manifestOf(draft))`); this only shows them.
 import type { ReactElement } from 'react';

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 /** Runs on `next dev` (/dev/seal is dev only) via playwright.gallery.config.ts. */
 const MILESTONE = 'M4';
-const shot = (name: string) => fileURLToPath(new URL(`../../../docs/shots/${name}.png`, import.meta.url));
+const shot = (name: string) => fileURLToPath(new URL(`../test-results/shots/${name}.png`, import.meta.url));
 
 function watchConsole(page: Page): string[] {
   const problems: string[] = [];
@@ -54,7 +54,7 @@ test.describe('Encrypt & seal (/dev/seal)', () => {
     const before = await hook(page);
     expect(before).toMatchObject({ ready: true, sealed: false, observer: false, chipLanded: false });
     expect(before.packed).toBeGreaterThanOrEqual(0);
-    // A v2 layout packs into all 32 bits of an euint32 (PIVOT §3.1).
+    // A v2 layout packs into all 32 bits of an euint32.
     expect(before.packed).toBeLessThan(2 ** 32);
     await expect(page.getByTestId('packed-value')).toContainText(String(before.packed));
     await expect(page.getByRole('button', { name: 'Edit again' })).toBeDisabled();

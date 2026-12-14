@@ -1,4 +1,4 @@
-/* Small kit pieces: Spinner, InkDots, Badge, LoadingMice, Marquee (docs/ui-revision.md). */
+/* Small kit pieces: Spinner, InkDots, Badge, LoadingMice, Marquee. */
 
 /* ---------- Spinner ---------- */
 .spinner { flex: none; animation: spin 0.8s linear infinite; }

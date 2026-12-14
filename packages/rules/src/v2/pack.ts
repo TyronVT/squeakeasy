@@ -1,4 +1,4 @@
-// v2 encodings (PIVOT §3.1). All values fit an unsigned 32-bit integer.
+// v2 encodings. All values fit an unsigned 32-bit integer.
 import { COLUMNS, FORKS } from '../constants';
 import { ELEMENTS, PLACED_KINDS } from './constants';
 import { assertCrew, assertLayout, assertRoute, elementOf, isGuard } from './resolveRaid';

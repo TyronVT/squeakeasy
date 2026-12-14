@@ -33,7 +33,7 @@ export function randomCrew(rand: () => number): Crew {
   return [0, 1, 2].map(() => ELS[Math.floor(rand() * 4)] as Element) as unknown as Crew;
 }
 
-/** Fixed numbers for tests (PIVOT §2's starting values), so tests do not move when balance constants do. */
+/** Fixed numbers for tests (the original starting values), so tests do not move when balance constants do. */
 export const T: RulesConfig = { ...DEFAULT_RULES, crewHp: 100, pieceDamage: 40, guardDamage: 30, weakMultiplier: 2, baseBudget: 10, hitDropsSlice: false, vaultLootDiv: 2 };
 
 export const raid = (route: Route, crew: Crew, layout: Layout, store: number, vault: number, kind: TargetKind = 'rival', cfg: RulesConfig = T) =>

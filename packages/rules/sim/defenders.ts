@@ -1,4 +1,4 @@
-// Defender bots (PIVOT §5). Each builds a layout within the rig budget; `rerig` (adaptive only)
+// Defender bots. Each builds a layout within the rig budget; `rerig` (adaptive only)
 // rebuilds it after a raid, seeing the raider's route and crew in the defense report.
 import {
   FORKS,

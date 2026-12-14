@@ -1,4 +1,4 @@
-// Whiskers (PIVOT §2.5, §2.7): the public sniff currency. Settled lazily the way the contract settles
+// Whiskers: the public sniff currency. Settled lazily the way the contract settles
 // energy: one whisker every WHISKER_REGEN_MIN game minutes up to the cap; the regen clock restarts when a
 // raider spends from full. All times are game minutes.
 import { UPGRADES, WHISKERS_MAX, WHISKERS_PER_NOSE, WHISKER_REGEN_MIN } from './constants';

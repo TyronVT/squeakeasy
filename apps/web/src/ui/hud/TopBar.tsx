@@ -1,5 +1,5 @@
 'use client';
-// The HUD top bar for every screen but Home (docs/ui-revision.md "Global HUD"):
+// The HUD top bar for every screen but Home:
 // Back + Home sockets, the slanted title plate (holds the page <h1>), resources on the right and
 // the system cluster (quick nav, clock, time skip, observer, settings) under them. Phones: Back,
 // Home, title and More in one row, the resource strip under it; the rest lives in "More".

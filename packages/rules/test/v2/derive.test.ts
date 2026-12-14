@@ -86,7 +86,7 @@ function twin(rand: () => number, layout: Layout, route: Route, reachedForks: nu
   return { forks, vault };
 }
 
-describe('privacy property v2 (PIVOT §3.2)', () => {
+describe('privacy property v2', () => {
   const rand = rng(0x9e1f);
 
   it('nothing after the fall: HP pinned at 0 and events clear', () => {

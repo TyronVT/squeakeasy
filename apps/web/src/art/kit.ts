@@ -3,7 +3,7 @@ import type { Renderer } from 'pixi.js';
 import { ArtKit, type ArtKitOptions } from './ArtKit';
 import { allParts } from './parts';
 
-/** One baked ArtKit per renderer (SPEC §8.4: load the kit once, module-level cache). */
+/** One baked ArtKit per renderer. */
 const kits = new WeakMap<Renderer, ArtKit>();
 
 export function defaultKitOptions(): ArtKitOptions {

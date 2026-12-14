@@ -5,7 +5,7 @@ import { UpgradesView } from '@/ui/upgrades/UpgradesView';
 
 export const metadata: Metadata = { title: 'Upgrades' };
 
-// Overlay menu (docs/ui-revision.md "Menu screens"): ScreenFrame renders <main> and the <h1>.
+// Overlay menu: ScreenFrame renders <main> and the <h1>.
 export default function UpgradesPage() {
   return (
     <ScreenFrame title="Upgrades" kicker="Workshop" variant="menu" backdrop={<MenuBackdrop kind="workshop" />}>

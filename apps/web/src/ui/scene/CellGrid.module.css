@@ -7,7 +7,7 @@
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--dur-1, 120ms) ease-out, background-color var(--dur-2, 220ms), box-shadow var(--dur-2, 220ms);
 }
-/* Target-lock brackets (lantern light, SPEC §7.2: highlights, never gold). */
+/* Target-lock brackets (lantern light: highlights, never gold). */
 .cell::before {
   content: '';
   position: absolute;

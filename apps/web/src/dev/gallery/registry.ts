@@ -27,7 +27,7 @@ export const galleryEntries: GalleryEntry[] = [
   ...replayEntries,
   ...fogEntries,
   ...juiceEntries,
-  // P3 asset packs A–F (docs/PIVOT.md §4), one module each.
+  // Art packs A–F, one module each.
   ...v2GalleryPacks.flatMap((p) => p.entries),
 ];
 

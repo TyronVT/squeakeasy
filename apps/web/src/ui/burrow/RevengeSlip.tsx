@@ -1,5 +1,5 @@
 'use client';
-// The revenge entry on a defense report (PIVOT §2.6): pack D's ink stamp, the time left on the token
+// The revenge entry on a defense report: pack D's ink stamp, the time left on the token
 // (game time) and the way into a revenge raid, which runs through the normal crew → route → replay
 // flow on /raid. A revenge raid costs no energy and ignores the rival's shutters.
 import { useId, useState, type ReactElement } from 'react';

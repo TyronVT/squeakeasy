@@ -1,5 +1,5 @@
 'use client';
-// Gallery cards for SPEC §9.5 juice: pooled particle bursts (trap dust, safe sparkles, vault
+// Gallery cards for juice: pooled particle bursts (trap dust, safe sparkles, vault
 // coin fountain). The trauma shake moves the whole scene, so it is shown on /dev/replay.
 import { Container } from 'pixi.js';
 import type gsap from 'gsap';

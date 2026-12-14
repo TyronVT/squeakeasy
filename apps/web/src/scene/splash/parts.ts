@@ -8,7 +8,7 @@ import { C } from '@/art/tokens';
 //   splash.spark      hot streak pointing +x (rotate to the flight direction), additive
 //   splash.impact     spiky contact flash, additive
 //   splash.chip.*     rock shards, outlined like every object
-//   splash.nugget     a gold nugget (loot: gold allowed, SPEC §7.2)
+//   splash.nugget     a gold nugget (loot: gold allowed)
 //   splash.dust       soft dust puff, no outline
 //   splash.glow       soft lantern halo, additive
 //   splash.cone       downward lantern light cone, origin = top centre, additive

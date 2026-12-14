@@ -1,4 +1,4 @@
-// Pure copy and state helpers for /raid (SPEC §1.1 voice). No React, no Pixi.
+// Pure copy and state helpers for /raid. No React, no Pixi.
 import { TROPHY_BAND } from '@squeakeasy/rules';
 import { durationLabel } from '@/client/MockGameClient';
 import type { GameMinutes, RaidStage, TargetSummary } from '@/client/GameClient';

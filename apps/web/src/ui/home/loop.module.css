@@ -54,7 +54,7 @@
   font: 600 0.95rem var(--font-heading), sans-serif;
 }
 .ringlist li[data-on]::before { background: var(--grass); }
-/* 44 px tall tap targets (SPEC §11), text still on the number's line. */
+/* 44 px tall tap targets, text still on the number's line. */
 .ringlist li a { font-weight: 800; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: 0 -6px; color: inherit; }
 .ringlist .coreItem { padding: 9px 0 0 40px; color: var(--ink-soft); }
 .ringlist .coreItem::before { content: ''; background: var(--soil1); }

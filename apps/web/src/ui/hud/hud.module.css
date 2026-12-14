@@ -1,6 +1,6 @@
-/* Global HUD (docs/ui-revision.md "Global HUD"): top bar, resources, system cluster, phone "More"
+/* Global HUD: top bar, resources, system cluster, phone "More"
    sheet, settings panel, player plate, raid notice. Phone breakpoint (< 760 px) matches PHONE_QUERY.
-   Themed via the semantic tokens (docs/ui-revision.md "Theming"); paper plates stay paper in both. */
+   Themed via the semantic tokens; paper plates stay paper in both. */
 
 /* =================================== TOP BAR =================================== */
 .topbar {
@@ -48,8 +48,7 @@
 .topbar .sysRow { grid-area: sys; justify-self: end; }
 .actions { display: flex; align-items: center; gap: 8px; }
 
-/* Title plate: a hanging pine sign holding the page <h1> (docs/ui-revision.md "Shapes and materials":
-   hanging sign). Two nail heads at the top corners, twine running up past the top of the bar; it
+/* Title plate: a hanging pine sign holding the page <h1>. Two nail heads at the top corners, twine running up past the top of the bar; it
    swings in from the nails and settles a hair off level. */
 .titlePlate {
   --focus-ring: var(--ui-ink);
@@ -296,7 +295,7 @@
 .walletField p { margin: 0; font-size: 0.9rem; }
 .walletField code { font: 700 0.85rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
 
-/* Observer switch (cipher teal = encryption visuals, SPEC §7.2). */
+/* Observer switch (cipher teal = encryption visuals). */
 .observer {
   position: relative;
   display: inline-flex;
