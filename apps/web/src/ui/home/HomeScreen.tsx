@@ -6,7 +6,7 @@
 // 2-column tile grid and a giant RAID slab at the bottom (Bloons / Axie).
 // DOM order is the keyboard order: the first-load card (and its retry), the wordmark, the tiles (RAID first), Missions, then the chrome.
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from 'react';
-import { TAGLINE, type HowTab } from '@/copy';
+import { DISCLAIMER, TAGLINE, type HowTab } from '@/copy';
 import SplashStageLazy from '@/scene/splash/SplashStageLazy';
 import { PlayerPlate, ResourceBar, SystemButtons } from '@/ui/hud';
 import { HomeLoading } from './HomeLoading';
@@ -78,6 +78,7 @@ export function HomeScreen(): ReactElement {
             </span>
           </h1>
           <p className={styles.tagline}>{TAGLINE}</p>
+          <p className={styles.disclaimer} data-testid="disclaimer">{DISCLAIMER}</p>
         </div>
 
         <div className={styles.cluster}>

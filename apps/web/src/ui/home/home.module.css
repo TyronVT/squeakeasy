@@ -201,6 +201,19 @@
     var(--tape);
   border-block: 2.5px solid var(--shadow-ink);
 }
+/* A small paper slip pinned under the tape: the disclaimer. */
+.disclaimer {
+  display: block;
+  width: fit-content;
+  max-width: 38ch;
+  margin: 12px 0 0 6px;
+  padding: 5px 10px;
+  font: 600 0.78rem / 1.35 var(--font-body), system-ui, sans-serif;
+  color: var(--ui-ink);
+  background: var(--ui-paper);
+  border-radius: 3px;
+  box-shadow: 0 2px 0 var(--shadow-ink);
+}
 /* The tape unrolls from the left. */
 @keyframes tag-in { from { opacity: 0; clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px -10px -10px 0); } }
 
@@ -758,6 +771,7 @@ li[data-done] .loadTick { border-style: solid; background: var(--grass); }
   .side { align-self: center; }
   .greet { display: none; }
   .brand { justify-self: center; text-align: center; align-self: start; }
+  .disclaimer { margin-inline: auto; }
   .word { font-size: clamp(2.3rem, 12vw, 3.2rem); -webkit-text-stroke-width: 7px; filter: drop-shadow(0 5px 0 var(--shadow-ink)); }
   .tagline { margin: 8px 0 0; padding: 4px 18px 5px; font-size: 0.86rem; }
   .newsArea { max-width: none; }
