@@ -115,6 +115,7 @@ test('home: hero, loop ring with the phase highlighted, keyboard links', async (
   const problems = collectConsole(page);
   await open(page);
   await expect(page).toHaveTitle('Squeakeasy');
+  await expect(page.getByTestId('disclaimer')).toHaveText('This project is not audited, endorsed or operated by Zama. Use at your own risk.');
   // The explainer lives in the "How it works" menu sheet.
   await page.getByTestId('home-how').click();
   const how = page.getByRole('dialog', { name: 'How it works' });

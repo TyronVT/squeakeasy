@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from 'react';
 import { chainMode, type ChainSession, type WalletKind } from '@/client';
 import { chainConfig } from '@/client/chain/config';
+import { DISCLAIMER } from '@/copy';
 import { useGame, useGameReady } from '@/store/useGame';
 import { PlayIcon } from '@/ui/icons';
 import { MascotMark } from '@/ui/Wordmark';
@@ -264,6 +265,7 @@ export function GateView({ session, busy, actions }: ViewProps): ReactElement {
                   </p>
                 </>
               ) : null}
+              <p className={styles.hint} data-testid="gate-disclaimer">{DISCLAIMER}</p>
             </div>
           ),
         };

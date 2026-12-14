@@ -6,6 +6,8 @@ Squeakeasy is a raid-and-defend game built on [Zama FHEVM](https://docs.zama.ai/
 
 Entry for the Zama Developer Program, Season 5 (Confidential Gaming).
 
+> **Disclaimer:** This project is not audited, endorsed or operated by Zama. Use at your own risk.
+
 - **Play:** https://squeakeasy.atalusan.com (Sepolia; needs a wallet with Sepolia ETH)
 - **Contract:** `SqueakeasyGameV2` at [`0x4884A5184e4f817173c1cE51d3839784C456484A`](https://sepolia.etherscan.io/address/0x4884A5184e4f817173c1cE51d3839784C456484A) on Sepolia
 - **No wallet?** `pnpm dev` runs the whole game in your browser in mock mode ([Run it](#run-it))

@@ -3,6 +3,8 @@
 import type { LoopPhase } from '@/client/GameClient';
 
 export const TAGLINE = 'Raid burrows nobody can see into, not even us.';
+/** Shown on home and on the connect-wallet screen. */
+export const DISCLAIMER = 'This project is not audited, endorsed or operated by Zama. Use at your own risk.';
 
 export interface LoopNode {
   phase: LoopPhase;
